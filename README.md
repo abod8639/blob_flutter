@@ -4,12 +4,11 @@
 
 [![Cyberpunk Blob Banner](https://github.com/abod8639/media/blob/main/blob_flutter/Picsart_2.png?raw=true)](https://blob-flutter-3d.web.app/)
 
-<!-- ![Cyberpunk Blob Banner](assets/banner.jpg) -->
-
 **A high-performance, interactive 3D particle blob for Flutter.**<br>
 _Powered by procedural noise algorithms, multi-threaded Isolate computation, and GPU Fragment Shaders._
 
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=&logo=Flutter&logoColor=white)]()
+[![downloads](https://img.shields.io/pub/dm/blob_flutter)](https://pub.dev/packages/blob_flutter/score)
 [![Dart](https://img.shields.io/badge/Dart-%230175C2.svg?style=&logo=dart&logoColor=white)]()
 
 [![Platform](https://img.shields.io/badge/Platform-Flutter%20%7C%20Web%20--%20Linux%20--%20Windows%20--%20MacOS%20--%20Android%20--%20iOS-02569B?style=&logo=flutter)](https://pub.dev/packages/blob_flutter)
@@ -61,6 +60,8 @@ _Powered by procedural noise algorithms, multi-threaded Isolate computation, and
 - **Responsive Auto-Fit (`autoFit`)**: Automatically resizes the blob to fit any screen, container, or device orientation without manual pixel calculations.
 - **Fast Web Performance (`isComplex`)**: Alternates calculation frames on Flutter Web to keep single-threaded JavaScript smooth and responsive.
 - **Smart Battery Saver**: Automatically sleeps (0% CPU & GPU) when scrolled offscreen, when the app is minimized, or when navigating to another page.
+- **Reduced-Motion Accessibility (`respectReducedMotion`)**: Automatically respects system reduced-motion settings (`MediaQuery.disableAnimations`) by pausing continuous animations and displaying a clean static frame.
+- **Canvas Blend Modes (`blendMode`)**: Hardware-accelerated blend modes (e.g. `BlendMode.plus`, `BlendMode.screen`) create cinematic neon, cyberpunk, and glowing particle effects with zero blur overhead.
 
 ---
 
@@ -298,6 +299,8 @@ Configure the initial state of your blob directly in the widget.
 | `autoPauseOnAppBackground` | `bool`                     | `true`        | Automatically pauses when application is minimized, hidden, or in the background.                                       |
 | `autoPauseOnRouteChange`   | `bool`                     | `true`        | Automatically pauses when navigated away from via Navigator routes (`ModalRoute`).                                      |
 | `routeObserver`            | `RouteObserver?`           | `null`        | Optional observer for navigation route transitions.                                                                     |
+| `respectReducedMotion`     | `bool`                     | `true`        | Halts the animation loop and renders a static frame when `MediaQuery.disableAnimations` is requested.                   |
+| `blendMode`                | `BlendMode`                | `srcOver`     | Canvas blend mode for particles (use `BlendMode.plus` or `BlendMode.screen` for neon/glowing effects).                  |
 | `interactive`              | `bool`                     | `true`        | When `false`, touches pass through seamlessly to underlying widgets in a `Stack`.                                       |
 | `hitTestBehavior`          | `HitTestBehavior`          | `translucent` | Hit-test event dispatching behavior (`translucent`, `opaque`, `deferToChild`).                                          |
 
@@ -338,6 +341,7 @@ Manipulate the blob dynamically at runtime using the controller methods.
 | `setNoiseType(type)`                      | `Enum`              | Changes the deformation algorithm.                                               |
 | `setCustomNoise(fn, {switchToCustom})`    | `Function?`         | Sets custom procedural noise callback and optionally sets noiseType to `custom`. |
 | `setIsRainbowMode(bool)`                  | `true`/`false`      | Cycles colors through the HSV spectrum.                                          |
+| `setBlendMode(mode)`                      | `BlendMode`         | Sets canvas blend mode dynamically (e.g. `BlendMode.plus` for glow/neon).       |
 | `zoomIn(val)` / `zoomOut`                 | -                   | Scales the blob size dynamically.                                                |
 
 _(Check the source code for a complete list of advanced physics and shader properties)._
