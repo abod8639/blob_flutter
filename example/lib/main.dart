@@ -66,6 +66,7 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
       speed: _speed,
       blobiness: _blobiness,
       noiseType: _selectedNoise,
+      // dragRotation: true,
       pinchToScale: false,
       hover: true,
       gradient: LinearGradient(
