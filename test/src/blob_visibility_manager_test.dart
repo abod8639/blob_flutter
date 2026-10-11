@@ -669,5 +669,219 @@ void main() {
 
       manager.dispose();
     });
+
+    testWidgets(
+        'detects reduced motion via MediaQuery.disableAnimations when respectReducedMotion is true',
+        (tester) async {
+      int stateChangedCount = 0;
+      final manager = BlobVisibilityManager(onStateChanged: () {
+        stateChangedCount++;
+      });
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Builder(
+            builder: (context) {
+              manager.updateDependencies(
+                context: context,
+                autoPauseOffscreen: false,
+                respectReducedMotion: true,
+              );
+              return const SizedBox(width: 100, height: 100);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(manager.isReducedMotion, isTrue);
+      expect(stateChangedCount, equals(1));
+
+      manager.dispose();
+    });
+
+    testWidgets(
+        'ignores reduced motion when respectReducedMotion is false',
+        (tester) async {
+      int stateChangedCount = 0;
+      final manager = BlobVisibilityManager(onStateChanged: () {
+        stateChangedCount++;
+      });
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Builder(
+            builder: (context) {
+              manager.updateDependencies(
+                context: context,
+                autoPauseOffscreen: false,
+                respectReducedMotion: false,
+              );
+              return const SizedBox(width: 100, height: 100);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(manager.isReducedMotion, isFalse);
+      expect(stateChangedCount, equals(0));
+
+      manager.dispose();
+    });
+
+    testWidgets(
+        'handleWidgetUpdated toggles reduced motion state and triggers callback',
+        (tester) async {
+      int stateChangedCount = 0;
+      final manager = BlobVisibilityManager(onStateChanged: () {
+        stateChangedCount++;
+      });
+      BuildContext? testContext;
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Builder(
+            builder: (context) {
+              testContext = context;
+              manager.updateDependencies(
+                context: context,
+                autoPauseOffscreen: false,
+                respectReducedMotion: true,
+              );
+              return const SizedBox(width: 100, height: 100);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(manager.isReducedMotion, isTrue);
+      expect(stateChangedCount, equals(1));
+
+      // Update to respectReducedMotion: false
+      manager.handleWidgetUpdated(
+        context: testContext!,
+        oldAutoPauseOffscreen: false,
+        newAutoPauseOffscreen: false,
+        oldAutoPauseOnAppBackground: true,
+        newAutoPauseOnAppBackground: true,
+        oldRespectReducedMotion: true,
+        newRespectReducedMotion: false,
+      );
+      expect(manager.isReducedMotion, isFalse);
+      expect(stateChangedCount, equals(2));
+
+      // Update back to respectReducedMotion: true
+      manager.handleWidgetUpdated(
+        context: testContext!,
+        oldAutoPauseOffscreen: false,
+        newAutoPauseOffscreen: false,
+        oldAutoPauseOnAppBackground: true,
+        newAutoPauseOnAppBackground: true,
+        oldRespectReducedMotion: false,
+        newRespectReducedMotion: true,
+      );
+      expect(manager.isReducedMotion, isTrue);
+      expect(stateChangedCount, equals(3));
+
+      manager.dispose();
+    });
+
+    testWidgets(
+        'subscribes to new route when route changes and routeObserver is already set (L105)',
+        (tester) async {
+      final routeObserver = RouteObserver<ModalRoute<dynamic>>();
+      final manager = BlobVisibilityManager(onStateChanged: () {});
+
+      BuildContext? route1Context;
+      BuildContext? route2Context;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [routeObserver],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                route1Context = context;
+                return const SizedBox(width: 100, height: 100);
+              },
+            ),
+          ),
+          routes: {
+            '/page2': (context) {
+              route2Context = context;
+              return const Scaffold(body: SizedBox(width: 100, height: 100));
+            },
+          },
+        ),
+      );
+      await tester.pump();
+
+      // Initial setup on route1: sets _routeObserver and subscribes to route1
+      manager.updateDependencies(
+        context: route1Context!,
+        autoPauseOffscreen: false,
+        autoPauseOnRouteChange: true,
+        routeObserver: routeObserver,
+      );
+
+      // Navigate to page 2
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pushNamed('/page2');
+      await tester.pumpAndSettle();
+
+      // Updating dependencies on route2 while keeping routeObserver identical
+      // triggers (newRoute != _modalRoute) with existing non-null _routeObserver,
+      // executing line 105: _routeObserver!.subscribe(this, _modalRoute!);
+      manager.updateDependencies(
+        context: route2Context!,
+        autoPauseOffscreen: false,
+        autoPauseOnRouteChange: true,
+        routeObserver: routeObserver,
+      );
+
+      expect(manager.isRouteHidden, isFalse);
+
+      manager.dispose();
+    });
+
+    testWidgets(
+        'evaluates route visibility and resets isRouteHidden when modalRoute is null (L127-L128)',
+        (tester) async {
+      int stateChangedCount = 0;
+      final manager = BlobVisibilityManager(onStateChanged: () {
+        stateChangedCount++;
+      });
+
+      // Simulate route is hidden
+      manager.didPushNext();
+      expect(manager.isRouteHidden, isTrue);
+      expect(stateChangedCount, equals(1));
+
+      // didPush invokes _evaluateRouteVisibility(autoPauseOnRouteChange: true).
+      // Since _modalRoute is null, line 125 triggers, resetting _isRouteHidden to false
+      // and firing onStateChanged() (L127-L128).
+      manager.didPush();
+      expect(manager.isRouteHidden, isFalse);
+      expect(stateChangedCount, equals(2));
+
+      // Also verify via updateDependencies when context has no ModalRoute
+      manager.didPushNext();
+      expect(manager.isRouteHidden, isTrue);
+      expect(stateChangedCount, equals(3));
+
+      manager.updateDependencies(
+        context: _ViewlessBuildContext(),
+        autoPauseOffscreen: false,
+        autoPauseOnRouteChange: true,
+      );
+      expect(manager.isRouteHidden, isFalse);
+      expect(stateChangedCount, equals(4));
+
+      manager.dispose();
+    });
   });
 }
