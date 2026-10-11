@@ -715,5 +715,31 @@ void main() {
         throwsA(isA<AssertionError>()),
       );
     });
+
+    test('initializes with default blendMode and supports custom blendMode and setBlendMode', () {
+      final controller = BlobController();
+      expect(controller.blendMode, equals(BlendMode.srcOver));
+
+      int notifyCount = 0;
+      controller.addListener(() => notifyCount++);
+
+      controller.setBlendMode(BlendMode.screen);
+      expect(controller.blendMode, equals(BlendMode.screen));
+      expect(notifyCount, equals(1));
+
+      // Same value should not notify
+      controller.setBlendMode(BlendMode.screen);
+      expect(notifyCount, equals(1));
+
+      controller.setBlendMode(BlendMode.plus);
+      expect(controller.blendMode, equals(BlendMode.plus));
+      expect(notifyCount, equals(2));
+
+      controller.dispose();
+
+      final customController = BlobController(blendMode: BlendMode.lighten);
+      expect(customController.blendMode, equals(BlendMode.lighten));
+      customController.dispose();
+    });
   });
 }
