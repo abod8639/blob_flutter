@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'blob_controller.dart';
 import 'blob_exception.dart';
+import 'blob_noise_type.dart';
 import 'blob_shader_helper.dart';
 
 /// Coordinates GPU FragmentShader compilation, uniform buffer uploads,
@@ -158,8 +159,12 @@ class BlobShaderCoordinator {
       s.setFloat(2, time);
 
       // Indices 51-52: uRotation (3D rotationX, rotationY angles)
+      final double autoRotY = controller.noiseType == BlobNoiseType.wave
+          ? 0.0
+          : time * controller.autoRotationSpeed;
+      final double totalRotY = autoRotY + controller.rotationY;
       s.setFloat(51, controller.rotationX);
-      s.setFloat(52, controller.rotationY);
+      s.setFloat(52, totalRotY);
 
       // Indices 53-54: uBlobCenter (in canvas pixels)
       final double alignOffsetX =
