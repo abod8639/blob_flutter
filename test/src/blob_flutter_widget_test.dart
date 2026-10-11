@@ -2300,7 +2300,9 @@ void main() {
       final controller = state.controller as BlobController;
       expect(controller.blendMode, equals(BlendMode.screen));
 
-      final customPaint = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final customPaint = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .firstWhere((cp) => cp.painter is BlobPainter);
       final painter = customPaint.painter as BlobPainter;
       expect(painter.blendMode, equals(BlendMode.screen));
     });
@@ -2373,7 +2375,9 @@ void main() {
       await tester.pump();
 
       expect(controller.blendMode, equals(BlendMode.plus));
-      final customPaint = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final customPaint = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .firstWhere((cp) => cp.painter is BlobPainter);
       final painter = customPaint.painter as BlobPainter;
       expect(painter.blendMode, equals(BlendMode.plus));
     });
