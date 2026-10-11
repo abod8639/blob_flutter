@@ -1131,6 +1131,7 @@ class _ParticleBlobState extends State<BlobFlutter>
                         paint: _paint,
                         enableDepthCueing: _controller.enableDepthCueing,
                         depthCueingFactor: _controller.depthCueingFactor,
+                        blendMode: _controller.blendMode,
                       ),
                       size: Size.infinite,
                       isComplex: _controller.isComplex,
