@@ -517,6 +517,10 @@ class _ParticleBlobState extends State<BlobFlutter>
   @visibleForTesting
   bool get isReducedMotion => _visibilityManager.isReducedMotion;
 
+  /// The active [BlobController] driving this blob widget.
+  @visibleForTesting
+  BlobController get controller => _controller;
+
   /// Executes a single animation tick for testing deterministic tick handling.
   @visibleForTesting
   void onTickForTesting(Duration elapsed) => _onTick(elapsed);
