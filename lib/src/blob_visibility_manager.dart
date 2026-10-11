@@ -14,6 +14,7 @@ class BlobVisibilityManager implements RouteAware {
   bool _isAppInBackground = false;
   bool _isOffscreen = false;
   bool _isRouteHidden = false;
+  bool _isReducedMotion = false;
   ScrollPosition? _scrollPosition;
   int _visibilityTickCounter = 0;
   VoidCallback? _scrollListener;
@@ -31,6 +32,9 @@ class BlobVisibilityManager implements RouteAware {
   /// Whether the widget's hosting route is currently hidden or covered by another route.
   bool get isRouteHidden => _isRouteHidden;
 
+  /// Whether reduced motion has been requested by the platform via [MediaQueryData.disableAnimations].
+  bool get isReducedMotion => _isReducedMotion;
+
   BlobVisibilityManager({required this.onStateChanged});
 
   /// Updates scroll and route listeners, performing initial visibility checks after layout.
@@ -39,7 +43,9 @@ class BlobVisibilityManager implements RouteAware {
     required bool autoPauseOffscreen,
     bool autoPauseOnRouteChange = true,
     RouteObserver<ModalRoute<dynamic>>? routeObserver,
+    bool respectReducedMotion = true,
   }) {
+    _updateReducedMotion(context, respectReducedMotion);
     _updateScrollListener(context, autoPauseOffscreen);
     _updateRouteDependencies(
       context: context,
@@ -51,6 +57,22 @@ class BlobVisibilityManager implements RouteAware {
         checkVisibility(
             context: context, autoPauseOffscreen: autoPauseOffscreen);
       });
+    }
+  }
+
+  void _updateReducedMotion(BuildContext context, bool respectReducedMotion) {
+    if (!respectReducedMotion) {
+      if (_isReducedMotion) {
+        _isReducedMotion = false;
+        onStateChanged();
+      }
+      return;
+    }
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations != _isReducedMotion) {
+      _isReducedMotion = disableAnimations;
+      onStateChanged();
     }
   }
 
@@ -275,7 +297,13 @@ class BlobVisibilityManager implements RouteAware {
     bool newAutoPauseOnRouteChange = true,
     RouteObserver<ModalRoute<dynamic>>? oldRouteObserver,
     RouteObserver<ModalRoute<dynamic>>? newRouteObserver,
+    bool oldRespectReducedMotion = true,
+    bool newRespectReducedMotion = true,
   }) {
+    if (oldRespectReducedMotion != newRespectReducedMotion) {
+      _updateReducedMotion(context, newRespectReducedMotion);
+    }
+
     if (oldAutoPauseOffscreen != newAutoPauseOffscreen) {
       if (!newAutoPauseOffscreen) {
         _isOffscreen = false;
