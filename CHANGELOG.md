@@ -1,3 +1,8 @@
+## 1.1.1
+
+- **Accessibility Reduced-Motion Support (`respectReducedMotion`)**: Native integration with `MediaQuery.disableAnimations` to pause particle movement and display a clean static frame for users who prefer reduced motion.
+- **Custom Canvas Blend Modes (`blendMode`, `setBlendMode`)**: Adds support for custom BlendModes (such as `BlendMode.plus` or `BlendMode.screen`) in `BlobFlutter` and `BlobController` to achieve luminous neon and glowing particle effects without post-processing blur filters.
+
 ## 1.1.0
 
 - **True 3D Object-Space Shaders (`uColor3D`)**: Gradients rotate dynamically with the 3D geometry in world space instead of remaining flat in 2D screen space.
