@@ -76,6 +76,7 @@ class BlobController extends ChangeNotifier {
   double _colorAnimationSpeed = 1.0;
   double _waveIntensity = 1.0;
   Gradient? _gradient;
+  BlendMode _blendMode = BlendMode.srcOver;
 
   // ── Playback State ────────────────────────────────────────────────────────
   bool _isPaused = false;
@@ -117,6 +118,7 @@ class BlobController extends ChangeNotifier {
     BlobNoiseType noiseType = BlobNoiseType.harmonic,
     BlobCustomNoiseFunction? customNoise,
     Gradient? gradient,
+    BlendMode blendMode = BlendMode.srcOver,
     bool isPaused = false,
     bool autoFit = false,
     double radiusFactor = 0.85,
@@ -163,6 +165,7 @@ class BlobController extends ChangeNotifier {
         _noiseType = noiseType,
         _customNoise = customNoise,
         _gradient = gradient,
+        _blendMode = blendMode,
         _isPaused = isPaused,
         assert(
           maxWebParticles == null || maxWebParticles > 0,
@@ -401,6 +404,13 @@ class BlobController extends ChangeNotifier {
 
   /// Optional runtime gradient override.
   Gradient? get gradient => _gradient;
+
+  /// The canvas blend mode applied when drawing particle points.
+  ///
+  /// Defaults to [BlendMode.srcOver]. Using additive blend modes such as
+  /// [BlendMode.plus] or [BlendMode.screen] creates luminous neon and glowing cyberpunk
+  /// visuals as overlapping particles accumulate brightness.
+  BlendMode get blendMode => _blendMode;
 
   /// Current total X-axis rotation angle (pitch/tilt) in radians.
   /// Combines persistent orientation ([baseRotationX]) with active drag inertia.
@@ -821,6 +831,17 @@ class BlobController extends ChangeNotifier {
   void setGradient(Gradient? value) {
     if (_gradient != value) {
       _gradient = value;
+      notifyListeners();
+    }
+  }
+
+  /// Sets the canvas blend mode applied when rendering particles.
+  ///
+  /// Setting this to [BlendMode.plus] or [BlendMode.screen] produces vibrant
+  /// glowing and neon visuals as overlapping particles accumulate brightness.
+  void setBlendMode(BlendMode value) {
+    if (_blendMode != value) {
+      _blendMode = value;
       notifyListeners();
     }
   }
