@@ -2277,6 +2277,106 @@ void main() {
       expect(controller.depthCueingFactor, 0.8);
       expect(controller.customNoise, equals(customNoiseB));
     });
+
+    testWidgets(
+        'BlobFlutter passes blendMode to controller and BlobPainter',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                blendMode: BlendMode.screen,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      final controller = state.controller as BlobController;
+      expect(controller.blendMode, equals(BlendMode.screen));
+
+      final customPaint = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final painter = customPaint.painter as BlobPainter;
+      expect(painter.blendMode, equals(BlendMode.screen));
+    });
+
+    testWidgets(
+        'BlobFlutter reports BlobControllerConflictException when blendMode passed with controller',
+        (tester) async {
+      final controller = BlobController();
+      BlobFlutterException? capturedError;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              controller: controller,
+              blendMode: BlendMode.plus,
+              onError: (error, stackTrace) {
+                capturedError = error;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(capturedError, isNotNull);
+      expect(capturedError, isA<BlobControllerConflictException>());
+      final conflictEx = capturedError as BlobControllerConflictException;
+      expect(conflictEx.conflictingParameters, contains('blendMode'));
+
+      controller.dispose();
+    });
+
+    testWidgets(
+        'didUpdateWidget updates blendMode on owned controller and marks dirty',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                blendMode: BlendMode.srcOver,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      final controller = state.controller as BlobController;
+      expect(controller.blendMode, equals(BlendMode.srcOver));
+
+      // Rebuild with BlendMode.plus
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                blendMode: BlendMode.plus,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(controller.blendMode, equals(BlendMode.plus));
+      final customPaint = tester.widget<CustomPaint>(find.byType(CustomPaint));
+      final painter = customPaint.painter as BlobPainter;
+      expect(painter.blendMode, equals(BlendMode.plus));
+    });
   });
 }
 
