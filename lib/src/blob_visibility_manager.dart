@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Manages viewport visibility, navigation route awareness, and application lifecycle tracking for [BlobFlutter].
@@ -277,9 +278,19 @@ class BlobVisibilityManager implements RouteAware {
     required bool autoPauseOnAppBackground,
   }) {
     if (!autoPauseOnAppBackground) return;
+    // On desktop platforms (Linux, Windows, macOS) and web, `inactive` simply means
+    // the window lost focus (e.g. user interacting with another window in Hyprland or desktop).
+    // The window is still fully visible on screen. Only `paused` and `hidden` represent
+    // genuine background / minimized states.
+    final bool isDesktop = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+
     final isBackground = state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden;
+        state == AppLifecycleState.hidden ||
+        (!isDesktop && state == AppLifecycleState.inactive);
+
     if (isBackground != _isAppInBackground) {
       _isAppInBackground = isBackground;
       onStateChanged();
