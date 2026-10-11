@@ -878,6 +878,10 @@ class _ParticleBlobState extends State<BlobFlutter>
         staticChanged = true;
         _shaderCoordinator.markDirty(colorsDirty: true);
       }
+      if (oldWidget.blendMode != widget.blendMode) {
+        _controller.setBlendMode(widget.blendMode);
+        staticChanged = true;
+      }
       if (staticChanged) _shaderCoordinator.markDirty(staticDirty: true);
     }
 
