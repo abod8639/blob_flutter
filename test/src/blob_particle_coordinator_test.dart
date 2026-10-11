@@ -222,5 +222,57 @@ void main() {
       coordinator.dispose();
       controller.dispose();
     });
+
+    testWidgets(
+        'projectParticlesSync generates buffers when baseSphere count does not match effectiveCount (L171)',
+        (tester) async {
+      final coordinator = BlobParticleCoordinator();
+      // Initially, buffers have not been generated
+      expect(coordinator.baseSphere, isEmpty);
+
+      late BuildContext savedContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              savedContext = context;
+              return const SizedBox(width: 200, height: 200);
+            },
+          ),
+        ),
+      );
+
+      final controller = BlobController(particleCount: 45);
+      final touchManager = BlobTouchManager();
+
+      // Case 1: Calling projectParticlesSync with uninitialized baseSphere triggers L171: generateBuffers(45)
+      coordinator.projectParticlesSync(
+        controller: controller,
+        touchManager: touchManager,
+        cachedSize: const Size(200, 200),
+        time: 1.0,
+        context: savedContext,
+      );
+
+      expect(coordinator.baseSphere.length, equals(45 * 3));
+      expect(coordinator.projectedPoints.length, equals(45 * 2));
+
+      // Case 2: Calling projectParticlesSync with a different particle count triggers L171: generateBuffers(60)
+      final controller2 = BlobController(particleCount: 60);
+      coordinator.projectParticlesSync(
+        controller: controller2,
+        touchManager: touchManager,
+        cachedSize: const Size(200, 200),
+        time: 1.0,
+        context: savedContext,
+      );
+
+      expect(coordinator.baseSphere.length, equals(60 * 3));
+      expect(coordinator.projectedPoints.length, equals(60 * 2));
+
+      coordinator.dispose();
+      controller.dispose();
+      controller2.dispose();
+    });
   });
 }
