@@ -785,6 +785,7 @@ class _ParticleBlobState extends State<BlobFlutter>
             enableDepthSort: widget.enableDepthSort,
             enableDepthCueing: widget.enableDepthCueing,
             depthCueingFactor: widget.depthCueingFactor,
+            blendMode: widget.blendMode,
           );
       _lastParticleCount = _controller.effectiveParticleCount;
       _controller.addListener(_onControllerChanged);
