@@ -1441,6 +1441,154 @@ void main() {
     });
 
     testWidgets(
+        'pauses ticker and renders static frame when respectReducedMotion is true and disableAnimations is true',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPlay: true,
+                  respectReducedMotion: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isReducedMotion, isTrue);
+      expect(state.isTickerActive, isFalse);
+    });
+
+    testWidgets(
+        'resumes ticker when disableAnimations toggles from true to false',
+        (tester) async {
+      bool disable = true;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return MaterialApp(
+              home: Scaffold(
+                body: MediaQuery(
+                  data: MediaQueryData(disableAnimations: disable),
+                  child: const SizedBox(
+                    width: 300,
+                    height: 300,
+                    child: BlobFlutter(
+                      autoPlay: true,
+                      respectReducedMotion: true,
+                    ),
+                  ),
+                ),
+                floatingActionButton: FloatingActionButton(
+                  onPressed: () {
+                    setState(() => disable = false);
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isReducedMotion, isTrue);
+      expect(state.isTickerActive, isFalse);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pump();
+
+      expect(state.isReducedMotion, isFalse);
+      expect(state.isTickerActive, isTrue);
+    });
+
+    testWidgets(
+        'does not pause ticker when respectReducedMotion is false even if disableAnimations is true',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPlay: true,
+                  respectReducedMotion: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isReducedMotion, isFalse);
+      expect(state.isTickerActive, isTrue);
+    });
+
+    testWidgets(
+        'dynamically updates respectReducedMotion via didUpdateWidget',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPlay: true,
+                  respectReducedMotion: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isReducedMotion, isFalse);
+      expect(state.isTickerActive, isTrue);
+
+      // Rebuild with respectReducedMotion: true
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPlay: true,
+                  respectReducedMotion: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(state.isReducedMotion, isTrue);
+      expect(state.isTickerActive, isFalse);
+    });
+
+    testWidgets(
         'BlobFlutter reports BlobControllerConflictException to onError and renders without crash when parameters passed alongside controller',
         (tester) async {
       final controller = BlobController();
