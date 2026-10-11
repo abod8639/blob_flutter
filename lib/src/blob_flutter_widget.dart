@@ -256,6 +256,15 @@ class BlobFlutter extends StatefulWidget {
   /// standard [RouteAware] lifecycle events.
   final RouteObserver<ModalRoute<dynamic>>? routeObserver;
 
+  /// Whether to automatically pause the animation loop when the system requests
+  /// reduced motion ([MediaQueryData.disableAnimations]).
+  ///
+  /// For decorative and dynamic backgrounds, respecting accessibility settings is
+  /// an essential requirement. When `true` (default), the animation ticker halts
+  /// (0% CPU/GPU) and renders a single static frame whenever [MediaQuery.disableAnimations]
+  /// is enabled on the active [BuildContext].
+  final bool respectReducedMotion;
+
   /// Whether the blob responds to touch, drag, and mouse interactions.
   ///
   /// When `false`, touch gestures and mouse hover events are completely ignored
@@ -308,6 +317,7 @@ class BlobFlutter extends StatefulWidget {
     this.autoPauseOnAppBackground = true,
     this.autoPauseOnRouteChange = true,
     this.routeObserver,
+    this.respectReducedMotion = true,
     bool? autoFit,
     double? radiusFactor,
     bool? webTemporalInterleaving,
@@ -493,6 +503,10 @@ class _ParticleBlobState extends State<BlobFlutter>
   @visibleForTesting
   bool get isRouteHidden => _visibilityManager.isRouteHidden;
 
+  /// Whether reduced motion has been detected via [MediaQueryData.disableAnimations].
+  @visibleForTesting
+  bool get isReducedMotion => _visibilityManager.isReducedMotion;
+
   /// Executes a single animation tick for testing deterministic tick handling.
   @visibleForTesting
   void onTickForTesting(Duration elapsed) => _onTick(elapsed);
@@ -508,6 +522,8 @@ class _ParticleBlobState extends State<BlobFlutter>
 
   bool get _shouldTickerRun =>
       !_controller.isPaused &&
+      !(widget.respectReducedMotion &&
+          _visibilityManager.isReducedMotion) &&
       !(widget.autoPauseOnAppBackground &&
           _visibilityManager.isAppInBackground) &&
       !(widget.autoPauseOffscreen && _visibilityManager.isOffscreen) &&
@@ -630,6 +646,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       autoPauseOffscreen: widget.autoPauseOffscreen,
       autoPauseOnRouteChange: widget.autoPauseOnRouteChange,
       routeObserver: widget.routeObserver,
+      respectReducedMotion: widget.respectReducedMotion,
     );
   }
 
@@ -658,6 +675,11 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (!_shouldTickerRun) {
       if (_ticker.isActive) {
         _ticker.stop();
+      }
+      if (widget.respectReducedMotion &&
+          _visibilityManager.isReducedMotion &&
+          mounted) {
+        _renderStaticFrame();
       }
     } else {
       if (!_ticker.isActive && mounted) {
@@ -857,6 +879,8 @@ class _ParticleBlobState extends State<BlobFlutter>
       newAutoPauseOnRouteChange: widget.autoPauseOnRouteChange,
       oldRouteObserver: oldWidget.routeObserver,
       newRouteObserver: widget.routeObserver,
+      oldRespectReducedMotion: oldWidget.respectReducedMotion,
+      newRespectReducedMotion: widget.respectReducedMotion,
     );
   }
 
@@ -1040,9 +1064,14 @@ class _ParticleBlobState extends State<BlobFlutter>
             _cachedSize = newSize;
             _updateCombinedOffset();
             _shaderCoordinator.markDirty(staticDirty: true);
-            if (_controller.isPaused) {
+            if (_controller.isPaused ||
+                (widget.respectReducedMotion &&
+                    _visibilityManager.isReducedMotion)) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && _controller.isPaused) {
+                if (mounted &&
+                    (_controller.isPaused ||
+                        (widget.respectReducedMotion &&
+                            _visibilityManager.isReducedMotion))) {
                   _renderStaticFrame();
                 }
               });
