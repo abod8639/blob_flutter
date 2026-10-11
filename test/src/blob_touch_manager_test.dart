@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_touch_manager.dart';
 
@@ -124,5 +125,96 @@ void main() {
       expect(manager.encodedTouches[0], 45.0);
       expect(manager.encodedTouches[1], 90.0);
     });
+
+    test(
+        'updateLocalTouches sets box to null when findRenderObject returns unattached or null RenderObject (L46-L48)',
+        () {
+      final manager = BlobTouchManager();
+
+      // Case 1: findRenderObject returns null (ro is not RenderBox)
+      manager.updateActiveTouches([const Offset(15, 25)]);
+      manager.updateLocalTouches(_CustomRenderObjectContext(null));
+      expect(manager.localTouches, [const Offset(15, 25)]);
+      expect(manager.encodedTouches, [15.0, 25.0]);
+
+      // Case 2: findRenderObject returns an unattached RenderBox (!ro.attached)
+      manager.updateActiveTouches([const Offset(35, 45)]);
+      manager.updateLocalTouches(
+          _CustomRenderObjectContext(_UnattachedRenderBox()));
+      expect(manager.localTouches, [const Offset(35, 45)]);
+      expect(manager.encodedTouches, [35.0, 45.0]);
+    });
+
+    test(
+        'updateLocalTouches catches exception from findRenderObject and sets box to null (L49-L51)',
+        () {
+      final manager = BlobTouchManager();
+      manager.updateActiveTouches([const Offset(50, 60)]);
+
+      manager.updateLocalTouches(_ThrowingRenderObjectContext());
+      expect(manager.localTouches, [const Offset(50, 60)]);
+      expect(manager.encodedTouches, [50.0, 60.0]);
+    });
+
+    testWidgets(
+        'updateLocalTouches sets box to null when cached box becomes unattached and findRenderObject returns null or unattached (L46-L48)',
+        (tester) async {
+      final manager = BlobTouchManager();
+      late BuildContext savedContext;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                savedContext = context;
+                return const SizedBox(width: 100, height: 100);
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Step 1: Cache the attached RenderBox
+      manager.updateActiveTouches([const Offset(50, 50)]);
+      manager.updateLocalTouches(savedContext);
+      expect(manager.localTouches, [const Offset(50, 50)]);
+
+      // Step 2: Unmount Scaffold cleanly so cached box is detached
+      await tester.pumpWidget(const SizedBox());
+
+      // Step 3: Now call updateLocalTouches with a context returning null.
+      // Since cachedBox is unattached (!box.attached), it attempts findRenderObject(),
+      // which returns null, executing the else branch: box = null (L46-L48).
+      manager.updateActiveTouches([const Offset(60, 60)]);
+      manager.updateLocalTouches(_CustomRenderObjectContext(null));
+      expect(manager.localTouches, [const Offset(60, 60)]);
+      expect(manager.encodedTouches, [60.0, 60.0]);
+
+      // Step 4: Also test with an unattached RenderBox returned from findRenderObject
+      manager.updateActiveTouches([const Offset(70, 70)]);
+      manager.updateLocalTouches(
+          _CustomRenderObjectContext(_UnattachedRenderBox()));
+      expect(manager.localTouches, [const Offset(70, 70)]);
+      expect(manager.encodedTouches, [70.0, 70.0]);
+    });
   });
 }
+
+class _CustomRenderObjectContext extends Fake implements BuildContext {
+  final RenderObject? _renderObject;
+  _CustomRenderObjectContext(this._renderObject);
+
+  @override
+  RenderObject? findRenderObject() => _renderObject;
+}
+
+class _ThrowingRenderObjectContext extends Fake implements BuildContext {
+  @override
+  RenderObject? findRenderObject() {
+    throw Exception('Simulated findRenderObject failure');
+  }
+}
+
+class _UnattachedRenderBox extends RenderBox {}
