@@ -76,6 +76,7 @@ class BlobFlutter extends StatefulWidget {
   final bool? _enableDepthSort;
   final bool? _enableDepthCueing;
   final double? _depthCueingFactor;
+  final BlendMode? _blendMode;
 
   /// Whether the blob automatically resizes its radius to fit the parent container bounds.
   ///
@@ -152,6 +153,12 @@ class BlobFlutter extends StatefulWidget {
       const LinearGradient(
         colors: [Colors.blueAccent, Colors.purpleAccent],
       );
+
+  /// The canvas blend mode applied when drawing particle points.
+  ///
+  /// Defaults to [BlendMode.srcOver]. Using additive blend modes like
+  /// [BlendMode.plus] or [BlendMode.screen] produces vivid neon and glowing visuals.
+  BlendMode get blendMode => _blendMode ?? BlendMode.srcOver;
 
   /// Playback speed multiplier for procedural noise deformations and wave undulations.
   double get speed => _speed ?? 1.0;
@@ -326,6 +333,7 @@ class BlobFlutter extends StatefulWidget {
     bool? enableDepthSort,
     bool? enableDepthCueing,
     double? depthCueingFactor,
+    BlendMode? blendMode,
   })  : _particleCount = particleCount,
         _radius = radius,
         _pointSize = pointSize,
@@ -352,6 +360,7 @@ class BlobFlutter extends StatefulWidget {
         _enableDepthSort = enableDepthSort,
         _enableDepthCueing = enableDepthCueing,
         _depthCueingFactor = depthCueingFactor,
+        _blendMode = blendMode,
         assert(
           maxWebParticles == null || maxWebParticles > 0,
           "BlobFlutter: 'maxWebParticles' must be positive or null (received $maxWebParticles). "
@@ -440,6 +449,7 @@ class BlobFlutter extends StatefulWidget {
     if (w._enableDepthSort != null) list.add('enableDepthSort');
     if (w._enableDepthCueing != null) list.add('enableDepthCueing');
     if (w._depthCueingFactor != null) list.add('depthCueingFactor');
+    if (w._blendMode != null) list.add('blendMode');
     return list;
   }
 
@@ -623,6 +633,7 @@ class _ParticleBlobState extends State<BlobFlutter>
           enableDepthSort: widget.enableDepthSort,
           enableDepthCueing: widget.enableDepthCueing,
           depthCueingFactor: widget.depthCueingFactor,
+          blendMode: widget.blendMode,
         );
 
     _lastParticleCount = _controller.effectiveParticleCount;
