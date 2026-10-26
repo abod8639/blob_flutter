@@ -29,6 +29,11 @@ class BlobShaderCoordinator {
     if (colorsDirty) _shaderColorsDirty = true;
   }
 
+  /// Test hook awaited after the shader program loads and before it is used,
+  /// to simulate a shader that arrives late (e.g. over the network on web).
+  @visibleForTesting
+  static Future<void> Function()? debugBeforeShaderReady;
+
   /// Asynchronously loads and initializes the particle fragment shader.
   Future<void> loadShader({
     required bool silent,
@@ -41,6 +46,7 @@ class BlobShaderCoordinator {
       overrideAssetPath: overrideAssetPath,
       onError: onError,
     );
+    await debugBeforeShaderReady?.call();
 
     if (program != null) {
       _shader = program.fragmentShader();
@@ -171,12 +177,10 @@ class BlobShaderCoordinator {
           controller.alignment.x * (cachedSize.width / 2.0);
       final double alignOffsetY =
           controller.alignment.y * (cachedSize.height / 2.0);
-      final double centerX = cachedSize.width / 2.0 +
-          controller.centerOffset.dx +
-          alignOffsetX;
-      final double centerY = cachedSize.height / 2.0 +
-          controller.centerOffset.dy +
-          alignOffsetY;
+      final double centerX =
+          cachedSize.width / 2.0 + controller.centerOffset.dx + alignOffsetX;
+      final double centerY =
+          cachedSize.height / 2.0 + controller.centerOffset.dy + alignOffsetY;
       s.setFloat(53, centerX);
       s.setFloat(54, centerY);
 
