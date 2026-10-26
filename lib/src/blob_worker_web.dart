@@ -44,7 +44,8 @@ class BlobWorker {
   /// Runs [BlobMath.projectParticles] synchronously and returns a completed
   /// [Future] wrapping the result buffer.
   ///
-  /// When [p.isComplex] is `true`, the computation is interleaved across alternating frames:
+  /// When [p.isComplex] or [p.webTemporalInterleaving] is `true`, the computation
+  /// is interleaved across alternating frames:
   /// - Even frames update even indices.
   /// - Odd frames update odd indices.
   ///
@@ -63,7 +64,7 @@ class BlobWorker {
       _frameIndex = 0;
     }
 
-    final bool shouldInterleave = p.isComplex;
+    final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
     int startIndex = 0;
     int stride = 1;
 
