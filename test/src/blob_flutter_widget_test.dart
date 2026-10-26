@@ -2044,7 +2044,8 @@ void main() {
       expect(blobWidget.maxWebParticles, 2500);
     });
 
-    testWidgets('BlobFlutter passes isComplex to controller and CustomPaint',
+    testWidgets(
+        'BlobFlutter passes isComplex to controller but not as CustomPaint raster hint',
         (tester) async {
       final controller = BlobController(isComplex: true);
 
@@ -2071,7 +2072,9 @@ void main() {
       final customPaintWidget = tester
           .widgetList<CustomPaint>(customPaintFinder)
           .firstWhere((cp) => cp.painter is BlobPainter);
-      expect(customPaintWidget.isComplex, isTrue);
+      // isComplex means temporal interleaving; it is not a raster-cache hint.
+      expect(customPaintWidget.isComplex, isFalse);
+      expect(customPaintWidget.willChange, isTrue);
 
       controller.dispose();
     });
@@ -2416,7 +2419,7 @@ class _FailingComputeBlobWorker extends BlobWorker {
 
 class _ThrowingDampingBlobController extends BlobController {
   @override
-  bool applyDamping() {
+  bool applyDamping([double? dt]) {
     throw Exception('Simulated applyDamping failure');
   }
 }
