@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -24,6 +25,10 @@ class BlobPainter extends CustomPainter {
   BlendMode blendMode;
   bool enableDepthCueing;
   double depthCueingFactor;
+
+  /// Camera distance in sphere radii, used to size particles by depth with
+  /// the same perspective as their positions.
+  double cameraDistance;
 
   /// Frame counter used for efficient [shouldRepaint] comparison — we repaint
   /// only when the generation changes, not on every parent rebuild (ARCH-05 fix).
@@ -53,6 +58,7 @@ class BlobPainter extends CustomPainter {
     this.blendMode = BlendMode.srcOver,
     this.enableDepthCueing = true,
     this.depthCueingFactor = 0.4,
+    this.cameraDistance = 2.0,
     Paint? paint,
     super.repaint,
   }) : _paint = paint ??
@@ -85,6 +91,7 @@ class BlobPainter extends CustomPainter {
               : Offset.zero & size);
       try {
         _paint.shader = fallbackGradient.createShader(rect);
+        _paint.color = const Color(0xFF000000);
       } catch (_) {
         _paint.shader = null;
         _paint.color = fallbackColor;
@@ -96,11 +103,15 @@ class BlobPainter extends CustomPainter {
         enableDepthCueing && totalPoints >= 8 && depthCueingFactor > 0.0;
 
     if (useDepthCueing) {
-      const int sliceCount = 4;
+      // The buffer is sorted back to front, so equal-count slices are depth
+      // layers. Points on a sphere are uniformly distributed in depth
+      // (Archimedes' hat-box theorem), so slice rank maps linearly to z.
+      final int sliceCount = totalPoints >= 256 ? 8 : 4;
       final int basePtsPerSlice = totalPoints ~/ sliceCount;
       final int remainder = totalPoints % sliceCount;
       final ui.Shader? activeShader = _paint.shader;
       final Color baseColor = _paint.color;
+      final double baseAlpha = activeShader == null ? baseColor.a : 1.0;
 
       for (int s = 0; s < sliceCount; s++) {
         final int startPt =
@@ -114,40 +125,21 @@ class BlobPainter extends CustomPainter {
           countPts * 2,
         );
 
-        final double normOffset = (s - 1.5) / 1.5; // [-1.0, 1.0]
-        final double sliceScale = 1.0 + normOffset * (depthCueingFactor * 0.45);
-        final double slicePointSize =
-            (pointSize * sliceScale).clamp(0.5, pointSize * 2.5);
-
-        if (activeShader == null) {
-          final double alphaFactor =
-              (0.7 + 0.3 * (s / (sliceCount - 1))).clamp(0.0, 1.0);
-          _paint.color = baseColor.withValues(alpha: baseColor.a * alphaFactor);
-        }
+        final double nearness = (s + 0.5) / sliceCount;
+        final double slicePointSize = math.max(
+          pointSize * depthSizeScale(nearness),
+          math.min(pointSize, 0.5),
+        );
+        final double alpha = baseAlpha * depthOpacity(nearness);
 
         if (enableGlow && slicePointSize > 1.0) {
           _paint.strokeWidth = slicePointSize * 2.2;
-          if (activeShader == null) {
-            _paint.color = _paint.color.withValues(alpha: 0.2);
-          } else {
-            _paint.color = const Color(0x33000000);
-          }
-          canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
-
-          _paint.strokeWidth = slicePointSize;
-          if (activeShader == null) {
-            final double alphaFactor =
-                (0.7 + 0.3 * (s / (sliceCount - 1))).clamp(0.0, 1.0);
-            _paint.color =
-                baseColor.withValues(alpha: baseColor.a * alphaFactor);
-          } else {
-            _paint.color = const Color(0xFF000000);
-          }
-          canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
-        } else {
-          _paint.strokeWidth = slicePointSize;
+          _paint.color = _depthColor(baseColor, activeShader, alpha * 0.2);
           canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
         }
+        _paint.strokeWidth = slicePointSize;
+        _paint.color = _depthColor(baseColor, activeShader, alpha);
+        canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
       }
     } else {
       if (enableGlow && pointSize > 1.0) {
@@ -166,6 +158,36 @@ class BlobPainter extends CustomPainter {
     }
   }
 
+  /// Point size multiplier for a depth layer, where [nearness] runs from 0
+  /// (back of the blob) to 1 (front).
+  ///
+  /// Follows the same perspective law the projection applies to positions,
+  /// `cameraDistance / (cameraDistance + z)`, raised to [depthCueingFactor] so
+  /// 1.0 is physically correct and smaller values soften it.
+  @visibleForTesting
+  double depthSizeScale(double nearness) {
+    final double z = 1.0 - 2.0 * nearness;
+    final double perspective =
+        cameraDistance / math.max(cameraDistance + z, 0.65);
+    return math.pow(perspective, depthCueingFactor).toDouble();
+  }
+
+  /// Opacity for a depth layer: the back of the blob fades smoothly into the
+  /// background like atmospheric haze, so it no longer shows through the
+  /// front at full strength.
+  @visibleForTesting
+  double depthOpacity(double nearness) {
+    final double farness = 1.0 - nearness;
+    return 1.0 - 0.8 * depthCueingFactor * math.pow(farness, 1.4);
+  }
+
+  /// With a shader only the paint alpha matters; the fallback keeps its color.
+  static Color _depthColor(Color base, ui.Shader? shader, double alpha) {
+    return shader == null
+        ? base.withValues(alpha: alpha)
+        : Color.fromRGBO(0, 0, 0, alpha);
+  }
+
   /// Only request repaint when the frame generation counter has changed,
   /// preventing unnecessary repaints on parent-driven rebuilds (ARCH-05 fix).
   @override
@@ -180,6 +202,7 @@ class BlobPainter extends CustomPainter {
         enableGlow != oldDelegate.enableGlow ||
         blendMode != oldDelegate.blendMode ||
         enableDepthCueing != oldDelegate.enableDepthCueing ||
-        depthCueingFactor != oldDelegate.depthCueingFactor;
+        depthCueingFactor != oldDelegate.depthCueingFactor ||
+        cameraDistance != oldDelegate.cameraDistance;
   }
 }
