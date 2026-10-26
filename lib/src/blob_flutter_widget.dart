@@ -11,9 +11,18 @@ import 'blob_painter.dart';
 import 'blob_particle_coordinator.dart';
 import 'blob_shader_coordinator.dart';
 import 'blob_shader_helper.dart';
+import 'blob_style.dart';
 import 'blob_touch_manager.dart';
 import 'blob_visibility_manager.dart';
 import 'blob_worker.dart';
+
+const String _kLegacyParamDeprecation =
+    'Configure this through `style: BlobStyle(...)` (or a BlobController) instead. '
+    'This parameter will be removed in blob_flutter 2.0.';
+
+const String _kLegacyGetterDeprecation =
+    'Read `effectiveStyle` (or the BlobController) instead. '
+    'This getter will be removed in blob_flutter 2.0.';
 
 /// A high-performance Flutter widget that renders an animated 3D particle blob.
 ///
@@ -32,11 +41,29 @@ import 'blob_worker.dart';
 /// - **Tap & Hold**: Disperses the particles radially outward.
 /// - **Mouse Hover** (desktop/web): Tracks cursor and applies subtle rotation/dispersion.
 ///
-/// ## Full Runtime Control via [BlobController]
-/// All geometric properties (`radius`, `pointSize`, `particleCount`, `scale`, `centerOffset`, `alignment`),
-/// physics (`speed`, `blobiness`, `dispersion`, `dampingFactor`), noise modes ([BlobNoiseType]),
-/// and shaders ([gradient], `isRainbowMode`) can be controlled dynamically at runtime
-/// without rebuilding the widget tree.
+/// ## Three levels of control
+///
+/// ```dart
+/// // 1. Defaults or a preset.
+/// BlobFlutter(style: BlobStyle.neon)
+///
+/// // 2. Describe exactly what you want, group by group.
+/// BlobFlutter(
+///   style: BlobStyle(
+///     shape: BlobShape(particles: 4000, noise: BlobNoise.vortex),
+///     motion: BlobMotion(speed: 0.6),
+///     colors: BlobColors.linear([Colors.cyan, Colors.purple]),
+///     interaction: BlobInteraction.full,
+///     performance: BlobPerformance.battery,
+///   ),
+/// )
+///
+/// // 3. Change it while running, without rebuilding the widget tree.
+/// final blob = BlobController(style: BlobStyle.calm);
+/// BlobFlutter(controller: blob);
+/// blob.colors = BlobColors.linear([Colors.orange, Colors.pink]);
+/// blob.animateTo(BlobStyle.neon);
+/// ```
 class BlobFlutter extends StatefulWidget {
   /// Global toggle controlling whether [BlobFlutter] automatically starts
   /// playing when running in a test environment (`flutter_test`).
@@ -45,6 +72,11 @@ class BlobFlutter extends StatefulWidget {
   /// Set to `true` if your test suite explicitly pumps frames via `tester.pump(duration)`
   /// and expects tickers to run without manual activation.
   static bool autoPlayInTests = false;
+
+  /// Average per-frame compute time above which [BlobPerformance.adaptive]
+  /// counts a one-second window as too slow. Overridable for tests.
+  @visibleForTesting
+  static Duration debugAdaptiveComputeBudget = const Duration(milliseconds: 12);
 
   /// Whether the current execution context is inside a Flutter test environment.
   static bool get isRunningInTest => BlobShaderHelper.isRunningInTest;
@@ -77,6 +109,106 @@ class BlobFlutter extends StatefulWidget {
   final bool? _enableDepthCueing;
   final double? _depthCueingFactor;
   final BlendMode? _blendMode;
+  final int? _maxFps;
+
+  /// Immutable configuration applied to the internally owned controller.
+  ///
+  /// Ignored (and reported as a conflict) when [controller] is provided; pass
+  /// the style to `BlobController(style: ...)` instead.
+  final BlobStyle? style;
+
+  /// Called about once per second while animating with rendering statistics
+  /// (frame rate, compute time). Useful for tuning [BlobPerformance] and
+  /// [BlobShape.particles] on target devices.
+  final ValueChanged<BlobFrameStats>? onStats;
+
+  /// The configuration this widget requests: [style] (or the defaults) with
+  /// any deprecated per-property parameters applied on top.
+  BlobStyle get effectiveStyle {
+    final BlobStyle base = style ?? const BlobStyle();
+    if (!_hasLegacyParameters) return base;
+    final shape = base.shape;
+    final motion = base.motion;
+    final colors = base.colors;
+    final interaction = base.interaction;
+    final performance = base.performance;
+    final bool cueing = _enableDepthCueing ?? shape.depth > 0.0;
+    final double depthStrength =
+        _depthCueingFactor ?? (shape.depth > 0.0 ? shape.depth : 0.4);
+    final bool colorAnimated = _isColorAnimated ?? colors.flow > 0.0;
+    final double flowSpeed =
+        _colorAnimationSpeed ?? (colors.flow > 0.0 ? colors.flow : 1.0);
+    return BlobStyle(
+      shape: shape.copyWith(
+        particles: _particleCount,
+        radius: _radius,
+        fitParent: _autoFit,
+        fitFactor: _radiusFactor,
+        pointSize: _pointSize,
+        noise: _noiseType != null || _customNoise != null
+            ? BlobNoise.fromType(
+                _noiseType ?? shape.noise.type,
+                _customNoise ?? shape.noise.function,
+              )
+            : null,
+        depth: cueing ? depthStrength : 0.0,
+        rotationX: _rotationX,
+        rotationY: _rotationY,
+      ),
+      motion: motion.copyWith(speed: _speed),
+      colors: colors.copyWith(
+        gradient: _gradient,
+        flow: colorAnimated ? flowSpeed : 0.0,
+        shimmer: _waveIntensity,
+        blendMode: _blendMode,
+      ),
+      interaction: interaction.copyWith(
+        rotate: _dragRotation,
+        zoom: _pinchToScale,
+        hover: _hover,
+        tilt: _hoverRotation,
+        strength: _tapScaleFactor,
+        reach: _touchRadiusFactor,
+      ),
+      performance: performance.copyWith(
+        maxFps: _maxFps,
+        interleave: _isComplex,
+        depthEffects: _enableDepthSort,
+        webMaxParticles: _maxWebParticles,
+        webInterleave: _webTemporalInterleaving,
+      ),
+    );
+  }
+
+  bool get _hasLegacyParameters =>
+      _particleCount != null ||
+      _radius != null ||
+      _pointSize != null ||
+      _speed != null ||
+      _tapScaleFactor != null ||
+      _touchRadiusFactor != null ||
+      _gradient != null ||
+      _isColorAnimated != null ||
+      _colorAnimationSpeed != null ||
+      _waveIntensity != null ||
+      _hover != null ||
+      _dragRotation != null ||
+      _hoverRotation != null ||
+      _pinchToScale != null ||
+      _rotationX != null ||
+      _rotationY != null ||
+      _noiseType != null ||
+      _customNoise != null ||
+      _autoFit != null ||
+      _radiusFactor != null ||
+      _webTemporalInterleaving != null ||
+      _maxWebParticles != null ||
+      _isComplex != null ||
+      _enableDepthSort != null ||
+      _enableDepthCueing != null ||
+      _depthCueingFactor != null ||
+      _blendMode != null ||
+      _maxFps != null;
 
   /// Whether the blob automatically resizes its radius to fit the parent container bounds.
   ///
@@ -84,55 +216,76 @@ class BlobFlutter extends StatefulWidget {
   /// dynamically as `(min(width, height) / 2.0) * radiusFactor`.
   ///
   /// Default: `false`.
-  bool get autoFit => _autoFit ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get autoFit => effectiveStyle.shape.fitParent;
 
   /// Multiplier applied to half the minimum container dimension when [autoFit] is enabled.
   ///
   /// Default: 0.85 (leaves 15% breathing room for wave undulations and particle displacement).
-  double get radiusFactor => _radiusFactor ?? 0.85;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get radiusFactor => effectiveStyle.shape.fitFactor;
 
   /// Whether temporal interleaving is enabled on Flutter Web to alternate particle updates
   /// across successive frames for smooth 60 FPS performance on single-threaded JavaScript.
   ///
   /// Default: `true`.
-  bool get webTemporalInterleaving => _webTemporalInterleaving ?? true;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get webTemporalInterleaving => effectiveStyle.performance.webInterleave;
 
   /// Maximum particle cap automatically enforced when running on Flutter Web.
   ///
   /// Prevents single-threaded JavaScript main event loop lockups when high particle counts
   /// (e.g. 5,000 to 10,000) are configured for native platforms.
   /// Default: `3000`. Set to `null` to disable capping.
-  int? get maxWebParticles => _maxWebParticles;
+  @Deprecated(_kLegacyGetterDeprecation)
+  int? get maxWebParticles => effectiveStyle.performance.webMaxParticles;
 
   /// Whether temporal interleaving / striding across frames is enabled.
   ///
   /// When `true`, particle projection is interleaved across alternating frames
   /// (even and odd strides) to cut CPU computation time in half.
   /// When `false` (default), all particles are computed fully on every frame.
-  bool get isComplex => _isComplex ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get isComplex => effectiveStyle.performance.interleave;
 
   /// Whether depth sorting (Painter's algorithm: back-to-front rendering) is enabled.
   ///
   /// When `true` (default), particles are sorted by their 3D depth (Z) so that
   /// foreground particles properly occlude background particles.
-  bool get enableDepthSort => _enableDepthSort ?? true;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get enableDepthSort => effectiveStyle.performance.depthEffects;
 
   /// Whether depth-cueing (size attenuation across depth slices) is enabled.
   ///
   /// When `true` (default), distant particles appear smaller and nearer particles appear larger.
-  bool get enableDepthCueing => _enableDepthCueing ?? true;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get enableDepthCueing => effectiveStyle.shape.depth > 0.0;
 
   /// Intensity of depth-cueing perspective scaling. Range: `[0.0, 1.0]`. Default: 0.4.
-  double get depthCueingFactor => _depthCueingFactor ?? 0.4;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get depthCueingFactor =>
+      _depthCueingFactor ??
+      (effectiveStyle.shape.depth > 0.0 ? effectiveStyle.shape.depth : 0.4);
+
+  /// Upper bound on animation frames computed per second.
+  ///
+  /// Default: `null` (follows the display refresh rate). Setting `30` for
+  /// decorative backgrounds roughly halves CPU, GPU and battery usage on 60 Hz
+  /// screens, and more on 90/120 Hz screens.
+  @Deprecated(_kLegacyGetterDeprecation)
+  int? get maxFps => effectiveStyle.performance.maxFps;
 
   /// Total number of particles. Default: 5000.
-  int get particleCount => _particleCount ?? 5000;
+  @Deprecated(_kLegacyGetterDeprecation)
+  int get particleCount => effectiveStyle.shape.particles;
 
   /// Base unscaled radius of the 3D particle sphere or planar surface in logical pixels.
-  double get radius => _radius ?? 150.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get radius => effectiveStyle.shape.radius;
 
   /// Visual diameter of each rendered particle point in logical pixels.
-  double get pointSize => _pointSize ?? 2.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get pointSize => effectiveStyle.shape.pointSize;
 
   /// Optional external [BlobController] to inspect and dynamically modify blob
   /// properties (radius, rotation, speed, noise type, colors, dispersion) at runtime.
@@ -142,59 +295,74 @@ class BlobFlutter extends StatefulWidget {
   final BlobController? controller;
 
   /// Impulse intensity multiplier applied to particle dispersion upon touch, tap, or click.
-  double get tapScaleFactor => _tapScaleFactor ?? 0.40;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get tapScaleFactor => effectiveStyle.interaction.strength;
 
   /// Area of influence multiplier for interactive pointer touches relative to [radius].
-  double get touchRadiusFactor => _touchRadiusFactor ?? 0.30;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get touchRadiusFactor => effectiveStyle.interaction.reach;
 
   /// The color gradient applied to particles via the GPU fragment shader.
-  Gradient get gradient =>
-      _gradient ??
-      const LinearGradient(
-        colors: [Colors.blueAccent, Colors.purpleAccent],
-      );
+  @Deprecated(_kLegacyGetterDeprecation)
+  Gradient get gradient => effectiveStyle.colors.gradient;
 
   /// The canvas blend mode applied when drawing particle points.
   ///
   /// Defaults to [BlendMode.srcOver]. Using additive blend modes like
   /// [BlendMode.plus] or [BlendMode.screen] produces vivid neon and glowing visuals.
-  BlendMode get blendMode => _blendMode ?? BlendMode.srcOver;
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlendMode get blendMode => effectiveStyle.colors.blendMode;
 
   /// Playback speed multiplier for procedural noise deformations and wave undulations.
-  double get speed => _speed ?? 1.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get speed => effectiveStyle.motion.speed;
 
   /// Whether the shader gradient dynamically flows and shifts across particles over time.
-  bool get isColorAnimated => _isColorAnimated ?? true;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get isColorAnimated => effectiveStyle.colors.flow > 0.0;
 
   /// Speed multiplier for the GPU color gradient flow animation.
-  double get colorAnimationSpeed => _colorAnimationSpeed ?? 1.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get colorAnimationSpeed =>
+      _colorAnimationSpeed ??
+      (effectiveStyle.colors.flow > 0.0 ? effectiveStyle.colors.flow : 1.0);
 
   /// Intensity of wave distortion and refraction shimmer applied to the color shader.
-  double get waveIntensity => _waveIntensity ?? 1.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get waveIntensity => effectiveStyle.colors.shimmer;
 
   /// Whether particles disperse and react to mouse cursor hovering without clicking.
-  bool get hover => _hover ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get hover => effectiveStyle.interaction.hover;
 
   /// Whether mouse/touch drag gestures rotate and spin the 3D object on the canvas.
-  bool get dragRotation => _dragRotation ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get dragRotation => effectiveStyle.interaction.rotate;
 
   /// Whether moving the mouse cursor without clicking applies subtle 3D tilt towards the cursor.
-  bool get hoverRotation => _hoverRotation ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get hoverRotation => effectiveStyle.interaction.tilt;
 
   /// Whether multi-touch pinch-to-scale zooming is enabled.
-  bool get pinchToScale => _pinchToScale ?? false;
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get pinchToScale => effectiveStyle.interaction.zoom;
 
   /// Initial persistent 3D orientation angle around the horizontal X-axis (pitch/tilt) in radians.
-  double get rotationX => _rotationX ?? 0.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get rotationX => effectiveStyle.shape.rotationX;
 
   /// Initial persistent 3D orientation angle around the vertical Y-axis (yaw/turn) in radians.
-  double get rotationY => _rotationY ?? 0.0;
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get rotationY => effectiveStyle.shape.rotationY;
 
   /// The procedural mathematical deformation algorithm used to sculpt the particle mesh.
-  BlobNoiseType get noiseType => _noiseType ?? BlobNoiseType.harmonic;
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlobNoiseType get noiseType => effectiveStyle.shape.noise.type;
 
   /// User-defined procedural noise algorithm when [noiseType] is [BlobNoiseType.custom].
-  BlobCustomNoiseFunction? get customNoise => _customNoise;
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlobCustomNoiseFunction? get customNoise =>
+      _customNoise ?? effectiveStyle.shape.noise.function;
 
   /// Optional callback invoked when an error occurs during shader compilation,
   /// asset loading, or background worker isolate execution.
@@ -272,6 +440,15 @@ class BlobFlutter extends StatefulWidget {
   /// is enabled on the active [BuildContext].
   final bool respectReducedMotion;
 
+  /// Whether to automatically stop the animation ticker while nothing on screen
+  /// can change.
+  ///
+  /// When `true` (default) and [BlobController.speed] is `0.0`, the ticker halts
+  /// (0% CPU/GPU) once drag inertia has settled and no pointer is active, after
+  /// rendering one final static frame. It restarts as soon as the controller
+  /// changes or the user touches or hovers the blob.
+  final bool autoPauseWhenIdle;
+
   /// Whether the blob responds to touch, drag, and mouse interactions.
   ///
   /// When `false`, touch gestures and mouse hover events are completely ignored
@@ -293,27 +470,29 @@ class BlobFlutter extends StatefulWidget {
   /// Creates a [BlobFlutter] widget.
   const BlobFlutter({
     super.key,
-    int? particleCount,
-    double? radius,
-    double? pointSize,
-    double? speed,
-    double? tapScaleFactor,
-    double? touchRadiusFactor,
+    this.style,
+    this.onStats,
+    @Deprecated(_kLegacyParamDeprecation) int? particleCount,
+    @Deprecated(_kLegacyParamDeprecation) double? radius,
+    @Deprecated(_kLegacyParamDeprecation) double? pointSize,
+    @Deprecated(_kLegacyParamDeprecation) double? speed,
+    @Deprecated(_kLegacyParamDeprecation) double? tapScaleFactor,
+    @Deprecated(_kLegacyParamDeprecation) double? touchRadiusFactor,
     this.controller,
-    Gradient? gradient,
-    bool? isColorAnimated,
-    double? colorAnimationSpeed,
-    double? waveIntensity,
-    bool? hover,
-    bool? dragRotation,
-    bool? hoverRotation,
-    bool? pinchToScale,
+    @Deprecated(_kLegacyParamDeprecation) Gradient? gradient,
+    @Deprecated(_kLegacyParamDeprecation) bool? isColorAnimated,
+    @Deprecated(_kLegacyParamDeprecation) double? colorAnimationSpeed,
+    @Deprecated(_kLegacyParamDeprecation) double? waveIntensity,
+    @Deprecated(_kLegacyParamDeprecation) bool? hover,
+    @Deprecated(_kLegacyParamDeprecation) bool? dragRotation,
+    @Deprecated(_kLegacyParamDeprecation) bool? hoverRotation,
+    @Deprecated(_kLegacyParamDeprecation) bool? pinchToScale,
     this.interactive = true,
     this.hitTestBehavior = HitTestBehavior.translucent,
-    double? rotationX,
-    double? rotationY,
-    BlobNoiseType? noiseType,
-    BlobCustomNoiseFunction? customNoise,
+    @Deprecated(_kLegacyParamDeprecation) double? rotationX,
+    @Deprecated(_kLegacyParamDeprecation) double? rotationY,
+    @Deprecated(_kLegacyParamDeprecation) BlobNoiseType? noiseType,
+    @Deprecated(_kLegacyParamDeprecation) BlobCustomNoiseFunction? customNoise,
     this.onError,
     this.errorBuilder,
     this.silentErrorLogging,
@@ -325,15 +504,17 @@ class BlobFlutter extends StatefulWidget {
     this.autoPauseOnRouteChange = true,
     this.routeObserver,
     this.respectReducedMotion = true,
-    bool? autoFit,
-    double? radiusFactor,
-    bool? webTemporalInterleaving,
-    int? maxWebParticles,
-    bool? isComplex,
-    bool? enableDepthSort,
-    bool? enableDepthCueing,
-    double? depthCueingFactor,
-    BlendMode? blendMode,
+    this.autoPauseWhenIdle = true,
+    @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
+    @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
+    @Deprecated(_kLegacyParamDeprecation) bool? webTemporalInterleaving,
+    @Deprecated(_kLegacyParamDeprecation) int? maxWebParticles,
+    @Deprecated(_kLegacyParamDeprecation) bool? isComplex,
+    @Deprecated(_kLegacyParamDeprecation) bool? enableDepthSort,
+    @Deprecated(_kLegacyParamDeprecation) bool? enableDepthCueing,
+    @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
+    @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
+    @Deprecated(_kLegacyParamDeprecation) int? maxFps,
   })  : _particleCount = particleCount,
         _radius = radius,
         _pointSize = pointSize,
@@ -361,6 +542,12 @@ class BlobFlutter extends StatefulWidget {
         _enableDepthCueing = enableDepthCueing,
         _depthCueingFactor = depthCueingFactor,
         _blendMode = blendMode,
+        _maxFps = maxFps,
+        assert(
+          maxFps == null || maxFps > 0,
+          "BlobFlutter: 'maxFps' must be positive or null (received $maxFps). "
+          'Example fix: BlobFlutter(maxFps: 30).',
+        ),
         assert(
           maxWebParticles == null || maxWebParticles > 0,
           "BlobFlutter: 'maxWebParticles' must be positive or null (received $maxWebParticles). "
@@ -423,6 +610,7 @@ class BlobFlutter extends StatefulWidget {
   static List<String> findConflictingParameters(BlobFlutter w) {
     if (w.controller == null) return const [];
     final list = <String>[];
+    if (w.style != null) list.add('style');
     if (w._particleCount != null) list.add('particleCount');
     if (w._radius != null) list.add('radius');
     if (w._pointSize != null) list.add('pointSize');
@@ -450,6 +638,7 @@ class BlobFlutter extends StatefulWidget {
     if (w._enableDepthCueing != null) list.add('enableDepthCueing');
     if (w._depthCueingFactor != null) list.add('depthCueingFactor');
     if (w._blendMode != null) list.add('blendMode');
+    if (w._maxFps != null) list.add('maxFps');
     return list;
   }
 
@@ -462,7 +651,49 @@ class _ParticleBlobState extends State<BlobFlutter>
   // ── Animation ──────────────────────────────────────────────────────────────
 
   late final Ticker _ticker;
-  Duration _lastElapsed = Duration.zero;
+
+  /// Ticker timestamp of the last computed frame; `null` until the first frame
+  /// after the ticker (re)starts.
+  Duration? _lastElapsed;
+
+  /// Vsync jitter allowance when throttling to [BlobController.maxFps], so that
+  /// e.g. 30 fps on a 60 Hz display renders every 2nd vsync, not every 3rd.
+  static const int _frameIntervalToleranceMicros = 2000;
+
+  /// Whether the ticker is stopped because nothing on screen can change.
+  bool _isIdle = false;
+
+  // ── Statistics (only collected when [BlobFlutter.onStats] is set) ─────────
+  Duration? _statsWindowStart;
+  int _statsFrames = 0;
+  int _statsComputeMicros = 0;
+
+  // ── Adaptive performance ([BlobPerformance.adaptive]) ─────────────────────
+
+  /// Consecutive slow windows before quality steps down one level.
+  static const int _adaptiveSlowWindowsToStep = 2;
+
+  /// 0 = full quality, 1 = interleaved frames, 2 = also capped to 30 fps.
+  int _adaptiveLevel = 0;
+  int _adaptiveSlowWindows = 0;
+
+  /// Current adaptive step-down level (0 = full quality).
+  @visibleForTesting
+  int get adaptiveLevel => _adaptiveLevel;
+
+  bool get _collectsStats => widget.onStats != null || _controller.adaptive;
+
+  int? get _effectiveMaxFps {
+    final int? maxFps = _controller.maxFps;
+    if (_adaptiveLevel < 2) return maxFps;
+    return maxFps == null ? 30 : math.min(maxFps, 30);
+  }
+
+  void _setAdaptiveLevel(int level) {
+    _adaptiveLevel = level;
+    _adaptiveSlowWindows = 0;
+    _particleCoordinator.forceInterleave = level >= 1;
+  }
 
   /// Continuous animation clock (seconds). Wraps to prevent float precision loss.
   double _time = 0.0;
@@ -493,7 +724,15 @@ class _ParticleBlobState extends State<BlobFlutter>
     ..strokeCap = StrokeCap.round
     ..isAntiAlias = true;
 
+  /// Single painter kept for the widget's lifetime. Its fields are refreshed in
+  /// [_syncPainter] and [_frameNotifier] triggers the repaint, so frames neither
+  /// rebuild widgets nor allocate a new painter.
+  late final BlobPainter _painter;
+
   BlobFlutterException? _lastError;
+
+  /// Gradient used when the controller has none (external controllers).
+  late Gradient _fallbackGradient;
 
   // ── Test Introspection Getters ─────────────────────────────────────────────
 
@@ -517,6 +756,10 @@ class _ParticleBlobState extends State<BlobFlutter>
   @visibleForTesting
   bool get isReducedMotion => _visibilityManager.isReducedMotion;
 
+  /// Whether the ticker is stopped because nothing on screen can change.
+  @visibleForTesting
+  bool get isIdle => _isIdle;
+
   /// The active [BlobController] driving this blob widget.
   @visibleForTesting
   BlobController get controller => _controller;
@@ -536,12 +779,12 @@ class _ParticleBlobState extends State<BlobFlutter>
 
   bool get _shouldTickerRun =>
       !_controller.isPaused &&
-      !(widget.respectReducedMotion &&
-          _visibilityManager.isReducedMotion) &&
+      !(widget.respectReducedMotion && _visibilityManager.isReducedMotion) &&
       !(widget.autoPauseOnAppBackground &&
           _visibilityManager.isAppInBackground) &&
       !(widget.autoPauseOffscreen && _visibilityManager.isOffscreen) &&
-      !(widget.autoPauseOnRouteChange && _visibilityManager.isRouteHidden);
+      !(widget.autoPauseOnRouteChange && _visibilityManager.isRouteHidden) &&
+      !(widget.autoPauseWhenIdle && _isIdle);
 
   void _updateCombinedOffset() {
     _cachedCombinedOffset = Offset(
@@ -556,8 +799,7 @@ class _ParticleBlobState extends State<BlobFlutter>
     List<String> conflicts,
     String contextDescription,
   ) {
-    final exception =
-        BlobControllerConflictException.fromParameters(conflicts);
+    final exception = BlobControllerConflictException.fromParameters(conflicts);
     widget.onError?.call(exception, StackTrace.current);
     assert(() {
       if (!_effectiveSilentErrorLogging) {
@@ -608,48 +850,158 @@ class _ParticleBlobState extends State<BlobFlutter>
     _particleCoordinator = BlobParticleCoordinator();
 
     _ownsController = widget.controller == null;
-    _controller = widget.controller ??
-        BlobController(
-          radius: widget.radius,
-          pointSize: widget.pointSize,
-          particleCount: widget.particleCount,
-          speed: widget.speed,
-          tapScaleFactor: widget.tapScaleFactor,
-          touchRadiusFactor: widget.touchRadiusFactor,
-          rotationX: widget.rotationX,
-          rotationY: widget.rotationY,
-          hover: widget.hover,
-          dragRotation: widget.dragRotation,
-          hoverRotation: widget.hoverRotation,
-          pinchToScale: widget.pinchToScale,
-          isColorAnimated: widget.isColorAnimated,
-          colorAnimationSpeed: widget.colorAnimationSpeed,
-          waveIntensity: widget.waveIntensity,
-          noiseType: widget.noiseType,
-          customNoise: widget.customNoise,
-          gradient: widget.gradient,
-          isPaused: !_effectiveAutoPlay,
-          autoFit: widget.autoFit,
-          radiusFactor: widget.radiusFactor,
-          webTemporalInterleaving: widget.webTemporalInterleaving,
-          maxWebParticles: widget._maxWebParticles ?? 3000,
-          isComplex: widget.isComplex,
-          enableDepthSort: widget.enableDepthSort,
-          enableDepthCueing: widget.enableDepthCueing,
-          depthCueingFactor: widget.depthCueingFactor,
-          blendMode: widget.blendMode,
-        );
+    _fallbackGradient = widget.effectiveStyle.colors.gradient;
+    _controller = widget.controller ?? _createOwnedController();
 
     _lastParticleCount = _controller.effectiveParticleCount;
     _controller.addListener(_onControllerChanged);
 
     _particleCoordinator.generateBuffers(_lastParticleCount);
+    _painter = BlobPainter(
+      positions: _particleCoordinator.projectedPoints,
+      generation: _frameCount,
+      pointSize: _controller.pointSize,
+      fallbackGradient: _fallbackGradient,
+      paint: _paint,
+      repaint: _frameNotifier,
+    );
+    _syncPainter();
     _loadShader();
     _startWorker();
 
     _ticker = createTicker(_onTick);
     if (_shouldTickerRun) {
       _ticker.start();
+    }
+  }
+
+  BlobController _createOwnedController() {
+    final BlobStyle base = widget.style ?? const BlobStyle();
+    // Deprecated per-property parameters are forwarded so the controller keeps
+    // their exact legacy semantics (e.g. a depth factor while cueing is off).
+    return BlobController(
+      style: base,
+      isPaused: !_effectiveAutoPlay,
+      particleCount: widget._particleCount,
+      radius: widget._radius,
+      pointSize: widget._pointSize,
+      speed: widget._speed,
+      tapScaleFactor: widget._tapScaleFactor,
+      touchRadiusFactor: widget._touchRadiusFactor,
+      gradient: widget._gradient,
+      isColorAnimated: widget._isColorAnimated,
+      colorAnimationSpeed: widget._colorAnimationSpeed,
+      waveIntensity: widget._waveIntensity,
+      hover: widget._hover,
+      dragRotation: widget._dragRotation,
+      hoverRotation: widget._hoverRotation,
+      pinchToScale: widget._pinchToScale,
+      rotationX: widget._rotationX,
+      rotationY: widget._rotationY,
+      noiseType: widget._noiseType,
+      customNoise: widget._customNoise,
+      autoFit: widget._autoFit,
+      radiusFactor: widget._radiusFactor,
+      webTemporalInterleaving: widget._webTemporalInterleaving,
+      maxWebParticles:
+          widget._maxWebParticles ?? base.performance.webMaxParticles,
+      isComplex: widget._isComplex,
+      enableDepthSort: widget._enableDepthSort,
+      enableDepthCueing: widget._enableDepthCueing,
+      depthCueingFactor: widget._depthCueingFactor,
+      blendMode: widget._blendMode,
+      maxFps: widget._maxFps,
+    );
+  }
+
+  /// Forwards changes of deprecated per-property parameters to the owned
+  /// controller. A parameter that is removed falls back to [BlobFlutter.style].
+  void _applyLegacyParameterChanges(BlobFlutter old) {
+    final BlobFlutter w = widget;
+    final BlobController c = _controller;
+    final BlobStyle base = w.style ?? const BlobStyle();
+    if (old._particleCount != w._particleCount) {
+      c.setParticleCount(w._particleCount ?? base.shape.particles);
+    }
+    if (old._radius != w._radius) c.setRadius(w._radius ?? base.shape.radius);
+    if (old._pointSize != w._pointSize) {
+      c.setPointSize(w._pointSize ?? base.shape.pointSize);
+    }
+    if (old._speed != w._speed) c.setSpeed(w._speed ?? base.motion.speed);
+    if (old._tapScaleFactor != w._tapScaleFactor) {
+      c.setTapScaleFactor(w._tapScaleFactor ?? base.interaction.strength);
+    }
+    if (old._touchRadiusFactor != w._touchRadiusFactor) {
+      c.setTouchRadiusFactor(w._touchRadiusFactor ?? base.interaction.reach);
+    }
+    if (old._gradient != w._gradient) {
+      c.setGradient(w._gradient ?? base.colors.gradient);
+    }
+    if (old._isColorAnimated != w._isColorAnimated) {
+      c.setIsColorAnimated(w._isColorAnimated ?? base.colors.flow > 0.0);
+    }
+    if (old._colorAnimationSpeed != w._colorAnimationSpeed) {
+      c.setColorAnimationSpeed(w._colorAnimationSpeed ??
+          (base.colors.flow > 0.0 ? base.colors.flow : 1.0));
+    }
+    if (old._waveIntensity != w._waveIntensity) {
+      c.setWaveIntensity(w._waveIntensity ?? base.colors.shimmer);
+    }
+    if (old._hover != w._hover) c.setHover(w._hover ?? base.interaction.hover);
+    if (old._dragRotation != w._dragRotation) {
+      c.setDragRotation(w._dragRotation ?? base.interaction.rotate);
+    }
+    if (old._hoverRotation != w._hoverRotation) {
+      c.setHoverRotation(w._hoverRotation ?? base.interaction.tilt);
+    }
+    if (old._pinchToScale != w._pinchToScale) {
+      c.setPinchToScale(w._pinchToScale ?? base.interaction.zoom);
+    }
+    if (old._rotationX != w._rotationX) {
+      c.setRotationX(w._rotationX ?? base.shape.rotationX);
+    }
+    if (old._rotationY != w._rotationY) {
+      c.setRotationY(w._rotationY ?? base.shape.rotationY);
+    }
+    if (old._noiseType != w._noiseType) {
+      c.setNoiseType(w._noiseType ?? base.shape.noise.type);
+    }
+    if (old._customNoise != w._customNoise) {
+      c.setCustomNoise(w._customNoise ?? base.shape.noise.function,
+          switchToCustom: false);
+    }
+    if (old._autoFit != w._autoFit) {
+      c.setAutoFit(w._autoFit ?? base.shape.fitParent);
+    }
+    if (old._radiusFactor != w._radiusFactor) {
+      c.setRadiusFactor(w._radiusFactor ?? base.shape.fitFactor);
+    }
+    if (old._webTemporalInterleaving != w._webTemporalInterleaving) {
+      c.setWebTemporalInterleaving(
+          w._webTemporalInterleaving ?? base.performance.webInterleave);
+    }
+    if (old._maxWebParticles != w._maxWebParticles) {
+      c.setMaxWebParticles(
+          w._maxWebParticles ?? base.performance.webMaxParticles);
+    }
+    if (old._isComplex != w._isComplex) {
+      c.setIsComplex(w._isComplex ?? base.performance.interleave);
+    }
+    if (old._enableDepthSort != w._enableDepthSort) {
+      c.setEnableDepthSort(w._enableDepthSort ?? base.performance.depthEffects);
+    }
+    if (old._enableDepthCueing != w._enableDepthCueing) {
+      c.setEnableDepthCueing(w._enableDepthCueing ?? base.shape.depth > 0.0);
+    }
+    if (old._depthCueingFactor != w._depthCueingFactor) {
+      c.setDepthCueingFactor(w._depthCueingFactor ??
+          (base.shape.depth > 0.0 ? base.shape.depth : 0.4));
+    }
+    if (old._blendMode != w._blendMode) {
+      c.setBlendMode(w._blendMode ?? base.colors.blendMode);
+    }
+    if (old._maxFps != w._maxFps) {
+      c.setMaxFps(w._maxFps ?? base.performance.maxFps);
     }
   }
 
@@ -675,11 +1027,17 @@ class _ParticleBlobState extends State<BlobFlutter>
 
   void _onControllerChanged() {
     _updateCombinedOffset();
+    // Static uniforms (color speed, wave intensity, gradient geometry) and
+    // colors (e.g. leaving rainbow mode) may have changed; re-pushing them is
+    // a few dozen setFloat calls.
+    _shaderCoordinator.markDirty();
     if (_controller.effectiveParticleCount != _lastParticleCount) {
       _lastParticleCount = _controller.effectiveParticleCount;
       _particleCoordinator.generateBuffers(_lastParticleCount);
       _restartWorker();
     }
+    if (!_controller.adaptive && _adaptiveLevel != 0) _setAdaptiveLevel(0);
+    _isIdle = false;
     _syncTickerState();
     if (_controller.isPaused && mounted) {
       _renderStaticFrame();
@@ -690,6 +1048,7 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (!_shouldTickerRun) {
       if (_ticker.isActive) {
         _ticker.stop();
+        _statsWindowStart = null;
       }
       if (widget.respectReducedMotion &&
           _visibilityManager.isReducedMotion &&
@@ -698,10 +1057,94 @@ class _ParticleBlobState extends State<BlobFlutter>
       }
     } else {
       if (!_ticker.isActive && mounted) {
-        _lastElapsed = Duration.zero;
+        _lastElapsed = null;
+        _statsWindowStart = null;
         _ticker.start();
       }
     }
+  }
+
+  void _wakeFromIdle() {
+    if (!_isIdle) return;
+    _isIdle = false;
+    _syncTickerState();
+  }
+
+  /// Copies the current frame state into the persistent [_painter].
+  void _syncPainter() {
+    final shader = _shaderCoordinator.shader;
+    _painter
+      ..positions = _particleCoordinator.projectedPoints
+      ..generation = _frameCount
+      ..shader = shader
+      ..pointSize = _controller.pointSize
+      ..centerOffset = _cachedCombinedOffset
+      ..radius = _controller.radius * _controller.scale
+      ..enableDepthCueing = _controller.effectiveDepthCueing
+      ..depthCueingFactor = _controller.depthCueingFactor
+      ..blendMode = _controller.blendMode;
+    // Fallbacks are only drawn without a GPU shader; resolving them allocates
+    // new colors and gradients every frame in rainbow mode.
+    if (shader == null) {
+      _painter
+        ..fallbackColor = _shaderCoordinator.getFallbackColor(
+            _controller, _fallbackGradient, _time)
+        ..fallbackGradient = _shaderCoordinator.getEffectiveFallbackGradient(
+            _controller, _fallbackGradient, _time);
+    }
+  }
+
+  void _onFrameUpdated() {
+    _frameCount++;
+    _syncPainter();
+    _frameNotifier.value = _frameCount;
+  }
+
+  void _onAnimationFrameUpdated() {
+    _onFrameUpdated();
+    if (_collectsStats) {
+      _statsFrames++;
+      _statsComputeMicros +=
+          _particleCoordinator.lastComputeTime.inMicroseconds;
+    }
+  }
+
+  /// Reports [BlobFrameStats] and adapts quality about once per second of
+  /// ticker time.
+  void _reportStats(Duration elapsed) {
+    if (!_collectsStats) return;
+    final Duration? start = _statsWindowStart;
+    if (start == null) {
+      _statsWindowStart = elapsed;
+      _statsFrames = 0;
+      _statsComputeMicros = 0;
+      return;
+    }
+    final int windowMicros = (elapsed - start).inMicroseconds;
+    if (windowMicros < 1000000) return;
+    final Duration averageCompute = Duration(
+      microseconds: _statsFrames == 0 ? 0 : _statsComputeMicros ~/ _statsFrames,
+    );
+    if (_controller.adaptive && _adaptiveLevel < 2 && _statsFrames > 0) {
+      if (averageCompute > BlobFlutter.debugAdaptiveComputeBudget) {
+        _adaptiveSlowWindows++;
+        if (_adaptiveSlowWindows >= _adaptiveSlowWindowsToStep) {
+          _setAdaptiveLevel(_adaptiveLevel + 1);
+        }
+      } else {
+        _adaptiveSlowWindows = 0;
+      }
+    }
+    widget.onStats?.call(BlobFrameStats(
+      fps: _statsFrames * 1e6 / windowMicros,
+      averageComputeTime: averageCompute,
+      particleCount: _controller.effectiveParticleCount,
+      isUsingWorker: _particleCoordinator.lastFrameUsedWorker,
+      adaptiveLevel: _adaptiveLevel,
+    ));
+    _statsWindowStart = elapsed;
+    _statsFrames = 0;
+    _statsComputeMicros = 0;
   }
 
   void _renderStaticFrame() {
@@ -710,7 +1153,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       _updateCombinedOffset();
       _shaderCoordinator.updateDynamicUniforms(
         controller: _controller,
-        widgetGradient: widget.gradient,
+        widgetGradient: _fallbackGradient,
         cachedSize: _cachedSize,
         time: _time,
         onError: (renderError) {
@@ -726,10 +1169,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         cachedSize: _cachedSize,
         time: _time,
         context: context,
-        onFrameUpdated: () {
-          _frameCount++;
-          _frameNotifier.value = _frameCount;
-        },
+        onFrameUpdated: _onFrameUpdated,
       );
     } catch (err, st) {
       final exception = BlobFlutterException(
@@ -753,44 +1193,13 @@ class _ParticleBlobState extends State<BlobFlutter>
       );
     }
 
-    if (oldWidget.particleCount != widget.particleCount && _ownsController) {
-      _controller.setParticleCount(widget.particleCount);
-    }
+    _fallbackGradient = widget.effectiveStyle.colors.gradient;
 
     if (oldWidget.controller != widget.controller) {
       _controller.removeListener(_onControllerChanged);
       if (_ownsController) _controller.dispose();
       _ownsController = widget.controller == null;
-      _controller = widget.controller ??
-          BlobController(
-            radius: widget.radius,
-            pointSize: widget.pointSize,
-            particleCount: widget.particleCount,
-            speed: widget.speed,
-            tapScaleFactor: widget.tapScaleFactor,
-            touchRadiusFactor: widget.touchRadiusFactor,
-            rotationX: widget.rotationX,
-            rotationY: widget.rotationY,
-            hover: widget.hover,
-            dragRotation: widget.dragRotation,
-            hoverRotation: widget.hoverRotation,
-            pinchToScale: widget.pinchToScale,
-            isColorAnimated: widget.isColorAnimated,
-            colorAnimationSpeed: widget.colorAnimationSpeed,
-            waveIntensity: widget.waveIntensity,
-            noiseType: widget.noiseType,
-            gradient: widget.gradient,
-            isPaused: !_effectiveAutoPlay,
-            autoFit: widget.autoFit,
-            radiusFactor: widget.radiusFactor,
-            webTemporalInterleaving: widget.webTemporalInterleaving,
-            maxWebParticles: widget._maxWebParticles ?? 3000,
-            isComplex: widget.isComplex,
-            enableDepthSort: widget.enableDepthSort,
-            enableDepthCueing: widget.enableDepthCueing,
-            depthCueingFactor: widget.depthCueingFactor,
-            blendMode: widget.blendMode,
-          );
+      _controller = widget.controller ?? _createOwnedController();
       _lastParticleCount = _controller.effectiveParticleCount;
       _controller.addListener(_onControllerChanged);
       _particleCoordinator.generateBuffers(_lastParticleCount);
@@ -798,95 +1207,19 @@ class _ParticleBlobState extends State<BlobFlutter>
       _shaderCoordinator.markDirty();
       _syncTickerState();
     } else if (_ownsController) {
-      bool staticChanged = false;
       if (oldWidget.autoPlay != widget.autoPlay) {
         _controller.setIsPaused(!_effectiveAutoPlay);
       }
-      if (oldWidget.radius != widget.radius) {
-        _controller.setRadius(widget.radius);
-      }
-      if (oldWidget.pointSize != widget.pointSize) {
-        _controller.setPointSize(widget.pointSize);
-      }
-      if (oldWidget.speed != widget.speed) {
-        _controller.setSpeed(widget.speed);
-      }
-      if (oldWidget.tapScaleFactor != widget.tapScaleFactor) {
-        _controller.setTapScaleFactor(widget.tapScaleFactor);
-      }
-      if (oldWidget.touchRadiusFactor != widget.touchRadiusFactor) {
-        _controller.setTouchRadiusFactor(widget.touchRadiusFactor);
-      }
-      if (oldWidget.isColorAnimated != widget.isColorAnimated) {
-        _controller.setIsColorAnimated(widget.isColorAnimated);
-        staticChanged = true;
-      }
-      if (oldWidget.colorAnimationSpeed != widget.colorAnimationSpeed) {
-        _controller.setColorAnimationSpeed(widget.colorAnimationSpeed);
-        staticChanged = true;
-      }
-      if (oldWidget.waveIntensity != widget.waveIntensity) {
-        _controller.setWaveIntensity(widget.waveIntensity);
-        staticChanged = true;
-      }
-      if (oldWidget.hover != widget.hover) {
-        _controller.setHover(widget.hover);
-      }
-      if (oldWidget.dragRotation != widget.dragRotation) {
-        _controller.setDragRotation(widget.dragRotation);
-      }
-      if (oldWidget.hoverRotation != widget.hoverRotation) {
-        _controller.setHoverRotation(widget.hoverRotation);
-      }
-      if (oldWidget.autoFit != widget.autoFit) {
-        _controller.setAutoFit(widget.autoFit);
-      }
-      if (oldWidget.radiusFactor != widget.radiusFactor) {
-        _controller.setRadiusFactor(widget.radiusFactor);
-      }
-      if (oldWidget.webTemporalInterleaving != widget.webTemporalInterleaving) {
-        _controller.setWebTemporalInterleaving(widget.webTemporalInterleaving);
-      }
-      if (oldWidget.maxWebParticles != widget.maxWebParticles) {
-        _controller.setMaxWebParticles(widget.maxWebParticles);
-      }
-      if (oldWidget.isComplex != widget.isComplex) {
-        _controller.setIsComplex(widget.isComplex);
-      }
-      if (oldWidget.enableDepthSort != widget.enableDepthSort) {
-        _controller.setEnableDepthSort(widget.enableDepthSort);
-      }
-      if (oldWidget.enableDepthCueing != widget.enableDepthCueing) {
-        _controller.setEnableDepthCueing(widget.enableDepthCueing);
-      }
-      if (oldWidget.depthCueingFactor != widget.depthCueingFactor) {
-        _controller.setDepthCueingFactor(widget.depthCueingFactor);
-      }
-      if (oldWidget.pinchToScale != widget.pinchToScale) {
-        _controller.setPinchToScale(widget.pinchToScale);
-      }
-      if (oldWidget.rotationX != widget.rotationX) {
-        _controller.setRotationX(widget.rotationX);
-      }
-      if (oldWidget.rotationY != widget.rotationY) {
-        _controller.setRotationY(widget.rotationY);
-      }
-      if (oldWidget.noiseType != widget.noiseType) {
-        _controller.setNoiseType(widget.noiseType);
-      }
-      if (oldWidget.customNoise != widget.customNoise) {
-        _controller.setCustomNoise(widget.customNoise, switchToCustom: false);
-      }
-      if (oldWidget.gradient != widget.gradient) {
-        _controller.setGradient(widget.gradient);
-        staticChanged = true;
-        _shaderCoordinator.markDirty(colorsDirty: true);
-      }
-      if (oldWidget.blendMode != widget.blendMode) {
-        _controller.setBlendMode(widget.blendMode);
-        staticChanged = true;
-      }
-      if (staticChanged) _shaderCoordinator.markDirty(staticDirty: true);
+      final BlobStyle oldStyle = oldWidget.style ?? const BlobStyle();
+      final BlobStyle newStyle = widget.style ?? const BlobStyle();
+      _controller.update((controller) {
+        if (oldStyle != newStyle) {
+          // Only properties the parent changed are applied, so runtime changes
+          // such as the auto-fit radius are preserved.
+          controller.style = _rebaseStyle(controller.style, oldStyle, newStyle);
+        }
+        _applyLegacyParameterChanges(oldWidget);
+      });
     }
 
     _visibilityManager.handleWidgetUpdated(
@@ -902,6 +1235,11 @@ class _ParticleBlobState extends State<BlobFlutter>
       oldRespectReducedMotion: oldWidget.respectReducedMotion,
       newRespectReducedMotion: widget.respectReducedMotion,
     );
+
+    if (oldWidget.autoPauseWhenIdle != widget.autoPauseWhenIdle) {
+      _isIdle = false;
+      _syncTickerState();
+    }
   }
 
   @override
@@ -931,7 +1269,16 @@ class _ParticleBlobState extends State<BlobFlutter>
         widget.onError?.call(exception, exception.stackTrace);
       },
       onShaderLoaded: () {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        setState(() {});
+        if (_ticker.isActive) {
+          _onFrameUpdated();
+        } else {
+          // Not animating (paused, idle, reduced motion): the next tick will
+          // never push the new shader's uniforms, so render a static frame
+          // now or the blob stays black.
+          _renderStaticFrame();
+        }
       },
     );
   }
@@ -989,17 +1336,44 @@ class _ParticleBlobState extends State<BlobFlutter>
       return;
     }
 
+    final Duration? lastElapsed = _lastElapsed;
+    final int? maxFps = _effectiveMaxFps;
+    if (maxFps != null &&
+        lastElapsed != null &&
+        (elapsed - lastElapsed).inMicroseconds <
+            1000000 ~/ maxFps - _frameIntervalToleranceMicros) {
+      return;
+    }
+
     try {
-      final double dt =
-          ((elapsed - _lastElapsed).inMicroseconds / 1e6).clamp(0.0, 0.05);
+      // Allow longer steps when throttled so low frame rates keep real-time speed.
+      final double maxDt = maxFps != null ? math.max(0.05, 1.5 / maxFps) : 0.05;
+      final double dt = lastElapsed == null
+          ? 0.0
+          : ((elapsed - lastElapsed).inMicroseconds / 1e6).clamp(0.0, maxDt);
       _lastElapsed = elapsed;
 
       _time = BlobMath.wrapTime(_time + dt * _controller.speed);
-      _controller.applyDamping();
+      final bool isSpinning = _controller.applyDamping(dt);
+
+      // With zero speed, time (and with it noise, auto-rotation and color
+      // animation) is frozen; once inertia settles and no pointer is active,
+      // every further frame would be identical. Waiting for an in-flight worker
+      // result avoids it later overwriting the final static frame.
+      if (widget.autoPauseWhenIdle &&
+          _controller.speed == 0.0 &&
+          !isSpinning &&
+          _touchManager.activeTouches.isEmpty &&
+          !_particleCoordinator.isWorkerBusy) {
+        _isIdle = true;
+        _syncTickerState();
+        _renderStaticFrame();
+        return;
+      }
 
       _shaderCoordinator.updateDynamicUniforms(
         controller: _controller,
-        widgetGradient: widget.gradient,
+        widgetGradient: _fallbackGradient,
         cachedSize: _cachedSize,
         time: _time,
         onError: (renderError) {
@@ -1017,14 +1391,12 @@ class _ParticleBlobState extends State<BlobFlutter>
         time: _time,
         context: context,
         isStillMounted: mounted,
-        onFrameUpdated: () {
-          _frameCount++;
-          _frameNotifier.value = _frameCount;
-        },
+        onFrameUpdated: _onAnimationFrameUpdated,
         onComputeError: (exception, st) {
           widget.onError?.call(exception, st);
         },
       );
+      _reportStats(elapsed);
     } catch (err, st) {
       final exception = BlobFlutterException(
         message: 'Unexpected error during animation tick.',
@@ -1051,7 +1423,8 @@ class _ParticleBlobState extends State<BlobFlutter>
         builder: (context, constraints) {
           final bool hasBoundedWidth = constraints.hasBoundedWidth;
           final bool hasBoundedHeight = constraints.hasBoundedHeight;
-          final bool effectiveAutoFit = widget.autoFit || _controller.autoFit;
+          final bool effectiveAutoFit =
+              (widget._autoFit ?? false) || _controller.autoFit;
           final double effectiveRadiusFactor =
               widget._radiusFactor ?? _controller.radiusFactor;
 
@@ -1072,12 +1445,10 @@ class _ParticleBlobState extends State<BlobFlutter>
             }
           }
 
-          final double width = hasBoundedWidth
-              ? constraints.maxWidth
-              : responsiveRadius * 2.0;
-          final double height = hasBoundedHeight
-              ? constraints.maxHeight
-              : responsiveRadius * 2.0;
+          final double width =
+              hasBoundedWidth ? constraints.maxWidth : responsiveRadius * 2.0;
+          final double height =
+              hasBoundedHeight ? constraints.maxHeight : responsiveRadius * 2.0;
 
           final newSize = Size(width, height);
           if (newSize != _cachedSize) {
@@ -1103,46 +1474,19 @@ class _ParticleBlobState extends State<BlobFlutter>
             height: height,
             child: BlobInputListener(
               controller: _controller,
-              hover: widget.hover,
+              hover: widget._hover ?? false,
               hitTestBehavior: widget.hitTestBehavior,
               interactive: widget.interactive,
               onTouchesChanged: (touches) {
                 _touchManager.updateActiveTouches(touches);
+                _wakeFromIdle();
               },
-              child: ValueListenableBuilder<int>(
-                valueListenable: _frameNotifier,
-                builder: (_, frame, __) {
-                  return RepaintBoundary(
-                    child: CustomPaint(
-                      painter: BlobPainter(
-                        positions: _particleCoordinator.projectedPoints,
-                        generation: frame,
-                        shader: _shaderCoordinator.shader,
-                        pointSize: _controller.pointSize,
-                        fallbackColor: _shaderCoordinator.getFallbackColor(
-                          _controller,
-                          widget.gradient,
-                          _time,
-                        ),
-                        fallbackGradient:
-                            _shaderCoordinator.getEffectiveFallbackGradient(
-                          _controller,
-                          widget.gradient,
-                          _time,
-                        ),
-                        centerOffset: _cachedCombinedOffset,
-                        radius: _controller.radius * _controller.scale,
-                        paint: _paint,
-                        enableDepthCueing: _controller.enableDepthCueing,
-                        depthCueingFactor: _controller.depthCueingFactor,
-                        blendMode: _controller.blendMode,
-                      ),
-                      size: Size.infinite,
-                      isComplex: _controller.isComplex,
-                      willChange: true,
-                    ),
-                  );
-                },
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _painter,
+                  size: Size.infinite,
+                  willChange: true,
+                ),
               ),
             ),
           );
@@ -1150,4 +1494,75 @@ class _ParticleBlobState extends State<BlobFlutter>
       ),
     );
   }
+}
+
+/// Applies the fields that differ between [oldTarget] and [newTarget] onto
+/// [current], keeping every other value of [current].
+BlobStyle _rebaseStyle(
+  BlobStyle current,
+  BlobStyle oldTarget,
+  BlobStyle newTarget,
+) {
+  T Function<T>(T Function(G g) field) picker<G>(G cur, G oldG, G newG) =>
+      <T>(T Function(G g) field) =>
+          field(oldG) == field(newG) ? field(cur) : field(newG);
+
+  final shape = picker(current.shape, oldTarget.shape, newTarget.shape);
+  final motion = picker(current.motion, oldTarget.motion, newTarget.motion);
+  final colors = picker(current.colors, oldTarget.colors, newTarget.colors);
+  final interaction =
+      picker(current.interaction, oldTarget.interaction, newTarget.interaction);
+  final performance =
+      picker(current.performance, oldTarget.performance, newTarget.performance);
+
+  return BlobStyle(
+    shape: BlobShape(
+      particles: shape((s) => s.particles),
+      radius: shape((s) => s.radius),
+      fitParent: shape((s) => s.fitParent),
+      fitFactor: shape((s) => s.fitFactor),
+      pointSize: shape((s) => s.pointSize),
+      noise: shape((s) => s.noise),
+      frequency: shape((s) => s.frequency),
+      depth: shape((s) => s.depth),
+      cameraDistance: shape((s) => s.cameraDistance),
+      alignment: shape((s) => s.alignment),
+      offset: shape((s) => s.offset),
+      rotationX: shape((s) => s.rotationX),
+      rotationY: shape((s) => s.rotationY),
+    ),
+    motion: BlobMotion(
+      speed: motion((m) => m.speed),
+      intensity: motion((m) => m.intensity),
+      spin: motion((m) => m.spin),
+      inertia: motion((m) => m.inertia),
+    ),
+    colors: BlobColors(
+      gradient: colors((c) => c.gradient),
+      flow: colors((c) => c.flow),
+      shimmer: colors((c) => c.shimmer),
+      isRainbow: colors((c) => c.isRainbow),
+      blendMode: colors((c) => c.blendMode),
+    ),
+    interaction: BlobInteraction(
+      enabled: interaction((i) => i.enabled),
+      rotate: interaction((i) => i.rotate),
+      zoom: interaction((i) => i.zoom),
+      hover: interaction((i) => i.hover),
+      tilt: interaction((i) => i.tilt),
+      strength: interaction((i) => i.strength),
+      reach: interaction((i) => i.reach),
+      minZoom: interaction((i) => i.minZoom),
+      maxZoom: interaction((i) => i.maxZoom),
+    ),
+    performance: BlobPerformance(
+      maxFps: performance((p) => p.maxFps),
+      maxParticles: performance((p) => p.maxParticles),
+      interleave: performance((p) => p.interleave),
+      depthEffects: performance((p) => p.depthEffects),
+      webMaxParticles: performance((p) => p.webMaxParticles),
+      webInterleave: performance((p) => p.webInterleave),
+      adaptive: performance((p) => p.adaptive),
+    ),
+  );
 }
