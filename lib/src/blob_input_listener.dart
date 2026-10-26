@@ -42,6 +42,12 @@ class _BlobInputListenerState extends State<BlobInputListener> {
 
   bool get _isHoverEffective => widget.hover || widget.controller.hover;
 
+  /// Pointers are handled only when both the widget and the controller's
+  /// [BlobInteraction.enabled] allow it.
+  bool get _isInteractive =>
+      widget.interactive && widget.controller.interactive;
+
+  late bool _cachedInteractive;
   late bool _cachedCanScale;
   late bool _cachedCanDragRotate;
   late bool _cachedhover;
@@ -50,6 +56,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
   @override
   void initState() {
     super.initState();
+    _cachedInteractive = widget.controller.interactive;
     _cachedCanScale = widget.controller.pinchToScale;
     _cachedCanDragRotate = widget.controller.dragRotation;
     _cachedhover = widget.controller.hover;
@@ -69,7 +76,13 @@ class _BlobInputListenerState extends State<BlobInputListener> {
     final canDragRotate = widget.controller.dragRotation;
     final enableHover = widget.controller.hover;
     final enableHoverRotation = widget.controller.hoverRotation;
+    final interactive = widget.controller.interactive;
 
+    if (interactive != _cachedInteractive) {
+      _cachedInteractive = interactive;
+      if (!interactive) _notifyTouches();
+      setState(() {});
+    }
     if (canScale != _cachedCanScale ||
         canDragRotate != _cachedCanDragRotate ||
         enableHover != _cachedhover ||
@@ -83,7 +96,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
   }
 
   void _updateTouchState(PointerEvent event, bool isDown) {
-    if (!widget.interactive) return;
+    if (!_isInteractive) return;
 
     final bool isMouseOrTrackpad = event.kind == PointerDeviceKind.mouse ||
         event.kind == PointerDeviceKind.trackpad;
@@ -126,7 +139,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
   }
 
   void _notifyTouches() {
-    if (!widget.interactive) {
+    if (!_isInteractive) {
       if (_touchPoints.isNotEmpty || _hoverPosition != null) {
         _touchPoints.clear();
         _hoverPosition = null;
@@ -160,6 +173,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
     if (widget.controller != oldWidget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       widget.controller.addListener(_onControllerChanged);
+      _cachedInteractive = widget.controller.interactive;
       _cachedCanScale = widget.controller.pinchToScale;
       _cachedCanDragRotate = widget.controller.dragRotation;
       _cachedhover = widget.controller.hover;
@@ -169,7 +183,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
       _hoverPosition = null;
       _notifyTouches();
     }
-    if (!widget.interactive &&
+    if (!_isInteractive &&
         (_touchPoints.isNotEmpty || _hoverPosition != null)) {
       _notifyTouches();
     }
@@ -177,7 +191,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.interactive) {
+    if (!_isInteractive) {
       return IgnorePointer(
         ignoring: true,
         child: widget.child,
@@ -199,7 +213,7 @@ class _BlobInputListenerState extends State<BlobInputListener> {
           if (details.pointerCount > 1 &&
               widget.controller.pinchToScale &&
               details.scale != 1.0) {
-            widget.controller.setScale(_baseScale * details.scale);
+            widget.controller.zoomTo(_baseScale * details.scale);
           } else if (widget.controller.dragRotation) {
             // Drag / pan rotation impulse
             widget.controller.addRotationImpulse(details.focalPointDelta);
@@ -217,7 +231,8 @@ class _BlobInputListenerState extends State<BlobInputListener> {
 
         // Ignore synthetic mouse events emitted by browsers right after touch release.
         if (_lastTouchEndTime != null &&
-            DateTime.now().difference(_lastTouchEndTime!).inMilliseconds < 500) {
+            DateTime.now().difference(_lastTouchEndTime!).inMilliseconds <
+                500) {
           return;
         }
 
