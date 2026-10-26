@@ -201,7 +201,7 @@ void main() {
     });
 
     test(
-        'BlobWorker computes all particles every frame when isComplex is false',
+        'BlobWorker computes all particles every frame when isComplex and webTemporalInterleaving are false',
         () async {
       final worker = BlobWorker();
       const count = 1000;
@@ -229,6 +229,7 @@ void main() {
           touchRadiusFactor: 1.0,
           encodedTouches: Float32List(0),
           isComplex: false,
+          webTemporalInterleaving: false,
           enableDepthSort: false,
         );
       }
