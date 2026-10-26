@@ -16,7 +16,7 @@ class BlobVisibilityManager implements RouteAware {
   bool _isOffscreen = false;
   bool _isRouteHidden = false;
   bool _isReducedMotion = false;
-  ScrollPosition? _scrollPosition;
+  List<ScrollPosition> _scrollPositions = const [];
   int _visibilityTickCounter = 0;
   VoidCallback? _scrollListener;
 
@@ -169,19 +169,46 @@ class BlobVisibilityManager implements RouteAware {
   }
 
   void _updateScrollListener(BuildContext context, bool autoPauseOffscreen) {
-    final newPosition = Scrollable.maybeOf(context)?.position;
-    if (newPosition != _scrollPosition) {
-      if (_scrollPosition != null && _scrollListener != null) {
-        try {
-          _scrollPosition!.removeListener(_scrollListener!);
-        } catch (_) {}
-      }
-      _scrollPosition = newPosition;
-      if (_scrollPosition != null) {
-        _scrollListener = () => _onScrollUpdated(context, autoPauseOffscreen);
-        _scrollPosition!.addListener(_scrollListener!);
+    final newPositions = _collectScrollPositions(context);
+    if (listEquals(newPositions, _scrollPositions)) return;
+    _removeScrollListeners();
+    _scrollPositions = newPositions;
+    if (_scrollPositions.isNotEmpty) {
+      void listener() => _onScrollUpdated(context, autoPauseOffscreen);
+      _scrollListener = listener;
+      for (final position in _scrollPositions) {
+        position.addListener(listener);
       }
     }
+  }
+
+  /// Positions of every enclosing [Scrollable], nearest first.
+  ///
+  /// Listening only to the nearest one would miss the outer scroll of nested
+  /// scrollables (e.g. a horizontal carousel inside a vertical list), leaving
+  /// the blob paused after it scrolls back into view.
+  static List<ScrollPosition> _collectScrollPositions(BuildContext context) {
+    final positions = <ScrollPosition>[];
+    ScrollableState? scrollable = Scrollable.maybeOf(context);
+    while (scrollable != null) {
+      positions.add(scrollable.position);
+      scrollable =
+          scrollable.context.findAncestorStateOfType<ScrollableState>();
+    }
+    return positions;
+  }
+
+  void _removeScrollListeners() {
+    final listener = _scrollListener;
+    if (listener != null) {
+      for (final position in _scrollPositions) {
+        try {
+          position.removeListener(listener);
+        } catch (_) {}
+      }
+    }
+    _scrollPositions = const [];
+    _scrollListener = null;
   }
 
   void _onScrollUpdated(BuildContext context, bool autoPauseOffscreen) {
@@ -344,13 +371,7 @@ class BlobVisibilityManager implements RouteAware {
 
   /// Disposes scroll listeners and references.
   void dispose() {
-    if (_scrollPosition != null && _scrollListener != null) {
-      try {
-        _scrollPosition!.removeListener(_scrollListener!);
-      } catch (_) {}
-    }
-    _scrollPosition = null;
-    _scrollListener = null;
+    _removeScrollListeners();
 
     _routeObserver?.unsubscribe(this);
     _routeObserver = null;
