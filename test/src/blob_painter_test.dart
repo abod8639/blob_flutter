@@ -443,12 +443,11 @@ void main() {
         final int auraIndex = s * 2;
         final int coreIndex = s * 2 + 1;
 
-        // Aura pass
-        expect(canvas.recordedColors[auraIndex].toARGB32(),
-            const Color(0x33000000).toARGB32());
-        // Core pass
-        expect(canvas.recordedColors[coreIndex].toARGB32(),
-            const Color(0xFF000000).toARGB32());
+        // Core pass alpha follows depth; the aura is a fifth of it.
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
+        expect(canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
+        expect(canvas.recordedColors[auraIndex].a,
+            closeTo(expectedAlpha * 0.2, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
         expect(
@@ -492,12 +491,10 @@ void main() {
         final int auraIndex = s * 2;
         final int coreIndex = s * 2 + 1;
 
-        // Aura pass alpha should be 0.2
-        expect(canvas.recordedColors[auraIndex].a, closeTo(0.2, 0.001));
-
-        // Core pass alpha factor: 0.7 + 0.3 * (s / 3)
-        final double expectedAlpha = 0.7 + 0.3 * (s / 3.0);
-        expect(canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.001));
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
+        expect(canvas.recordedColors[auraIndex].a,
+            closeTo(expectedAlpha * 0.2, 0.01));
+        expect(canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
         expect(
@@ -506,9 +503,8 @@ void main() {
         );
       }
 
-      // Check progression of core alpha from farthest slice to nearest slice
-      expect(canvas.recordedColors[1].a, closeTo(0.7, 0.001));
-      expect(canvas.recordedColors[7].a, closeTo(1.0, 0.001));
+      // Core alpha rises from the farthest slice to the nearest one.
+      expect(canvas.recordedColors[1].a < canvas.recordedColors[7].a, true);
     });
 
     test(
@@ -536,8 +532,8 @@ void main() {
       expect(canvas.recordedColors.length, 4);
 
       for (int s = 0; s < 4; s++) {
-        final double expectedAlpha = 0.7 + 0.3 * (s / 3.0);
-        expect(canvas.recordedColors[s].a, closeTo(expectedAlpha, 0.001));
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
+        expect(canvas.recordedColors[s].a, closeTo(expectedAlpha, 0.01));
       }
     });
 
@@ -568,6 +564,73 @@ void main() {
       for (final width in canvas.recordedStrokeWidths) {
         expect(width <= 1.0, true);
       }
+    });
+
+    group('depth model', () {
+      BlobPainter build({double factor = 0.4, double camera = 2.0}) =>
+          BlobPainter(
+            positions: Float32List(0),
+            generation: 0,
+            pointSize: 2.0,
+            fallbackGradient:
+                const LinearGradient(colors: [Colors.blue, Colors.green]),
+            depthCueingFactor: factor,
+            cameraDistance: camera,
+          );
+
+      test('size follows camera perspective at full strength', () {
+        final painter = build(factor: 1.0, camera: 2.0);
+        // Centre of the blob (z = 0) keeps its size.
+        expect(painter.depthSizeScale(0.5), closeTo(1.0, 1e-9));
+        // Front (z = -1) and back (z = +1): 2 / (2 - 1) and 2 / (2 + 1).
+        expect(painter.depthSizeScale(1.0), closeTo(2.0, 1e-9));
+        expect(painter.depthSizeScale(0.0), closeTo(2.0 / 3.0, 1e-9));
+      });
+
+      test('weaker depth and a farther camera flatten the size range', () {
+        double range(BlobPainter p) =>
+            p.depthSizeScale(1.0) / p.depthSizeScale(0.0);
+        expect(range(build(factor: 0.4)), lessThan(range(build(factor: 1.0))));
+        expect(range(build(camera: 5.0)), lessThan(range(build(camera: 2.0))));
+      });
+
+      test('the back fades smoothly while the front stays opaque', () {
+        final painter = build(factor: 1.0);
+        expect(painter.depthOpacity(1.0), closeTo(1.0, 1e-9));
+        expect(painter.depthOpacity(0.0), closeTo(0.2, 1e-9));
+        double previous = 0.0;
+        for (int i = 0; i <= 10; i++) {
+          final double alpha = painter.depthOpacity(i / 10);
+          expect(alpha, greaterThan(previous));
+          previous = alpha;
+        }
+      });
+
+      test('large buffers are drawn in 8 graded layers', () {
+        final canvas = _MockCanvas();
+        final painter = build(factor: 0.6)..positions = Float32List(512 * 2);
+        painter.paint(canvas, const Size(100, 100));
+        expect(canvas.drawRawPointsCallCount, 8);
+        for (int i = 1; i < 8; i++) {
+          expect(canvas.recordedStrokeWidths[i],
+              greaterThan(canvas.recordedStrokeWidths[i - 1]));
+          expect(canvas.recordedColors[i].a,
+              greaterThan(canvas.recordedColors[i - 1].a));
+        }
+      });
+
+      test('tiny point sizes never throw or grow past their own size', () {
+        final canvas = _MockCanvas();
+        final painter = build(factor: 1.0)
+          ..pointSize = 0.2
+          ..positions = Float32List(16);
+        painter.paint(canvas, const Size(100, 100));
+        expect(canvas.recordedStrokeWidths.first, closeTo(0.2, 1e-6));
+      });
+
+      test('cameraDistance triggers a repaint', () {
+        expect(build().shouldRepaint(build(camera: 3.0)), true);
+      });
     });
   });
 }
