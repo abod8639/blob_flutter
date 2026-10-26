@@ -136,11 +136,13 @@ void main() {
     if (uColor3D > 0.5 && uBlobRadius > 0.001) {
         // Normalized 2D offset from blob center in [-1.0, 1.0] range
         vec2 offset = (fragCoord - uBlobCenter) / uBlobRadius;
-        float distSq = dot(offset, offset);
 
-        // Reconstruct front-hemisphere 3D sphere normal
-        float z = sqrt(max(0.0, 1.0 - min(distSq, 1.0)));
-        vec3 normal = vec3(offset.x, offset.y, z);
+        // Soft front-facing normal. A hard hemisphere (z = sqrt(1 - d²)) has
+        // an infinitely steep edge at the base radius, which showed up as a
+        // ring once noise pushed particles past it. This stays smooth for any
+        // distance, approaches the silhouette asymptotically and keeps every
+        // component in [-1, 1] so the gradient never clamps.
+        vec3 normal = normalize(vec3(offset.x, offset.y, 0.8));
 
         // Inverse 3D Rotation to transform from view-space back to object-space:
         // 1. Rotate around Y (yaw) by -uRotation.y
