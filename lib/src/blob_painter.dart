@@ -7,25 +7,27 @@ import 'package:flutter/material.dart';
 ///
 /// Receives a flat [Float32List] of (x, y) pairs and renders them as round
 /// points with an optional [ui.FragmentShader] for GPU-side coloring.
+///
+/// When a [repaint] listenable is supplied, a single painter instance can be
+/// kept for the widget's lifetime: its fields are updated in place each frame
+/// and the listenable triggers the repaint, so no widgets are rebuilt and no
+/// painter is allocated per frame.
 class BlobPainter extends CustomPainter {
-  final Float32List positions;
-  final ui.FragmentShader? shader;
-  final double pointSize;
-  final Gradient fallbackGradient;
-  final Color fallbackColor;
-  final Offset centerOffset;
-  final double? radius;
-  final bool enableGlow;
-  final BlendMode blendMode;
-  final bool enableDepthCueing;
-  final double depthCueingFactor;
+  Float32List positions;
+  ui.FragmentShader? shader;
+  double pointSize;
+  Gradient fallbackGradient;
+  Color fallbackColor;
+  Offset centerOffset;
+  double? radius;
+  bool enableGlow;
+  BlendMode blendMode;
+  bool enableDepthCueing;
+  double depthCueingFactor;
 
-  /// Snapshot of the frame counter used for efficient [shouldRepaint]
-  /// comparison — we repaint only when the generation changes,
-  /// not on every parent rebuild (ARCH-05 fix).
-  final int _generation;
-
-  int get generation => _generation;
+  /// Frame counter used for efficient [shouldRepaint] comparison — we repaint
+  /// only when the generation changes, not on every parent rebuild (ARCH-05 fix).
+  int generation;
 
   // ── Instance Paint ──────────────────────────────────────────────────────────
   /// Encapsulated [Paint] instance dedicated to this painter/widget instance.
@@ -40,7 +42,7 @@ class BlobPainter extends CustomPainter {
 
   BlobPainter({
     required this.positions,
-    required int generation,
+    required this.generation,
     this.shader,
     required this.pointSize,
     required this.fallbackGradient,
@@ -52,8 +54,8 @@ class BlobPainter extends CustomPainter {
     this.enableDepthCueing = true,
     this.depthCueingFactor = 0.4,
     Paint? paint,
-  })  : _generation = generation,
-        _paint = paint ??
+    super.repaint,
+  }) : _paint = paint ??
             (Paint()
               ..strokeCap = StrokeCap.round
               ..isAntiAlias = true);
@@ -113,8 +115,7 @@ class BlobPainter extends CustomPainter {
         );
 
         final double normOffset = (s - 1.5) / 1.5; // [-1.0, 1.0]
-        final double sliceScale =
-            1.0 + normOffset * (depthCueingFactor * 0.45);
+        final double sliceScale = 1.0 + normOffset * (depthCueingFactor * 0.45);
         final double slicePointSize =
             (pointSize * sliceScale).clamp(0.5, pointSize * 2.5);
 
@@ -169,7 +170,7 @@ class BlobPainter extends CustomPainter {
   /// preventing unnecessary repaints on parent-driven rebuilds (ARCH-05 fix).
   @override
   bool shouldRepaint(covariant BlobPainter oldDelegate) {
-    return _generation != oldDelegate._generation ||
+    return generation != oldDelegate.generation ||
         shader != oldDelegate.shader ||
         pointSize != oldDelegate.pointSize ||
         fallbackColor != oldDelegate.fallbackColor ||
