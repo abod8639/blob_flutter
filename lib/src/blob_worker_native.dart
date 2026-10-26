@@ -222,17 +222,16 @@ class BlobWorker {
         output = recycledTransferable.materialize().asFloat32List();
         if (output.length != count * 2) {
           output = Float32List(count * 2);
-          frameIndex = 0;
         }
       } else {
         output = Float32List(count * 2);
-        frameIndex = 0;
       }
 
       if (rawPoints.length != count * 2) {
         rawPoints = Float32List(count * 2);
         depths = Float32List(count);
         particleBins = Uint8List(count);
+        frameIndex = 0;
       }
 
       final bool shouldInterleave = p.isComplex;
@@ -250,7 +249,12 @@ class BlobWorker {
       }
 
       final bool enableDepthSort = p.enableDepthSort;
-      final Float32List targetBuffer = enableDepthSort ? rawPoints : output;
+      // Interleaved frames only refresh half of the particles, so they must be
+      // projected into the worker-owned [rawPoints] that always holds the latest
+      // positions. The recycled [output] buffer is two frames old (double
+      // buffering) and would show stale particles.
+      final Float32List targetBuffer =
+          enableDepthSort || shouldInterleave ? rawPoints : output;
 
       BlobMath.projectParticles(
         count: p.count,
@@ -289,6 +293,8 @@ class BlobWorker {
           scratchParticleBins: particleBins,
           numBins: 64,
         );
+      } else if (shouldInterleave) {
+        output.setRange(0, p.count * 2, rawPoints);
       }
 
       // Transfer ownership back to main isolate — zero-copy on native.
