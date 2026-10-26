@@ -262,8 +262,10 @@ class BlobShape with Diagnosticable {
   /// Density of the noise ripples. Default: 1.
   final double frequency;
 
-  /// Near particles drawn larger than far ones, in `[0, 1]`. `0` turns the
-  /// effect (and its per-frame depth sort) off. Default: 0.4.
+  /// Depth realism in `[0, 1]`: far particles are drawn smaller (following
+  /// the camera perspective of [cameraDistance]) and fade into the
+  /// background. `1` is physically correct perspective; `0` turns the effect
+  /// (and its per-frame depth sort) off. Default: 0.4.
   final double depth;
 
   /// Perspective camera distance; smaller exaggerates depth. Default: 2.
@@ -807,7 +809,8 @@ class BlobPerformance with Diagnosticable {
   /// halves. Halves CPU work with barely visible difference.
   final bool interleave;
 
-  /// Whether near particles may be drawn larger (see [BlobShape.depth]).
+  /// Whether far particles may be drawn smaller and dimmer (see
+  /// [BlobShape.depth]).
   /// Turning it off saves one sorting pass per frame.
   final bool depthEffects;
 
