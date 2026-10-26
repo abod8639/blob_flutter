@@ -1082,6 +1082,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       ..radius = _controller.radius * _controller.scale
       ..enableDepthCueing = _controller.effectiveDepthCueing
       ..depthCueingFactor = _controller.depthCueingFactor
+      ..cameraDistance = _controller.viewDistance
       ..blendMode = _controller.blendMode;
     // Fallbacks are only drawn without a GPU shader; resolving them allocates
     // new colors and gradients every frame in rainbow mode.
