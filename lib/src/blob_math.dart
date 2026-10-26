@@ -897,4 +897,3 @@ class BlobMath {
     }
   }
 }
-
