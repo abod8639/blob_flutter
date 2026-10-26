@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'blob_compute_params.dart';
@@ -33,6 +34,30 @@ class BlobParticleCoordinator {
 
   /// Whether the background computation worker isolate is initialized and available.
   bool get isWorkerReady => _workerReady;
+
+  /// Forces frame interleaving regardless of the controller (used by adaptive
+  /// performance when a device cannot keep up).
+  bool forceInterleave = false;
+
+  /// Whether a frame is currently being computed by the background worker.
+  bool get isWorkerBusy => _workerBusy;
+
+  final Stopwatch _computeStopwatch = Stopwatch();
+  Duration _lastComputeTime = Duration.zero;
+  bool _lastFrameUsedWorker = false;
+
+  /// Time spent computing the most recent animation frame. For the worker this
+  /// is the round trip from request to result.
+  Duration get lastComputeTime => _lastComputeTime;
+
+  /// Whether the most recent animation frame was computed by the worker isolate.
+  bool get lastFrameUsedWorker => _lastFrameUsedWorker;
+
+  void _recordCompute({required bool usedWorker}) {
+    _computeStopwatch.stop();
+    _lastComputeTime = _computeStopwatch.elapsed;
+    _lastFrameUsedWorker = usedWorker;
+  }
 
   /// Generates or resizes the flat Float32List buffers.
   void generateBuffers(int count) {
@@ -153,8 +178,8 @@ class BlobParticleCoordinator {
       noiseTypeIndex: controller.noiseType.index,
       touchRadiusFactor: controller.touchRadiusFactor,
       webTemporalInterleaving: controller.webTemporalInterleaving,
-      isComplex: controller.isComplex,
-      enableDepthSort: controller.enableDepthSort,
+      isComplex: controller.isComplex || forceInterleave,
+      enableDepthSort: controller.effectiveDepthSort,
     );
   }
 
@@ -176,7 +201,7 @@ class BlobParticleCoordinator {
     final double alignOffsetY =
         controller.alignment.y * (cachedSize.height / 2.0);
 
-    final bool enableDepthSort = controller.enableDepthSort;
+    final bool enableDepthSort = controller.effectiveDepthSort;
     final Float32List targetBuffer =
         enableDepthSort ? _rawPoints : _projectedPoints;
 
@@ -242,6 +267,9 @@ class BlobParticleCoordinator {
       // Custom noise callbacks (such as anonymous closures or lambdas) cannot be serialized
       // across isolate boundaries via SendPort in Dart. We execute CPU projection directly
       // on the main thread (<0.5ms for 3,000 particles) with zero GC and full closure compatibility.
+      _computeStopwatch
+        ..reset()
+        ..start();
       projectParticlesSync(
         controller: controller,
         touchManager: touchManager,
@@ -249,6 +277,7 @@ class BlobParticleCoordinator {
         time: time,
         context: context,
       );
+      _recordCompute(usedWorker: false);
       onFrameUpdated();
     } else if (_workerReady && !_workerBusy) {
       _workerBusy = true;
@@ -261,9 +290,14 @@ class BlobParticleCoordinator {
         time: time,
         context: context,
       );
+      _computeStopwatch
+        ..reset()
+        ..start();
       _worker!.compute(params, recycle).then((result) {
         _workerBusy = false;
         if (!isStillMounted || result == null) return;
+        // On the web the worker is a synchronous stand-in on the UI thread.
+        _recordCompute(usedWorker: !kIsWeb);
         if (_projectedPoints.isNotEmpty) {
           _recycleBuffer = _projectedPoints;
         }
@@ -277,6 +311,9 @@ class BlobParticleCoordinator {
         onComputeError?.call(exception, st);
       });
     } else if (!_workerReady) {
+      _computeStopwatch
+        ..reset()
+        ..start();
       projectParticlesSync(
         controller: controller,
         touchManager: touchManager,
@@ -284,6 +321,7 @@ class BlobParticleCoordinator {
         time: time,
         context: context,
       );
+      _recordCompute(usedWorker: false);
       onFrameUpdated();
     } else if (controller.isColorAnimated || controller.isRainbowMode) {
       // Worker is computing next particle positions; refresh frame for color animation
