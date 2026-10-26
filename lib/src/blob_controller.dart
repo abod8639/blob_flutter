@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'blob_math.dart';
 import 'blob_noise_type.dart';
+import 'blob_style.dart';
 
 /// A controller for the [BlobFlutter] widget that provides programmatic
 /// control over blob geometry (radius, pointSize, particleCount, scale, offset),
@@ -28,24 +31,45 @@ import 'blob_noise_type.dart';
 /// // ...
 /// controller.dispose();
 /// ```
+///
+/// The whole configuration can also be read, replaced or animated at once as
+/// an immutable [BlobStyle]:
+///
+/// ```dart
+/// final blob = BlobController(style: BlobStyle.calm);
+/// blob.motion = blob.motion.copyWith(speed: 2.0);   // change one group
+/// blob.performance = BlobPerformance.battery;
+/// await blob.animateTo(BlobStyle.neon);             // smooth transition
+/// blob.pause();                                     // runtime control
+/// ```
+const String _kLegacyParam =
+    'Pass `style: BlobStyle(...)` instead. Will be removed in 2.0.';
+
+/// Marks a `maxWebParticles` argument that was not passed (null means "no cap").
+const int _kUnsetInt = -1;
+
 class BlobController extends ChangeNotifier {
   // ── Geometry & Topology ───────────────────────────────────────────────────
-  double _radius;
-  double _pointSize;
-  int _particleCount;
+  double _radius = 150.0;
+  double _pointSize = 2.0;
+  int _particleCount = 5000;
   double _scale = 1.0;
   double _minScale = 0.1;
   double _maxScale = 10.0;
   Offset _centerOffset = Offset.zero;
   Alignment _alignment = Alignment.center;
-  bool _autoFit;
-  double _radiusFactor;
-  bool _webTemporalInterleaving;
-  int? _maxWebParticles;
-  bool _isComplex;
-  bool _enableDepthSort;
-  bool _enableDepthCueing;
-  double _depthCueingFactor;
+  bool _autoFit = false;
+  double _radiusFactor = 0.85;
+  bool _webTemporalInterleaving = true;
+  int? _maxWebParticles = 3000;
+  bool _isComplex = false;
+  bool _enableDepthSort = true;
+  bool _enableDepthCueing = true;
+  double _depthCueingFactor = 0.4;
+  int? _maxFps;
+  int? _maxParticles;
+  bool _adaptive = false;
+  bool _interactive = true;
 
   /// Test hook to simulate Flutter Web environment in unit tests.
   @visibleForTesting
@@ -55,7 +79,7 @@ class BlobController extends ChangeNotifier {
   double _blobiness = 1.0;
   double _speed = 1.0;
   double _dispersion = 0.0;
-  double _dampingFactor;
+  double _dampingFactor = 0.92;
   double _autoRotationSpeed = 0.5;
   double _noiseFrequency = 1.0;
   BlobNoiseType _noiseType = BlobNoiseType.harmonic;
@@ -87,176 +111,448 @@ class BlobController extends ChangeNotifier {
   double _dragRotationX = 0.0;
   double _dragRotationY = 0.0;
 
-  /// Creates a [BlobController] to dynamically manipulate blob parameters at runtime.
+  /// The configuration a plain `BlobController()` starts with: the library
+  /// defaults, with pinch-to-zoom enabled as in earlier releases.
+  static const BlobStyle _defaultStyle =
+      BlobStyle(interaction: BlobInteraction(zoom: true));
+
+  /// Creates a controller for a [BlobFlutter].
+  ///
+  /// Pass the configuration as a [style]; runtime state ([isPaused], [scale],
+  /// [dispersion]) is set separately:
+  ///
+  /// ```dart
+  /// final blob = BlobController(style: BlobStyle.calm);
+  /// ```
+  ///
+  /// The per-property parameters are deprecated; when given, they override
+  /// the matching part of [style].
   BlobController({
-    double radius = 150.0,
-    double pointSize = 2.0,
-    int particleCount = 5000,
-    double speed = 1.0,
-    double scale = 1.0,
-    double minScale = 0.1,
-    double maxScale = 10.0,
-    Offset centerOffset = Offset.zero,
-    Alignment alignment = Alignment.center,
-    double dampingFactor = 0.92,
-    double tapScaleFactor = 0.4,
-    double touchRadiusFactor = 0.3,
-    double autoRotationSpeed = 0.5,
-    double blobiness = 1.0,
-    double dispersion = 0.0,
-    double noiseFrequency = 1.0,
-    double viewDistance = 2.0,
-    double rotationX = 0.0,
-    double rotationY = 0.0,
-    bool hover = false,
-    bool isColorAnimated = true,
-    double colorAnimationSpeed = 1.0,
-    double waveIntensity = 1.0,
-    bool pinchToScale = true,
-    bool dragRotation = false,
-    bool hoverRotation = false,
-    BlobNoiseType noiseType = BlobNoiseType.harmonic,
-    BlobCustomNoiseFunction? customNoise,
-    Gradient? gradient,
-    BlendMode blendMode = BlendMode.srcOver,
+    BlobStyle? style,
     bool isPaused = false,
-    bool autoFit = false,
-    double radiusFactor = 0.85,
-    bool webTemporalInterleaving = true,
-    int? maxWebParticles = 3000,
-    bool isComplex = false,
-    bool enableDepthSort = true,
-    bool enableDepthCueing = true,
-    double depthCueingFactor = 0.4,
-  })  : _radius = radius,
-        _pointSize = pointSize,
-        _particleCount = particleCount,
-        _speed = speed,
-        _scale = scale,
-        _minScale = minScale,
-        _maxScale = maxScale,
-        _centerOffset = centerOffset,
-        _alignment = alignment,
-        _autoFit = autoFit,
-        _radiusFactor = radiusFactor,
-        _webTemporalInterleaving = webTemporalInterleaving,
-        _maxWebParticles = maxWebParticles,
-        _isComplex = isComplex,
-        _enableDepthSort = enableDepthSort,
-        _enableDepthCueing = enableDepthCueing,
-        _depthCueingFactor = depthCueingFactor,
-        _dampingFactor = dampingFactor,
-        _tapScaleFactor = tapScaleFactor,
-        _touchRadiusFactor = touchRadiusFactor,
-        _autoRotationSpeed = autoRotationSpeed,
-        _blobiness = blobiness,
-        _dispersion = dispersion,
-        _noiseFrequency = noiseFrequency,
-        _viewDistance = viewDistance,
-        _baseRotationX = rotationX,
-        _baseRotationY = rotationY,
-        _hover = hover,
-        _isColorAnimated = isColorAnimated,
-        _colorAnimationSpeed = colorAnimationSpeed,
-        _waveIntensity = waveIntensity,
-        _pinchToScale = pinchToScale,
-        _dragRotation = dragRotation,
-        _hoverRotation = hoverRotation,
-        _noiseType = noiseType,
-        _customNoise = customNoise,
-        _gradient = gradient,
-        _blendMode = blendMode,
-        _isPaused = isPaused,
-        assert(
-          maxWebParticles == null || maxWebParticles > 0,
-          "BlobController: 'maxWebParticles' must be positive or null (received $maxWebParticles). "
-          'Example fix: BlobController(maxWebParticles: 3000).',
+    double scale = 1.0,
+    double dispersion = 0.0,
+    @Deprecated(_kLegacyParam) double? radius,
+    @Deprecated(_kLegacyParam) double? pointSize,
+    @Deprecated(_kLegacyParam) int? particleCount,
+    @Deprecated(_kLegacyParam) double? speed,
+    @Deprecated(_kLegacyParam) double? minScale,
+    @Deprecated(_kLegacyParam) double? maxScale,
+    @Deprecated(_kLegacyParam) Offset? centerOffset,
+    @Deprecated(_kLegacyParam) Alignment? alignment,
+    @Deprecated(_kLegacyParam) double? dampingFactor,
+    @Deprecated(_kLegacyParam) double? tapScaleFactor,
+    @Deprecated(_kLegacyParam) double? touchRadiusFactor,
+    @Deprecated(_kLegacyParam) double? autoRotationSpeed,
+    @Deprecated(_kLegacyParam) double? blobiness,
+    @Deprecated(_kLegacyParam) double? noiseFrequency,
+    @Deprecated(_kLegacyParam) double? viewDistance,
+    @Deprecated(_kLegacyParam) double? rotationX,
+    @Deprecated(_kLegacyParam) double? rotationY,
+    @Deprecated(_kLegacyParam) bool? hover,
+    @Deprecated(_kLegacyParam) bool? isColorAnimated,
+    @Deprecated(_kLegacyParam) double? colorAnimationSpeed,
+    @Deprecated(_kLegacyParam) double? waveIntensity,
+    @Deprecated(_kLegacyParam) bool? pinchToScale,
+    @Deprecated(_kLegacyParam) bool? dragRotation,
+    @Deprecated(_kLegacyParam) bool? hoverRotation,
+    @Deprecated(_kLegacyParam) BlobNoiseType? noiseType,
+    @Deprecated(_kLegacyParam) BlobCustomNoiseFunction? customNoise,
+    @Deprecated(_kLegacyParam) Gradient? gradient,
+    @Deprecated(_kLegacyParam) BlendMode? blendMode,
+    @Deprecated(_kLegacyParam) bool? autoFit,
+    @Deprecated(_kLegacyParam) double? radiusFactor,
+    @Deprecated(_kLegacyParam) bool? webTemporalInterleaving,
+    @Deprecated(_kLegacyParam) bool? isComplex,
+    @Deprecated(_kLegacyParam) bool? enableDepthSort,
+    @Deprecated(_kLegacyParam) bool? enableDepthCueing,
+    @Deprecated(_kLegacyParam) double? depthCueingFactor,
+    @Deprecated(_kLegacyParam) int? maxFps,
+    @Deprecated(_kLegacyParam) int? maxWebParticles = _kUnsetInt,
+  }) {
+    assert(
+      maxFps == null || maxFps > 0,
+      "BlobController: 'maxFps' must be positive or null (received $maxFps).",
+    );
+    assert(
+      radiusFactor == null || (radiusFactor > 0.0 && radiusFactor <= 2.0),
+      "BlobController: 'radiusFactor' must be between 0.0 and 2.0 (received $radiusFactor).",
+    );
+    assert(
+      depthCueingFactor == null ||
+          (depthCueingFactor >= 0.0 && depthCueingFactor <= 1.0),
+      "BlobController: 'depthCueingFactor' must be between 0.0 and 1.0 (received $depthCueingFactor).",
+    );
+    assert(
+      radius == null || radius > 0.0,
+      "BlobController: 'radius' must be greater than 0.0 (received $radius).",
+    );
+    assert(
+      pointSize == null || pointSize > 0.0,
+      "BlobController: 'pointSize' must be greater than 0.0 (received $pointSize).",
+    );
+    assert(
+      particleCount == null || particleCount > 0,
+      "BlobController: 'particleCount' must be greater than 0 (received $particleCount).",
+    );
+    assert(
+      speed == null || speed >= 0.0,
+      "BlobController: 'speed' must be non-negative (received $speed).",
+    );
+    assert(
+      scale > 0.0,
+      "BlobController: 'scale' must be greater than 0.0 (received $scale).",
+    );
+    assert(
+      dampingFactor == null || (dampingFactor >= 0.0 && dampingFactor <= 1.0),
+      "BlobController: 'dampingFactor' must be between 0.0 and 1.0 (received $dampingFactor).",
+    );
+    assert(
+      tapScaleFactor == null || tapScaleFactor >= 0.0,
+      "BlobController: 'tapScaleFactor' must be non-negative (received $tapScaleFactor).",
+    );
+    assert(
+      touchRadiusFactor == null || touchRadiusFactor >= 0.0,
+      "BlobController: 'touchRadiusFactor' must be non-negative (received $touchRadiusFactor).",
+    );
+    assert(
+      blobiness == null || blobiness >= 0.0,
+      "BlobController: 'blobiness' must be non-negative (received $blobiness).",
+    );
+    assert(
+      dispersion >= 0.0,
+      "BlobController: 'dispersion' must be non-negative (received $dispersion).",
+    );
+    assert(
+      noiseFrequency == null || noiseFrequency >= 0.0,
+      "BlobController: 'noiseFrequency' must be non-negative (received $noiseFrequency).",
+    );
+    assert(
+      viewDistance == null || viewDistance > 0.0,
+      "BlobController: 'viewDistance' must be greater than 0.0 (received $viewDistance).",
+    );
+    assert(
+      colorAnimationSpeed == null || colorAnimationSpeed >= 0.0,
+      "BlobController: 'colorAnimationSpeed' must be non-negative (received $colorAnimationSpeed).",
+    );
+    assert(
+      waveIntensity == null || waveIntensity >= 0.0,
+      "BlobController: 'waveIntensity' must be non-negative (received $waveIntensity).",
+    );
+    assert(
+      maxWebParticles == null ||
+          maxWebParticles == _kUnsetInt ||
+          maxWebParticles > 0,
+      "BlobController: 'maxWebParticles' must be positive or null (received $maxWebParticles).",
+    );
+    final double effectiveMin =
+        minScale ?? (style ?? _defaultStyle).interaction.minZoom;
+    final double effectiveMax =
+        maxScale ?? (style ?? _defaultStyle).interaction.maxZoom;
+    assert(
+      effectiveMin > 0.0 && effectiveMin <= effectiveMax,
+      "BlobController: 'minScale' ($effectiveMin) must be greater than 0.0 and less than or equal to 'maxScale' ($effectiveMax).",
+    );
+
+    _assignStyle(style ?? _defaultStyle);
+    // Without a style, a missing gradient means "use the widget's gradient".
+    _gradient = gradient ?? style?.colors.gradient;
+    if (radius != null) _radius = radius;
+    if (pointSize != null) _pointSize = pointSize;
+    if (particleCount != null) _particleCount = particleCount;
+    if (speed != null) _speed = speed;
+    if (minScale != null) _minScale = minScale;
+    if (maxScale != null) _maxScale = maxScale;
+    if (centerOffset != null) _centerOffset = centerOffset;
+    if (alignment != null) _alignment = alignment;
+    if (dampingFactor != null) _dampingFactor = dampingFactor;
+    if (tapScaleFactor != null) _tapScaleFactor = tapScaleFactor;
+    if (touchRadiusFactor != null) _touchRadiusFactor = touchRadiusFactor;
+    if (autoRotationSpeed != null) _autoRotationSpeed = autoRotationSpeed;
+    if (blobiness != null) _blobiness = blobiness;
+    if (noiseFrequency != null) _noiseFrequency = noiseFrequency;
+    if (viewDistance != null) _viewDistance = viewDistance;
+    if (rotationX != null) _baseRotationX = rotationX;
+    if (rotationY != null) _baseRotationY = rotationY;
+    if (hover != null) _hover = hover;
+    if (isColorAnimated != null) _isColorAnimated = isColorAnimated;
+    if (colorAnimationSpeed != null) _colorAnimationSpeed = colorAnimationSpeed;
+    if (waveIntensity != null) _waveIntensity = waveIntensity;
+    if (pinchToScale != null) _pinchToScale = pinchToScale;
+    if (dragRotation != null) _dragRotation = dragRotation;
+    if (hoverRotation != null) _hoverRotation = hoverRotation;
+    if (noiseType != null) _noiseType = noiseType;
+    if (customNoise != null) _customNoise = customNoise;
+    if (blendMode != null) _blendMode = blendMode;
+    if (autoFit != null) _autoFit = autoFit;
+    if (radiusFactor != null) _radiusFactor = radiusFactor;
+    if (webTemporalInterleaving != null) {
+      _webTemporalInterleaving = webTemporalInterleaving;
+    }
+    if (isComplex != null) _isComplex = isComplex;
+    if (enableDepthSort != null) _enableDepthSort = enableDepthSort;
+    if (enableDepthCueing != null) _enableDepthCueing = enableDepthCueing;
+    if (depthCueingFactor != null) _depthCueingFactor = depthCueingFactor;
+    if (maxFps != null) _maxFps = maxFps;
+    if (maxWebParticles != _kUnsetInt) _maxWebParticles = maxWebParticles;
+    _isPaused = isPaused;
+    _scale = scale;
+    _dispersion = dispersion;
+  }
+
+  // ── Style, Batching & Animation ───────────────────────────────────────────
+
+  BlobStyle? _styleCache;
+  int _batchDepth = 0;
+  bool _hasPendingNotification = false;
+  Ticker? _animationTicker;
+  _BlobStyleAnimation? _animation;
+
+  /// The current configuration as an immutable [BlobStyle].
+  ///
+  /// Runtime state ([isPaused], [scale], drag inertia and [dispersion]) is not
+  /// part of the style.
+  BlobStyle get style => _styleCache ??= BlobStyle(
+        shape: BlobShape(
+          particles: _particleCount,
+          radius: _radius,
+          fitParent: _autoFit,
+          fitFactor: _radiusFactor,
+          pointSize: _pointSize,
+          noise: BlobNoise.fromType(_noiseType, _customNoise),
+          frequency: _noiseFrequency,
+          depth: _enableDepthCueing ? _depthCueingFactor : 0.0,
+          cameraDistance: _viewDistance,
+          alignment: _alignment,
+          offset: _centerOffset,
+          rotationX: _baseRotationX,
+          rotationY: _baseRotationY,
         ),
-        assert(
-          radiusFactor > 0.0 && radiusFactor <= 2.0,
-          "BlobController: 'radiusFactor' must be between 0.0 and 2.0 (received $radiusFactor). "
-          'Example fix: BlobController(radiusFactor: 0.85).',
+        motion: BlobMotion(
+          speed: _speed,
+          intensity: _blobiness,
+          spin: _autoRotationSpeed,
+          inertia: _dampingFactor,
         ),
-        assert(
-          depthCueingFactor >= 0.0 && depthCueingFactor <= 1.0,
-          "BlobController: 'depthCueingFactor' must be between 0.0 and 1.0 (received $depthCueingFactor). "
-          'Example fix: BlobController(depthCueingFactor: 0.4).',
+        colors: BlobColors(
+          gradient: _gradient ?? BlobColors.defaultGradient,
+          flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
+          shimmer: _waveIntensity,
+          isRainbow: _isRainbowMode,
+          blendMode: _blendMode,
         ),
-        assert(
-          radius > 0.0,
-          "BlobController: 'radius' must be greater than 0.0 (received $radius). "
-          'Example fix: BlobController(radius: 150.0).',
+        interaction: BlobInteraction(
+          enabled: _interactive,
+          rotate: _dragRotation,
+          zoom: _pinchToScale,
+          hover: _hover,
+          tilt: _hoverRotation,
+          strength: _tapScaleFactor,
+          reach: _touchRadiusFactor,
+          minZoom: _minScale,
+          maxZoom: _maxScale,
         ),
-        assert(
-          pointSize > 0.0,
-          "BlobController: 'pointSize' must be greater than 0.0 (received $pointSize). "
-          'Example fix: BlobController(pointSize: 2.0).',
+        performance: BlobPerformance(
+          maxFps: _maxFps,
+          maxParticles: _maxParticles,
+          interleave: _isComplex,
+          depthEffects: _enableDepthSort,
+          webMaxParticles: _maxWebParticles,
+          webInterleave: _webTemporalInterleaving,
+          adaptive: _adaptive,
         ),
-        assert(
-          particleCount > 0,
-          "BlobController: 'particleCount' must be greater than 0 (received $particleCount). "
-          'Example fix: BlobController(particleCount: 5000).',
-        ),
-        assert(
-          speed >= 0.0,
-          "BlobController: 'speed' must be non-negative (received $speed). "
-          'Example fix: BlobController(speed: 1.0).',
-        ),
-        assert(
-          scale > 0.0,
-          "BlobController: 'scale' must be greater than 0.0 (received $scale). "
-          'Example fix: BlobController(scale: 1.0).',
-        ),
-        assert(
-          minScale > 0.0 && minScale <= maxScale,
-          "BlobController: 'minScale' ($minScale) must be greater than 0.0 and less than or equal to 'maxScale' ($maxScale). "
-          'Example fix: BlobController(minScale: 0.1, maxScale: 10.0).',
-        ),
-        assert(
-          dampingFactor >= 0.0 && dampingFactor <= 1.0,
-          "BlobController: 'dampingFactor' must be between 0.0 and 1.0 (received $dampingFactor). "
-          'Example fix: BlobController(dampingFactor: 0.92).',
-        ),
-        assert(
-          tapScaleFactor >= 0.0,
-          "BlobController: 'tapScaleFactor' must be non-negative (received $tapScaleFactor). "
-          'Example fix: BlobController(tapScaleFactor: 0.4).',
-        ),
-        assert(
-          touchRadiusFactor >= 0.0,
-          "BlobController: 'touchRadiusFactor' must be non-negative (received $touchRadiusFactor). "
-          'Example fix: BlobController(touchRadiusFactor: 0.3).',
-        ),
-        assert(
-          blobiness >= 0.0,
-          "BlobController: 'blobiness' must be non-negative (received $blobiness). "
-          'Example fix: BlobController(blobiness: 1.0).',
-        ),
-        assert(
-          dispersion >= 0.0,
-          "BlobController: 'dispersion' must be non-negative (received $dispersion). "
-          'Example fix: BlobController(dispersion: 0.0).',
-        ),
-        assert(
-          noiseFrequency >= 0.0,
-          "BlobController: 'noiseFrequency' must be non-negative (received $noiseFrequency). "
-          'Example fix: BlobController(noiseFrequency: 1.0).',
-        ),
-        assert(
-          viewDistance > 0.0,
-          "BlobController: 'viewDistance' must be greater than 0.0 (received $viewDistance). "
-          'Example fix: BlobController(viewDistance: 2.0).',
-        ),
-        assert(
-          colorAnimationSpeed >= 0.0,
-          "BlobController: 'colorAnimationSpeed' must be non-negative (received $colorAnimationSpeed). "
-          'Example fix: BlobController(colorAnimationSpeed: 1.0).',
-        ),
-        assert(
-          waveIntensity >= 0.0,
-          "BlobController: 'waveIntensity' must be non-negative (received $waveIntensity). "
-          'Example fix: BlobController(waveIntensity: 1.0).',
-        );
+      );
+
+  /// Replaces the whole configuration, notifying listeners once.
+  ///
+  /// Stops a running [animateTo]. The current [scale] is re-clamped to the new
+  /// zoom limits.
+  set style(BlobStyle value) {
+    stopAnimation();
+    _applyStyle(value);
+  }
+
+  /// Geometry of the blob. Assigning replaces only this group:
+  /// `blob.shape = blob.shape.copyWith(particles: 3000)`.
+  BlobShape get shape => style.shape;
+  set shape(BlobShape value) => style = style.copyWith(shape: value);
+
+  /// Animation of the blob: `blob.motion = blob.motion.copyWith(speed: 2)`.
+  BlobMotion get motion => style.motion;
+  set motion(BlobMotion value) => style = style.copyWith(motion: value);
+
+  /// Coloring of the blob: `blob.colors = BlobColors.linear([a, b])`.
+  BlobColors get colors => style.colors;
+  set colors(BlobColors value) => style = style.copyWith(colors: value);
+
+  /// Gestures the blob reacts to: `blob.interaction = BlobInteraction.full`.
+  BlobInteraction get interaction => style.interaction;
+  set interaction(BlobInteraction value) =>
+      style = style.copyWith(interaction: value);
+
+  /// Performance trade-offs: `blob.performance = BlobPerformance.battery`.
+  BlobPerformance get performance => style.performance;
+  set performance(BlobPerformance value) =>
+      style = style.copyWith(performance: value);
+
+  void _applyStyle(BlobStyle value) {
+    if (value == style) return;
+    _assignStyle(value);
+    notifyListeners();
+  }
+
+  void _assignStyle(BlobStyle value) {
+    final shape = value.shape;
+    _particleCount = shape.particles;
+    _radius = shape.radius;
+    _autoFit = shape.fitParent;
+    _radiusFactor = shape.fitFactor;
+    _pointSize = shape.pointSize;
+    _noiseType = shape.noise.type;
+    // A function kept for a later switch to custom noise survives styles that
+    // use a built-in algorithm.
+    if (shape.noise.function != null) _customNoise = shape.noise.function;
+    _noiseFrequency = shape.frequency;
+    _enableDepthCueing = shape.depth > 0.0;
+    if (shape.depth > 0.0) _depthCueingFactor = shape.depth;
+    _viewDistance = shape.cameraDistance;
+    _alignment = shape.alignment;
+    _centerOffset = shape.offset;
+    _baseRotationX = shape.rotationX;
+    _baseRotationY = shape.rotationY;
+
+    final motion = value.motion;
+    _speed = motion.speed;
+    _blobiness = motion.intensity;
+    _autoRotationSpeed = motion.spin;
+    _dampingFactor = motion.inertia;
+
+    final colors = value.colors;
+    _gradient = colors.gradient;
+    _isColorAnimated = colors.flow > 0.0;
+    if (colors.flow > 0.0) _colorAnimationSpeed = colors.flow;
+    _waveIntensity = colors.shimmer;
+    _isRainbowMode = colors.isRainbow;
+    _blendMode = colors.blendMode;
+
+    final interaction = value.interaction;
+    _interactive = interaction.enabled;
+    _dragRotation = interaction.rotate;
+    _pinchToScale = interaction.zoom;
+    _hover = interaction.hover;
+    _hoverRotation = interaction.tilt;
+    _tapScaleFactor = interaction.strength;
+    _touchRadiusFactor = interaction.reach;
+    _minScale = interaction.minZoom;
+    _maxScale = interaction.maxZoom;
+    _scale = _scale.clamp(_minScale, _maxScale);
+
+    final performance = value.performance;
+    _maxFps = performance.maxFps;
+    _maxParticles = performance.maxParticles;
+    _isComplex = performance.interleave;
+    _enableDepthSort = performance.depthEffects;
+    _maxWebParticles = performance.webMaxParticles;
+    _webTemporalInterleaving = performance.webInterleave;
+    _adaptive = performance.adaptive;
+  }
+
+  /// Runs [changes] and notifies listeners at most once afterwards.
+  ///
+  /// Use it to change several groups together, e.g. so a paused blob renders
+  /// one static frame instead of one per change:
+  ///
+  /// ```dart
+  /// blob.update((b) {
+  ///   b.motion = b.motion.copyWith(speed: 2.0);
+  ///   b.colors = BlobColors.linear([Colors.orange, Colors.pink]);
+  /// });
+  /// ```
+  void update(void Function(BlobController controller) changes) {
+    _batchDepth++;
+    try {
+      changes(this);
+    } finally {
+      _batchDepth--;
+      if (_batchDepth == 0 && _hasPendingNotification) {
+        _hasPendingNotification = false;
+        super.notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    _styleCache = null;
+    if (_batchDepth > 0) {
+      _hasPendingNotification = true;
+      return;
+    }
+    super.notifyListeners();
+  }
+
+  /// Whether an [animateTo] transition is running.
+  bool get isAnimating => _animation != null;
+
+  /// Smoothly transitions the configuration to [target].
+  ///
+  /// Numeric values, colors and gradients are interpolated with [curve];
+  /// discrete values switch halfway (see [BlobStyle.lerp]). The returned
+  /// future completes when the transition finishes or is interrupted by
+  /// another [animateTo], [stopAnimation], assigning [style], or [dispose].
+  ///
+  /// Requires the Flutter bindings (always available inside an app).
+  Future<void> animateTo(
+    BlobStyle target, {
+    Duration duration = const Duration(milliseconds: 400),
+    Curve curve = Curves.easeInOut,
+  }) {
+    stopAnimation();
+    if (duration <= Duration.zero) {
+      _applyStyle(target);
+      return Future<void>.value();
+    }
+    final animation = _BlobStyleAnimation(style, target, duration, curve);
+    _animation = animation;
+    final ticker = _animationTicker ??=
+        Ticker(_onAnimationTick, debugLabel: 'BlobController.animateTo');
+    ticker.start();
+    return animation.completer.future;
+  }
+
+  void _onAnimationTick(Duration elapsed) {
+    final animation = _animation;
+    if (animation == null) return;
+    final double progress =
+        elapsed.inMicroseconds / animation.duration.inMicroseconds;
+    if (progress >= 1.0) {
+      _applyStyle(animation.to);
+      stopAnimation();
+      return;
+    }
+    _applyStyle(BlobStyle.lerp(
+      animation.from,
+      animation.to,
+      animation.curve.transform(progress),
+    ));
+  }
+
+  /// Stops a running [animateTo], leaving the configuration where it is.
+  void stopAnimation() {
+    final animation = _animation;
+    if (animation == null) return;
+    _animation = null;
+    _animationTicker?.stop();
+    if (!animation.completer.isCompleted) animation.completer.complete();
+  }
+
+  @override
+  void dispose() {
+    stopAnimation();
+    _animationTicker?.dispose();
+    _animationTicker = null;
+    super.dispose();
+  }
 
   // ── Geometry Getters ──────────────────────────────────────────────────────
 
@@ -274,13 +570,26 @@ class BlobController extends ChangeNotifier {
   /// On Flutter Web (`kIsWeb`), returns `min(particleCount, maxWebParticles)`
   /// if [maxWebParticles] is non-null. On Native platforms, returns [particleCount].
   int get effectiveParticleCount {
+    int count = _particleCount;
+    final int? cap = _maxParticles;
+    if (cap != null) count = math.min(count, cap);
     if ((kIsWeb || debugOverrideIsWeb) &&
         _maxWebParticles != null &&
         _maxWebParticles! > 0) {
-      return math.min(_particleCount, _maxWebParticles!);
+      count = math.min(count, _maxWebParticles!);
     }
-    return _particleCount;
+    return count;
   }
+
+  /// Particle limit on every platform ([BlobPerformance.maxParticles]).
+  int? get maxParticles => _maxParticles;
+
+  /// Whether the blob steps down quality on slow devices
+  /// ([BlobPerformance.adaptive]).
+  bool get adaptive => _adaptive;
+
+  /// Whether the blob reacts to pointers ([BlobInteraction.enabled]).
+  bool get interactive => _interactive;
 
   /// Whether temporal interleaving is enabled on Flutter Web to alternate particle updates
   /// across successive frames for smooth 60 FPS performance on single-threaded JavaScript.
@@ -310,6 +619,28 @@ class BlobController extends ChangeNotifier {
 
   /// Intensity of depth-cueing perspective scaling. Range: `[0.0, 1.0]`. Default: 0.4.
   double get depthCueingFactor => _depthCueingFactor;
+
+  /// Whether depth sorting actually runs each frame.
+  ///
+  /// Particle colors are derived from screen position by the shader, so the
+  /// draw order is only visible when depth-cueing varies point sizes. Sorting
+  /// is therefore skipped unless both [enableDepthSort] and [enableDepthCueing]
+  /// are enabled, saving a full pass over the particle buffer per frame.
+  bool get effectiveDepthSort => _enableDepthSort && _enableDepthCueing;
+
+  /// Whether depth-cueing is actually applied when painting.
+  ///
+  /// Depth-cueing slices the particle buffer into depth layers, which is only
+  /// correct when the buffer is depth-sorted. Without sorting the slices would
+  /// follow latitude bands instead of depth, so cueing is disabled too.
+  bool get effectiveDepthCueing => _enableDepthCueing && _enableDepthSort;
+
+  /// Upper bound on animation frames computed per second, or `null` for no limit.
+  ///
+  /// By default the blob animates at the display refresh rate (60, 90 or 120 Hz).
+  /// Decorative backgrounds usually look the same at 30 fps while using roughly
+  /// half the CPU, GPU and battery.
+  int? get maxFps => _maxFps;
 
   /// Current zoom/scale multiplier applied to the blob radius. Default: 1.0.
   double get scale => _scale;
@@ -427,6 +758,8 @@ class BlobController extends ChangeNotifier {
   double get baseRotationY => _baseRotationY;
 
   /// Dynamically sets the base orientation pitch angle (X-axis) in radians.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotationX(double value) {
     if (_baseRotationX != value) {
       _baseRotationX = value;
@@ -435,6 +768,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets the base orientation yaw angle (Y-axis) in radians.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotationY(double value) {
     if (_baseRotationY != value) {
       _baseRotationY = value;
@@ -443,6 +778,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets both orientation angles (pitch and yaw) in radians.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotation({double? x, double? y}) {
     bool changed = false;
     if (x != null && _baseRotationX != x) {
@@ -486,6 +823,8 @@ class BlobController extends ChangeNotifier {
   // ── Geometry Setters ──────────────────────────────────────────────────────
 
   /// Dynamically sets the sphere radius. Clamped to `[1.0, 5000.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRadius(double value) {
     final clamped = value.clamp(1.0, 5000.0);
     if (_radius != clamped) {
@@ -495,6 +834,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets the point size of rendered particles. Clamped to `[0.1, 100.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setPointSize(double value) {
     final clamped = value.clamp(0.1, 100.0);
     if (_pointSize != clamped) {
@@ -505,6 +846,8 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the particle count. Clamped to `[10, 100000]`.
   /// This will trigger buffer reallocation and worker restart in the widget.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setParticleCount(int value) {
     final clamped = value.clamp(10, 100000);
     if (_particleCount != clamped) {
@@ -514,6 +857,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether temporal interleaving is enabled on Flutter Web.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setWebTemporalInterleaving(bool value) {
     if (_webTemporalInterleaving != value) {
       _webTemporalInterleaving = value;
@@ -522,6 +867,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the maximum particle cap for Flutter Web.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setMaxWebParticles(int? value) {
     assert(
       value == null || value > 0,
@@ -534,7 +881,24 @@ class BlobController extends ChangeNotifier {
     }
   }
 
+  /// Sets the maximum animation frame rate, or `null` to follow the display refresh rate.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+  void setMaxFps(int? value) {
+    assert(
+      value == null || value > 0,
+      "BlobController: 'maxFps' must be positive or null (received $value). "
+      'Example fix: controller.setMaxFps(30).',
+    );
+    if (_maxFps != value) {
+      _maxFps = value;
+      notifyListeners();
+    }
+  }
+
   /// Sets whether temporal interleaving / striding across frames is enabled.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsComplex(bool value) {
     if (_isComplex != value) {
       _isComplex = value;
@@ -543,6 +907,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether depth sorting is enabled.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setEnableDepthSort(bool value) {
     if (_enableDepthSort != value) {
       _enableDepthSort = value;
@@ -551,6 +917,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether depth-cueing size attenuation is enabled.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setEnableDepthCueing(bool value) {
     if (_enableDepthCueing != value) {
       _enableDepthCueing = value;
@@ -559,6 +927,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the intensity of depth-cueing perspective scaling. Clamped to `[0.0, 1.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setDepthCueingFactor(double value) {
     final clamped = value.clamp(0.0, 1.0);
     if (_depthCueingFactor != clamped) {
@@ -568,6 +938,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets the scale multiplier. Clamped within `[minScale, maxScale]`.
+  @Deprecated('Use zoomTo instead. Will be removed in 2.0.')
   void setScale(double value) {
     final clamped = value.clamp(_minScale, _maxScale);
     if (_scale != clamped) {
@@ -585,6 +956,8 @@ class BlobController extends ChangeNotifier {
   /// In debug mode, asserts are raised immediately for invalid inputs.
   /// In profile/release mode, invalid values are reported via
   /// [FlutterError.reportError] and silently ignored.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setScaleLimits({double? minScale, double? maxScale}) {
     final double effectiveMin = minScale ?? _minScale;
     final double effectiveMax = maxScale ?? _maxScale;
@@ -638,16 +1011,27 @@ class BlobController extends ChangeNotifier {
   /// Applies a relative scale factor multiplier (useful for pinch gestures).
   void applyScaleFactor(double factor) {
     if (factor <= 0.0) return;
-    setScale(_scale * factor);
+    zoomTo(_scale * factor);
+  }
+
+  /// Zooms to [scale], clamped to the interaction's zoom limits.
+  void zoomTo(double scale) {
+    final clamped = scale.clamp(_minScale, _maxScale);
+    if (_scale != clamped) {
+      _scale = clamped;
+      notifyListeners();
+    }
   }
 
   /// Zooms in by the given step amount (default +0.1).
-  void zoomIn([double step = 0.1]) => setScale(_scale + step);
+  void zoomIn([double step = 0.1]) => zoomTo(_scale + step);
 
   /// Zooms out by the given step amount (default -0.1).
-  void zoomOut([double step = 0.1]) => setScale(_scale - step);
+  void zoomOut([double step = 0.1]) => zoomTo(_scale - step);
 
   /// Dynamically sets the center pixel offset translation.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setCenterOffset(Offset value) {
     if (_centerOffset != value) {
       _centerOffset = value;
@@ -656,6 +1040,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets the viewport alignment.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setAlignment(Alignment value) {
     if (_alignment != value) {
       _alignment = value;
@@ -664,6 +1050,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Enables or disables pinch-to-scale gesture handling.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setPinchToScale(bool value) {
     if (_pinchToScale != value) {
       _pinchToScale = value;
@@ -672,6 +1060,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Enables or disables automatic responsive radius calculation based on container bounds.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setAutoFit(bool value) {
     if (_autoFit != value) {
       _autoFit = value;
@@ -680,6 +1070,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the responsive radius multiplier when [autoFit] is enabled. Clamped to `[0.05, 2.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRadiusFactor(double value) {
     final clamped = value.clamp(0.05, 2.0);
     if (_radiusFactor != clamped) {
@@ -691,6 +1083,8 @@ class BlobController extends ChangeNotifier {
   // ── Dynamics & Physics Setters ────────────────────────────────────────────
 
   /// Sets the noise amplitude. Clamped to `[0.0, 5.0]`.
+  @Deprecated(
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlobiness(double value) {
     final clamped = value.clamp(0.0, 5.0);
     if (_blobiness != clamped) {
@@ -700,6 +1094,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the animation speed multiplier. Clamped to `[0.0, 10.0]`.
+  @Deprecated(
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setSpeed(double value) {
     final clamped = value.clamp(0.0, 10.0);
     if (_speed != clamped) {
@@ -718,6 +1114,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the tap scale factor. Clamped to be non-negative.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setTapScaleFactor(double value) {
     final clamped = value.clamp(0.0, double.infinity);
     if (_tapScaleFactor != clamped) {
@@ -727,6 +1125,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the touch interaction radius multiplier. Clamped to `[0.1, 10.0]`.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setTouchRadiusFactor(double value) {
     final clamped = value.clamp(0.1, 10.0);
     if (_touchRadiusFactor != clamped) {
@@ -736,6 +1136,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the damping factor dynamically. Clamped to `[0.0, 1.0]`.
+  @Deprecated(
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setDampingFactor(double value) {
     final clamped = value.clamp(0.0, 1.0);
     if (_dampingFactor != clamped) {
@@ -745,6 +1147,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the background auto-rotation speed. Clamped to `[-3.0, 3.0]`.
+  @Deprecated(
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setAutoRotationSpeed(double value) {
     final clamped = value.clamp(-3.0, 3.0);
     if (_autoRotationSpeed != clamped) {
@@ -754,6 +1158,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the noise frequency multiplier. Clamped to `[0.1, 5.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setNoiseFrequency(double value) {
     final clamped = value.clamp(0.1, 5.0);
     if (_noiseFrequency != clamped) {
@@ -763,6 +1169,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the procedural noise deformation algorithm used to shape the blob.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setNoiseType(BlobNoiseType value) {
     if (_noiseType != value) {
       _noiseType = value;
@@ -772,6 +1180,8 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the custom procedural noise function and optionally switches [noiseType]
   /// to [BlobNoiseType.custom].
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setCustomNoise(BlobCustomNoiseFunction? value,
       {bool switchToCustom = true}) {
     if (_customNoise != value ||
@@ -785,6 +1195,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the perspective camera distance. Clamped to `[0.8, 5.0]`.
+  @Deprecated(
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setViewDistance(double value) {
     final clamped = value.clamp(0.8, 5.0);
     if (_viewDistance != clamped) {
@@ -794,6 +1206,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether the color gradient cycles through a rainbow sequence.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsRainbowMode(bool value) {
     if (_isRainbowMode != value) {
       _isRainbowMode = value;
@@ -802,6 +1216,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether the color gradient is animated or static.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsColorAnimated(bool value) {
     if (_isColorAnimated != value) {
       _isColorAnimated = value;
@@ -810,6 +1226,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the color animation speed. Clamped to `[0.0, 10.0]`.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setColorAnimationSpeed(double value) {
     final clamped = value.clamp(0.0, 10.0);
     if (_colorAnimationSpeed != clamped) {
@@ -819,6 +1237,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the wave distortion intensity. Clamped to `[0.0, 5.0]`.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setWaveIntensity(double value) {
     final clamped = value.clamp(0.0, 5.0);
     if (_waveIntensity != clamped) {
@@ -828,6 +1248,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically changes the gradient at runtime.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setGradient(Gradient? value) {
     if (_gradient != value) {
       _gradient = value;
@@ -839,6 +1261,8 @@ class BlobController extends ChangeNotifier {
   ///
   /// Setting this to [BlendMode.plus] or [BlendMode.screen] produces vibrant
   /// glowing and neon visuals as overlapping particles accumulate brightness.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlendMode(BlendMode value) {
     if (_blendMode != value) {
       _blendMode = value;
@@ -847,6 +1271,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether hover interaction is enabled on mouse movement without clicking.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setHover(bool value) {
     if (_hover != value) {
       _hover = value;
@@ -855,9 +1281,13 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Alias for [setHover].
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsHoverEnabled(bool value) => setHover(value);
 
   /// Sets whether dragging/swiping rotates the blob in 3D.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setDragRotation(bool value) {
     if (_dragRotation != value) {
       _dragRotation = value;
@@ -866,6 +1296,8 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets whether moving the mouse cursor without clicking rotates the blob in 3D.
+  @Deprecated(
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setHoverRotation(bool value) {
     if (_hoverRotation != value) {
       _hoverRotation = value;
@@ -886,9 +1318,16 @@ class BlobController extends ChangeNotifier {
   /// LOGIC-02: Called every tick from the widget's animation loop.
   /// Applies exponential decay to the rotation so it naturally comes to rest.
   /// Returns true if the rotation is still non-negligible (needs repaint).
-  bool applyDamping() {
-    _dragRotationX *= _dampingFactor;
-    _dragRotationY *= _dampingFactor;
+  ///
+  /// [dt] is the elapsed frame time in seconds. [dampingFactor] is defined per
+  /// 60 Hz frame, so the decay is scaled to keep the same feel on 90/120 Hz
+  /// displays or when [maxFps] is set. When omitted, one 60 Hz frame is assumed.
+  bool applyDamping([double? dt]) {
+    final double factor = dt == null
+        ? _dampingFactor
+        : math.pow(_dampingFactor, dt * 60.0).toDouble();
+    _dragRotationX *= factor;
+    _dragRotationY *= factor;
 
     // Snap to zero below threshold to prevent infinite tiny values
     if (_dragRotationX.abs() < 0.0001) _dragRotationX = 0.0;
@@ -914,7 +1353,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Resets scale factor back to 1.0.
-  void resetScale() => setScale(1.0);
+  void resetScale() => zoomTo(1.0);
 
   /// Resets center offset translation back to [Offset.zero].
   void resetCenterOffset() => setCenterOffset(Offset.zero);
@@ -970,4 +1409,14 @@ class BlobController extends ChangeNotifier {
     }
     if (changed) notifyListeners();
   }
+}
+
+class _BlobStyleAnimation {
+  _BlobStyleAnimation(this.from, this.to, this.duration, this.curve);
+
+  final BlobStyle from;
+  final BlobStyle to;
+  final Duration duration;
+  final Curve curve;
+  final Completer<void> completer = Completer<void>();
 }
