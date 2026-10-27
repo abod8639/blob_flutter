@@ -115,13 +115,22 @@ class BlobDeprecation {
     }());
   }
 
+  static const String _yellow = '\x1B[33m';
+  static const String _reset = '\x1B[0m';
+
+  static String _colorize(String text) => text
+      .split('\n')
+      .map((line) => line.isEmpty ? line : '$_yellow$line$_reset')
+      .join('\n');
+
   static void _report(String key, String Function() message) {
     if (!enabled || _silentDepth > 0 || !_reported.add(key)) return;
+    final formatted = _colorize(message());
     final log = debugLog;
     if (log != null) {
-      log(message());
+      log(formatted);
     } else {
-      debugPrint(message());
+      debugPrint(formatted);
     }
   }
 
