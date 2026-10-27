@@ -41,7 +41,7 @@ typedef BlobCustomNoiseFunction = double Function(
 /// Utility class for all 3D particle mathematics.
 ///
 /// Uses a flat [Float32List] for the base sphere (BUG-07 fix):
-/// Points are packed as [x0,y0,z0, x1,y1,z1, ...].
+/// Points are packed as `[x0,y0,z0, x1,y1,z1, ...]`.
 /// Access via index `i*3`, `i*3+1`, `i*3+2`.
 class BlobMath {
   /// Constant: 2π, used for time wrapping.
@@ -51,13 +51,13 @@ class BlobMath {
   static const double _goldenAngle = pi * (3.0 - 2.2360679774997896);
 
   /// Computes the azimuthal angle $\phi = \text{atan2}(pz, px)$ in radians,
-  /// bounded within $[-\pi, \pi]$.
+  /// bounded within `[-π, π]`.
   ///
   /// Useful for cylindrical, vortex, or longitude-dependent deformation.
   static double azimuth(double px, double pz) => atan2(pz, px);
 
   /// Computes the elevation (polar) angle $\theta = \text{asin}(py)$ in radians,
-  /// safely clamped within $[-\pi / 2, \pi / 2]$.
+  /// safely clamped within `[-π/2, π/2]`.
   ///
   /// Prevents `NaN` by clamping [py] to `[-1.0, 1.0]`. Useful for latitude-dependent
   /// deformation (such as ring compression or polar flattening).
@@ -150,7 +150,7 @@ class BlobMath {
   }
 
   /// Evaluates 3D Simplex noise at coordinates ([x], [y], [z]).
-  /// Returns value approximately in range [-1.0, 1.0].
+  /// Returns value approximately in range `[-1.0, 1.0]`.
   static double fastSimplex3D(double xin, double yin, double zin) {
     const double f3 = 1.0 / 3.0;
     final double s = (xin + yin + zin) * f3;
@@ -445,9 +445,9 @@ class BlobMath {
   static const int _maxCacheEntries = 8;
 
   /// Generates points evenly distributed on a unit sphere using the Fibonacci
-  /// lattice algorithm, stored in a flat [Float32List] of length [samples * 3].
+  /// lattice algorithm, stored in a flat [Float32List] of length `samples * 3`.
   ///
-  /// Layout: [x0, y0, z0, x1, y1, z1, ...]
+  /// Layout: `[x0, y0, z0, x1, y1, z1, ...]`
   ///
   /// BUG-01 fix: Guards against [samples] <= 1 to prevent division by zero.
   static Float32List generateFibonacciSphere(int samples) {
@@ -478,7 +478,7 @@ class BlobMath {
     return buffer;
   }
 
-  /// Wraps [time] to stay within [0, 2π * 100] to prevent floating-point
+  /// Wraps [time] to stay within `[0, 2π * 100]` to prevent floating-point
   /// precision degradation over long runtimes (LOGIC-01 fix).
   static double wrapTime(double time) {
     const double limit = twoPi * 100.0;
@@ -506,6 +506,31 @@ class BlobMath {
   }
 
   /// Height of the wave carpet at grid position ([u], [v]) in `[-1, 1]`.
+  /// Sphere displacement from [noise], plus the audio deformation if any.
+  static double _sphereDisplacement(
+      _NoiseFunc noise,
+      _AudioField? audio,
+      double px,
+      double py,
+      double pz,
+      double f,
+      double time,
+      double time15,
+      double blobiness) {
+    final double d = noise(px, py, pz, f, time, time15, blobiness);
+    if (audio == null) return d;
+    final double withAudio = d + audio.sphere(px, py, pz);
+    // Loud passages must never fold the surface through the centre.
+    return withAudio < 0.2 ? 0.2 : withAudio;
+  }
+
+  /// Wave-carpet height at (u, v), plus the audio deformation if any.
+  static double _waveDisplacement(_AudioField? audio, double u, double v,
+      double f, double time, double time15, double blobiness) {
+    final double h = _waveHeight(u, v, f, time, time15, blobiness);
+    return audio == null ? h : h + audio.carpet(u, v);
+  }
+
   static double _waveHeight(double u, double v, double f, double time,
       double time15, double blobiness) {
     final double phase1 = (u + v) * 3.5 * f + time * 2.5;
@@ -623,23 +648,14 @@ class BlobMath {
     }
 
     // ── Select noise function ONCE per frame (O(1)) ──────────────────────────
-    final _NoiseFunc baseNoise = _selectNoise(noiseType, customNoise);
+    final _NoiseFunc noise = _selectNoise(noiseType, customNoise);
     final _AudioField? audioField =
         audio != null && audio.length >= BlobAudioLayout.length
             ? _AudioField(audio, m00, m02, m10, m11, m12, m20, m21, m22)
             : null;
-    final _NoiseFunc noise = audioField == null
-        ? baseNoise
-        : (px, py, pz, f, time, time15, blobiness) {
-            final double d = baseNoise(px, py, pz, f, time, time15, blobiness) +
-                audioField.sphere(px, py, pz);
-            // Loud passages must never fold the surface through the centre.
-            return d < 0.2 ? 0.2 : d;
-          };
-    double waveAt(double u, double v) {
-      final double h = _waveHeight(u, v, f, time, time15, blobiness);
-      return audioField == null ? h : h + audioField.carpet(u, v);
-    }
+    // No local closures in this function: a variable captured by one lives
+    // in a heap context instead of a register for the whole function, which
+    // made every particle loop ~20% slower.
 
     final bool isWave = noiseType == BlobNoiseType.wave;
     final bool hasInteraction = hasPointers || dispersion > 0.0;
@@ -665,13 +681,15 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v =
               waveRows > 1 ? (r / (waveRows - 1)) * 2.0 - 1.0 : 0.0;
-          cache[i] = waveAt(u, v);
+          cache[i] = _waveDisplacement(
+              audioField, u, v, f, time, time15, blobiness);
         }
       } else {
         for (int i = startIndex; i < count; i += stride) {
           final int base = i * 3;
-          cache[i] = noise(baseSphere[base], baseSphere[base + 1],
-              baseSphere[base + 2], f, time, time15, blobiness);
+          cache[i] = _sphereDisplacement(noise, audioField, baseSphere[base],
+              baseSphere[base + 1], baseSphere[base + 2], f, time, time15,
+              blobiness);
         }
       }
     }
@@ -695,8 +713,9 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
-          final double h =
-              cached ? cache[i] : waveAt(u, v);
+          final double h = cached
+              ? cache[i]
+              : _waveDisplacement(audioField, u, v, f, time, time15, blobiness);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -733,8 +752,9 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
-          final double h =
-              cached ? cache[i] : waveAt(u, v);
+          final double h = cached
+              ? cache[i]
+              : _waveDisplacement(audioField, u, v, f, time, time15, blobiness);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -803,8 +823,10 @@ class BlobMath {
         double py = baseSphere[base + 1];
         double pz = baseSphere[base + 2];
 
-        final double displacement =
-            cached ? cache[i] : noise(px, py, pz, f, time, time15, blobiness);
+        final double displacement = cached
+            ? cache[i]
+            : _sphereDisplacement(
+                noise, audioField, px, py, pz, f, time, time15, blobiness);
         px *= displacement;
         py *= displacement;
         pz *= displacement;
@@ -836,8 +858,10 @@ class BlobMath {
         double py = baseSphere[base + 1];
         double pz = baseSphere[base + 2];
 
-        final double displacement =
-            cached ? cache[i] : noise(px, py, pz, f, time, time15, blobiness);
+        final double displacement = cached
+            ? cache[i]
+            : _sphereDisplacement(
+                noise, audioField, px, py, pz, f, time, time15, blobiness);
         px *= displacement;
         py *= displacement;
         pz *= displacement;
@@ -902,8 +926,8 @@ class BlobMath {
   /// based on their depth (rz) values, ordering them from farthest to nearest
   /// (Painter's Algorithm order) with zero heap allocations.
   ///
-  /// [sourcePoints]: Input 2D coordinates [x0, y0, x1, y1, ...].
-  /// [depths]: Input depth values [z0, z1, ...] where larger rz is farther from camera.
+  /// [sourcePoints]: Input 2D coordinates `[x0, y0, x1, y1, ...]`.
+  /// [depths]: Input depth values `[z0, z1, ...]` where larger rz is farther from camera.
   /// [sortedPoints]: Output 2D coordinates sorted from back to front.
   /// [scratchBinCounts], [scratchBinOffsets], [scratchParticleBins]: Optional pre-allocated
   /// typed buffers to guarantee zero per-frame garbage collection.
