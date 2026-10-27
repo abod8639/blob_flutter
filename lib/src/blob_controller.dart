@@ -539,6 +539,10 @@ class BlobController extends ChangeNotifier {
     ));
   }
 
+  /// Test hook to invoke the animation tick callback directly.
+  @visibleForTesting
+  void debugOnAnimationTick(Duration elapsed) => _onAnimationTick(elapsed);
+
   /// Stops a running [animateTo], leaving the configuration where it is.
   void stopAnimation() {
     final animation = _animation;
