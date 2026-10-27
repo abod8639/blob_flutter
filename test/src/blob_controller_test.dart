@@ -1,7 +1,9 @@
+// ignore_for_file: deprecated_member_use_from_same_package
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_controller.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
+import 'package:blob_flutter/src/blob_style.dart';
 
 void main() {
   group('BlobController Tests', () {
@@ -84,6 +86,9 @@ void main() {
       expect(() => BlobController(colorAnimationSpeed: -0.1),
           throwsAssertionError);
       expect(() => BlobController(waveIntensity: -0.1), throwsAssertionError);
+      expect(() => BlobController(radiusFactor: 0.0), throwsAssertionError);
+      expect(() => BlobController(radiusFactor: -0.1), throwsAssertionError);
+      expect(() => BlobController(radiusFactor: 2.1), throwsAssertionError);
     });
 
     test('property setters clamp inputs correctly', () {
@@ -565,6 +570,23 @@ void main() {
       controller.setRadiusFactor(3.0);
       expect(controller.radiusFactor, 2.0);
 
+      controller.dispose();
+    });
+
+    test('BlobController with BlobShape.fill style initializes autoFit and fitFactor (L313-L324)', () {
+      final controller = BlobController(
+        style: const BlobStyle(
+          shape: BlobShape.fill(
+            fitFactor: 0.75,
+            particles: 3000,
+            pointSize: 2.5,
+          ),
+        ),
+      );
+      expect(controller.autoFit, isTrue);
+      expect(controller.radiusFactor, 0.75);
+      expect(controller.particleCount, 3000);
+      expect(controller.pointSize, 2.5);
       controller.dispose();
     });
 
