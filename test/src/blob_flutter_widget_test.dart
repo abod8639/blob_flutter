@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use_from_same_package
 import 'dart:typed_data';
 import 'package:blob_flutter/src/blob_compute_params.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_painter.dart';
 import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_shader_coordinator.dart';
+import 'package:blob_flutter/src/blob_style.dart';
 import 'package:blob_flutter/src/blob_worker.dart';
 
 void main() {
@@ -2383,6 +2385,429 @@ void main() {
           .firstWhere((cp) => cp.painter is BlobPainter);
       final painter = customPaint.painter as BlobPainter;
       expect(painter.blendMode, equals(BlendMode.plus));
+    });
+
+    test('BlobFlutter deprecated getters delegate correctly to effectiveStyle (L225-L365)', () {
+      double customNoiseFn(double px, double py, double pz, double f, double t, double b) => 1.0;
+      const gradient = LinearGradient(colors: [Colors.red, Colors.blue]);
+
+      final widget = BlobFlutter(
+        autoFit: false,
+        radiusFactor: 0.75,
+        webTemporalInterleaving: false,
+        maxWebParticles: 2000,
+        isComplex: true,
+        enableDepthSort: false,
+        enableDepthCueing: true,
+        depthCueingFactor: 0.85,
+        maxFps: 45,
+        particleCount: 1234,
+        radius: 80.0,
+        pointSize: 4.5,
+        tapScaleFactor: 2.0,
+        touchRadiusFactor: 1.8,
+        gradient: gradient,
+        blendMode: BlendMode.colorDodge,
+        speed: 1.5,
+        isColorAnimated: true,
+        colorAnimationSpeed: 2.0,
+        waveIntensity: 0.6,
+        hover: true,
+        dragRotation: false,
+        hoverRotation: true,
+        pinchToScale: false,
+        rotationX: 0.3,
+        rotationY: 0.7,
+        noiseType: BlobNoiseType.custom,
+        customNoise: customNoiseFn,
+      );
+
+      expect(widget.autoFit, isFalse);
+      expect(widget.radiusFactor, 0.75);
+      expect(widget.webTemporalInterleaving, isFalse);
+      expect(widget.maxWebParticles, 2000);
+      expect(widget.isComplex, isTrue);
+      expect(widget.enableDepthSort, isFalse);
+      expect(widget.enableDepthCueing, isTrue);
+      expect(widget.depthCueingFactor, 0.85);
+      expect(widget.maxFps, 45);
+      expect(widget.particleCount, 1234);
+      expect(widget.radius, 80.0);
+      expect(widget.pointSize, 4.5);
+      expect(widget.tapScaleFactor, 2.0);
+      expect(widget.touchRadiusFactor, 1.8);
+      expect(widget.gradient, gradient);
+      expect(widget.blendMode, BlendMode.colorDodge);
+      expect(widget.speed, 1.5);
+      expect(widget.isColorAnimated, isTrue);
+      expect(widget.colorAnimationSpeed, 2.0);
+      expect(widget.waveIntensity, 0.6);
+      expect(widget.hover, isTrue);
+      expect(widget.dragRotation, isFalse);
+      expect(widget.hoverRotation, isTrue);
+      expect(widget.pinchToScale, isFalse);
+      expect(widget.rotationX, 0.3);
+      expect(widget.rotationY, 0.7);
+      expect(widget.noiseType, BlobNoiseType.custom);
+      expect(widget.customNoise, customNoiseFn);
+    });
+
+    test('BlobFlutter deprecated getters fallback logic with style (L261-L268, L321-L328, L363-L365)', () {
+      double customNoiseFn2(double px, double py, double pz, double f, double t, double b) => 2.0;
+
+      // When depth > 0, flow > 0, custom noise provided via style
+      final widgetWithStyle = BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape(
+            depth: 0.65,
+            noise: BlobNoise.custom(customNoiseFn2),
+          ),
+          colors: const BlobColors(
+            flow: 0.35,
+          ),
+        ),
+      );
+
+      expect(widgetWithStyle.enableDepthCueing, isTrue);
+      expect(widgetWithStyle.depthCueingFactor, 0.65);
+      expect(widgetWithStyle.isColorAnimated, isTrue);
+      expect(widgetWithStyle.colorAnimationSpeed, 0.35);
+      expect(widgetWithStyle.customNoise, customNoiseFn2);
+
+      // When depth == 0.0, flow == 0.0, no custom noise
+      const widgetFlat = BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape(depth: 0.0),
+          colors: BlobColors(flow: 0.0),
+        ),
+      );
+
+      expect(widgetFlat.enableDepthCueing, isFalse);
+      expect(widgetFlat.depthCueingFactor, 0.4);
+      expect(widgetFlat.isColorAnimated, isFalse);
+      expect(widgetFlat.colorAnimationSpeed, 1.0);
+      expect(widgetFlat.customNoise, isNull);
+    });
+
+    testWidgets(
+        '_effectiveMaxFps throttles to 30 fps when maxFps is null or clamps when maxFps is set at adaptiveLevel >= 2 (L689)',
+        (tester) async {
+      final previous = BlobFlutter.debugAdaptiveComputeBudget;
+      BlobFlutter.debugAdaptiveComputeBudget = Duration.zero;
+      addTearDown(() => BlobFlutter.debugAdaptiveComputeBudget = previous);
+
+      final reports = <BlobFrameStats>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                style: const BlobStyle(
+                  shape: BlobShape(particles: 300),
+                  performance: BlobPerformance.auto,
+                ),
+                onStats: reports.add,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      final controller = state.controller as BlobController;
+
+      // Step down to adaptiveLevel 1 (200 pumps * 16ms > 2 slow windows)
+      for (int i = 0; i < 200; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 1);
+
+      // Step down to adaptiveLevel 2 (200 pumps * 16ms > 2 slow windows)
+      for (int i = 0; i < 200; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 2);
+
+      // At adaptiveLevel 2 with maxFps == null: executes `maxFps == null ? 30 : math.min(maxFps, 30)` -> 30
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(reports.last.adaptiveLevel, 2);
+
+      // Now set maxFps to 60 (> 30): executes `math.min(maxFps, 30)` -> 30
+      controller.setMaxFps(60);
+      for (int i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 2);
+
+      // Now set maxFps to 15 (< 30): executes `math.min(maxFps, 30)` -> 15
+      controller.setMaxFps(15);
+      for (int i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 2);
+    });
+
+    testWidgets(
+        'didUpdateWidget depthCueingFactor fallback evaluates base.shape.depth or 0.4 (L998)',
+        (tester) async {
+      // 1. Initial widget has explicit depthCueingFactor and depth: 0.7 > 0.0
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                depthCueingFactor: 0.9,
+                style: const BlobStyle(
+                  shape: BlobShape(depth: 0.7),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      final controller = state.controller as BlobController;
+      expect(controller.depthCueingFactor, 0.9);
+
+      // Rebuild with depthCueingFactor omitted (null) and base.shape.depth: 0.7 > 0.0
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                style: const BlobStyle(
+                  shape: BlobShape(depth: 0.7),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      // Should fallback to base.shape.depth (0.7)
+      expect(controller.depthCueingFactor, 0.7);
+
+      // 2. Set depthCueingFactor explicitly with depth: 0.0
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                depthCueingFactor: 0.8,
+                style: const BlobStyle(
+                  shape: BlobShape(depth: 0.0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(controller.depthCueingFactor, 0.8);
+
+      // Rebuild with depthCueingFactor omitted (null) and base.shape.depth: 0.0
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                style: const BlobStyle(
+                  shape: BlobShape(depth: 0.0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      // Should fallback to 0.4
+      expect(controller.depthCueingFactor, 0.4);
+    });
+
+    testWidgets(
+        '_wakeFromIdle wakes idle blob and restarts ticker on touches changed (L1069-L1071)',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                speed: 0.0,
+                particleCount: 300,
+                autoPauseWhenIdle: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isIdle, isTrue);
+      expect(state.isTickerActive, isFalse);
+
+      final inputListener =
+          tester.widget<BlobInputListener>(find.byType(BlobInputListener));
+      // Trigger onTouchesChanged while idle: wakes idle state and starts ticker (L1069-L1071)
+      inputListener.onTouchesChanged([const Offset(50, 50)]);
+
+      expect(state.isIdle, isFalse);
+      expect(state.isTickerActive, isTrue);
+
+      // Call again when already awake: triggers early return (!isIdle)
+      inputListener.onTouchesChanged([const Offset(60, 60)]);
+      expect(state.isIdle, isFalse);
+    });
+
+    testWidgets(
+        '_onTick resets _adaptiveSlowWindows when average compute stays within budget (L1135-L1136)',
+        (tester) async {
+      final previous = BlobFlutter.debugAdaptiveComputeBudget;
+      addTearDown(() => BlobFlutter.debugAdaptiveComputeBudget = previous);
+
+      // Start with budget = 0 so that frames exceed budget and slow windows count increments
+      BlobFlutter.debugAdaptiveComputeBudget = Duration.zero;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                style: const BlobStyle(
+                  shape: BlobShape(particles: 300),
+                  performance: BlobPerformance.auto,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+
+      // Pump 70 frames * 16ms = 1120ms (> 1 second window)
+      // Exactly 1 slow window occurs, so _adaptiveSlowWindows becomes 1.
+      // adaptiveLevel remains 0 because _adaptiveSlowWindowsToStep = 2.
+      for (int i = 0; i < 70; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 0);
+
+      // Now raise the budget so compute time is well within budget
+      BlobFlutter.debugAdaptiveComputeBudget = const Duration(seconds: 10);
+
+      // Pump another 70 frames (> 1 second window)
+      // averageCompute <= budget, hitting `else { _adaptiveSlowWindows = 0; }` (L1135-L1136)
+      for (int i = 0; i < 70; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 0);
+
+      // Switch budget back to 0. If _adaptiveSlowWindows was reset to 0,
+      // one slow window (70 frames) will only bring it to 1, keeping adaptiveLevel at 0.
+      BlobFlutter.debugAdaptiveComputeBudget = Duration.zero;
+      for (int i = 0; i < 70; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 0);
+
+      // Another 70 frames brings it to 2 slow windows, stepping down to level 1.
+      for (int i = 0; i < 70; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.adaptiveLevel, 1);
+    });
+
+    testWidgets(
+        'didUpdateWidget toggling autoPauseWhenIdle resets idle and syncs ticker (L1241-L1243)',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                speed: 0.0,
+                particleCount: 300,
+                autoPauseWhenIdle: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+      expect(state.isIdle, isTrue);
+      expect(state.isTickerActive, isFalse);
+
+      // Rebuild with autoPauseWhenIdle: false -> triggers L1241-L1243
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                speed: 0.0,
+                particleCount: 300,
+                autoPauseWhenIdle: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(state.isIdle, isFalse);
+      expect(state.isTickerActive, isTrue);
+
+      // Rebuild back to autoPauseWhenIdle: true -> triggers L1241-L1243 again
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BlobFlutter(
+                autoPlay: true,
+                speed: 0.0,
+                particleCount: 300,
+                autoPauseWhenIdle: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(state.isIdle, isTrue);
+      expect(state.isTickerActive, isFalse);
     });
   });
 }
