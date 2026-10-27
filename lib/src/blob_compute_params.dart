@@ -42,7 +42,10 @@ class ProjectParamsFlat {
   /// Whether depth sorting is enabled (Painter's algorithm: farthest particles first).
   final bool enableDepthSort;
 
-  const ProjectParamsFlat({
+  /// Sound-reactive input laid out as `BlobAudioLayout`; empty when silent.
+  final Float32List audio;
+
+  ProjectParamsFlat({
     required this.count,
     required this.radius,
     this.scale = 1.0,
@@ -64,15 +67,18 @@ class ProjectParamsFlat {
     this.webTemporalInterleaving = true,
     this.isComplex = false,
     this.enableDepthSort = true,
-  });
+    Float32List? audio,
+  }) : audio = audio ?? _noAudio;
+
+  static final Float32List _noAudio = Float32List(0);
 
   /// Packs all fields into a [List] that satisfies Dart's isolate message
   /// protocol (primitives + [Float32List]).
   ///
-  /// Optionally populates and returns [buffer] if provided (must have length >= 21)
+  /// Optionally populates and returns [buffer] if provided (must have length >= 22)
   /// to eliminate per-frame list allocations.
   List<Object?> toMessage([List<Object?>? buffer]) {
-    if (buffer != null && buffer.length >= 21) {
+    if (buffer != null && buffer.length >= 22) {
       buffer[0] = count;
       buffer[1] = radius;
       buffer[2] = scale;
@@ -94,6 +100,7 @@ class ProjectParamsFlat {
       buffer[18] = webTemporalInterleaving;
       buffer[19] = isComplex;
       buffer[20] = enableDepthSort;
+      buffer[21] = audio;
       return buffer;
     }
     return [
@@ -118,6 +125,7 @@ class ProjectParamsFlat {
       webTemporalInterleaving,
       isComplex,
       enableDepthSort,
+      audio,
     ];
   }
 
@@ -146,5 +154,6 @@ class ProjectParamsFlat {
             m.length > 18 ? (m[18] as bool? ?? true) : true,
         isComplex: m.length > 19 ? (m[19] as bool? ?? false) : false,
         enableDepthSort: m.length > 20 ? (m[20] as bool? ?? true) : true,
+        audio: m.length > 21 ? m[21] as Float32List? : null,
       );
 }
