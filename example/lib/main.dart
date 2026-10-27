@@ -54,25 +54,22 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
 
   int _selectedPalette = 0;
   bool _isRainbow = false;
-  BlobNoiseType _selectedNoise = BlobNoiseType.harmonic;
+  bool _ecoMode = false;
+  BlobNoise _selectedNoise = BlobNoise.harmonic;
   double _speed = 1.0;
-  double _blobiness = 1.0;
+  double _intensity = 1.0;
   bool _showSliders = false;
+
+  /// Latest rendering statistics, shown without rebuilding the page.
+  final ValueNotifier<BlobFrameStats?> _stats = ValueNotifier(null);
 
   @override
   void initState() {
     super.initState();
     _controller = BlobController(
-      speed: _speed,
-      blobiness: _blobiness,
-      noiseType: _selectedNoise,
-      // dragRotation: true,
-      pinchToScale: false,
-      hover: true,
-      gradient: LinearGradient(
-        colors: _palettes[_selectedPalette],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+      style: BlobStyle(
+        colors: BlobColors.linear(_palettes[_selectedPalette]),
+        interaction: const BlobInteraction(hover: true),
       ),
     );
   }
@@ -80,6 +77,7 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
   @override
   void dispose() {
     _controller.dispose();
+    _stats.dispose();
     super.dispose();
   }
 
@@ -88,35 +86,37 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
       _selectedPalette = index;
       _isRainbow = false;
     });
-    _controller.setIsRainbowMode(false);
-    _controller.setGradient(
-      LinearGradient(
-        colors: _palettes[index],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+    // Cross-fade to the new colors instead of switching instantly.
+    _controller.animateTo(
+      _controller.style.copyWith(colors: BlobColors.linear(_palettes[index])),
+      duration: const Duration(milliseconds: 600),
     );
   }
 
-  void _toggleRainbow() {
-    final next = !_isRainbow;
-    setState(() => _isRainbow = next);
-    _controller.setIsRainbowMode(next);
+  void _toggleEco() {
+    setState(() => _ecoMode = !_ecoMode);
+    _controller.performance =
+        _ecoMode ? BlobPerformance.battery : BlobPerformance.balanced;
   }
 
-  void _selectNoise(BlobNoiseType type) {
-    setState(() => _selectedNoise = type);
-    _controller.setNoiseType(type);
+  void _toggleRainbow() {
+    setState(() => _isRainbow = !_isRainbow);
+    _controller.colors = _controller.colors.copyWith(isRainbow: _isRainbow);
+  }
+
+  void _selectNoise(BlobNoise noise) {
+    setState(() => _selectedNoise = noise);
+    _controller.shape = _controller.shape.copyWith(noise: noise);
   }
 
   void _updateSpeed(double value) {
     setState(() => _speed = value);
-    _controller.setSpeed(value);
+    _controller.motion = _controller.motion.copyWith(speed: value);
   }
 
-  void _updateBlobiness(double value) {
-    setState(() => _blobiness = value);
-    _controller.setBlobiness(value);
+  void _updateIntensity(double value) {
+    setState(() => _intensity = value);
+    _controller.motion = _controller.motion.copyWith(intensity: value);
   }
 
   @override
@@ -128,8 +128,8 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
           // ── 3D Particle Blob Canvas ─────────────────────────────────────────
           Positioned.fill(
             child: BlobFlutter(
-              
               controller: _controller,
+              onStats: (stats) => _stats.value = stats,
             ),
           ),
 
@@ -158,6 +158,21 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.white.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    ValueListenableBuilder<BlobFrameStats?>(
+                      valueListenable: _stats,
+                      builder: (context, stats, _) => Text(
+                        stats == null
+                            ? ' '
+                            : '${stats.fps.toStringAsFixed(0)} fps • '
+                                '${(stats.averageComputeTime.inMicroseconds / 1000).toStringAsFixed(1)} ms • '
+                                '${stats.particleCount} particles',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
                       ),
                     ),
                   ],
@@ -203,14 +218,14 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: BlobNoiseType.values.map((type) {
-                final isSelected = type == _selectedNoise;
+              children: BlobNoise.values.map((noise) {
+                final isSelected = noise == _selectedNoise;
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: Text(type.name),
+                    label: Text(noise.type.name),
                     selected: isSelected,
-                    onSelected: (_) => _selectNoise(type),
+                    onSelected: (_) => _selectNoise(noise),
                     selectedColor: const Color(0xFF00F5D4),
                     labelStyle: TextStyle(
                       fontSize: 12,
@@ -233,9 +248,11 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
           const SizedBox(height: 10),
 
           // 2. Color Palettes, Rainbow Mode, and Tune Toggle
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            // mainAxisSize: MainAxisSize.min,
+          // Wrap keeps the chips on screen on narrow phones.
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 6,
             children: [
               ...List.generate(_palettes.length, (i) {
                 final isSelected = !_isRainbow && _selectedPalette == i;
@@ -281,7 +298,33 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
                   ),
                 ),
               ),
-              // const Spacer(),
+              GestureDetector(
+                onTap: _toggleEco,
+                child: Container(
+                  margin: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: _ecoMode
+                        ? const Color(0xFF06D6A0)
+                        : const Color(0xFF1F2633),
+                    border: Border.all(
+                      color: _ecoMode ? Colors.white : Colors.white24,
+                    ),
+                  ),
+                  child: Text(
+                    'Eco',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: _ecoMode ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
               IconButton(
                 icon: Icon(
                   _showSliders ? Icons.tune : Icons.tune_outlined,
@@ -308,11 +351,11 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
             ),
             _buildSlider(
               label: 'Noise',
-              value: _blobiness,
+              value: _intensity,
               min: 0.0,
               max: 3.0,
-              display: '${_blobiness.toStringAsFixed(1)}x',
-              onChanged: _updateBlobiness,
+              display: '${_intensity.toStringAsFixed(1)}x',
+              onChanged: _updateIntensity,
             ),
           ],
         ],
