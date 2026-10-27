@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'blob_audio.dart';
 import 'blob_math.dart';
 import 'blob_noise_type.dart';
 import 'blob_style.dart';
@@ -79,6 +80,7 @@ class BlobController extends ChangeNotifier {
   double _blobiness = 1.0;
   double _speed = 1.0;
   double _dispersion = 0.0;
+  final BlobAudioState _audio = BlobAudioState(clock: debugAudioClock);
   double _dampingFactor = 0.92;
   double _autoRotationSpeed = 0.5;
   double _noiseFrequency = 1.0;
@@ -1409,6 +1411,71 @@ class BlobController extends ChangeNotifier {
     }
     if (changed) notifyListeners();
   }
+
+  // ── Audio Reactivity ──────────────────────────────────────────────────────
+
+  /// Test hook replacing the real-time clock that ages [audioPulse] ripples.
+  /// Read when a controller is created.
+  @visibleForTesting
+  static double Function()? debugAudioClock;
+
+  /// Makes the surface react to sound. Call it every frame with the current
+  /// band levels, where `0.0` is silence and `1.0` is loud (up to `2.0`).
+  ///
+  /// Each band moves the blob at its own scale, like a vibrating membrane:
+  /// [bass] swells the body in broad, slowly drifting lobes, [mid] raises
+  /// medium ripples and [treble] a fine, fast shimmer. The motion runs on its
+  /// own clock, so it does not change `motion.speed` or the rotation. Smooth
+  /// the levels before passing them (a fast attack and a ~150 ms release
+  /// work well); combine with [audioPulse] on beats.
+  ///
+  /// ```dart
+  /// blob.setAudioLevels(bass: bands.low, mid: bands.mid, treble: bands.high);
+  /// if (beatDetected) blob.audioPulse(beatStrength);
+  /// ```
+  void setAudioLevels({
+    double bass = 0.0,
+    double mid = 0.0,
+    double treble = 0.0,
+  }) {
+    final bool wasActive = _audio.isActive;
+    _audio
+      ..bass = _clampLevel(bass)
+      ..mid = _clampLevel(mid)
+      ..treble = _clampLevel(treble);
+    // Wake an idle blob (zero speed) once; later frames are picked up by the
+    // running ticker without notifying listeners every frame.
+    if (!wasActive && _audio.isActive) notifyListeners();
+  }
+
+  /// Sends a ripple across the surface, starting near the point facing the
+  /// camera, like a drop landing on water. Call it on beats or onsets;
+  /// [strength] (`0.0` to `2.0`) scales its height. Up to four ripples
+  /// travel at once; each fades out within about a second.
+  void audioPulse([double strength = 1.0]) {
+    final double clamped = _clampLevel(strength);
+    if (clamped <= 0.0) return;
+    final bool wasActive = _audio.isActive;
+    _audio.pulse(clamped);
+    if (!wasActive) notifyListeners();
+  }
+
+  /// Removes all sound-driven deformation at once (levels and ripples).
+  void clearAudio() {
+    if (!_audio.isActive) return;
+    _audio.clear();
+    notifyListeners();
+  }
+
+  /// Whether sound levels or ripples are currently shaping the surface.
+  bool get isAudioActive => _audio.isActive;
+
+  /// The sound-reactive input for the current frame, read by [BlobFlutter]
+  /// (empty when nothing is audible).
+  Float32List audioBuffer() => _audio.encode();
+
+  static double _clampLevel(double value) =>
+      value.isNaN ? 0.0 : value.clamp(0.0, 2.0).toDouble();
 }
 
 class _BlobStyleAnimation {
