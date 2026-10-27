@@ -1,0 +1,8 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # Templates copied to lib/variant.dart by run.sh; analyzed from there.
+  exclude:
+    - variants/**
+    - build/**
+    - android/**

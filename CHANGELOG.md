@@ -1,5 +1,32 @@
 ## 1.1.1
 
+- **Simpler, grouped configuration — `BlobStyle`**: one immutable value with five groups — `BlobShape`, `BlobMotion`, `BlobColors`, `BlobInteraction` and `BlobPerformance` — each `const`-friendly with `copyWith`, `lerp` and `==`. Presets: `BlobStyle.neon`, `.ocean`, `.calm`; `BlobInteraction.none/touch/full`; `BlobPerformance.balanced/battery/quality/auto`; `BlobColors.linear/radial/sweep/solid/rainbow`; `BlobShape.fill`; `BlobMotion.still`.
+- **`BlobNoise`**: a single value for the deformation (`BlobNoise.vortex`, `BlobNoise.custom(fn)`) instead of `noiseType` + `customNoise`.
+- **`BlobController(style: ...)`** plus group properties: `blob.motion = blob.motion.copyWith(speed: 2)`, `blob.performance = BlobPerformance.battery`, and `blob.style` for the whole configuration.
+- **`BlobController.update`**: batch several changes into one notification.
+- **`BlobController.animateTo`**: smooth transitions between styles with any `Curve`; `stopAnimation()` and `isAnimating` included.
+- **`BlobController.zoomTo`**: runtime zoom within the interaction limits.
+- **`BlobPerformance.auto`**: measures its own frame cost and steps down (interleaving, then 30 fps) on slow devices; `BlobPerformance.maxParticles` caps particles on every platform.
+- **`BlobInteraction.none`** at runtime makes touches pass through, without rebuilding the widget.
+- **`BlobFlutter.onStats`**: periodic `BlobFrameStats` (fps, average compute time, particle count, worker usage, adaptive level).
+- **Fix**: Changing `colorAnimationSpeed`, `waveIntensity`, `isColorAnimated` or leaving rainbow mode through an external controller now updates the shader immediately.
+- **Deprecated** (still working, removed in 2.0): the per-property parameters and getters of `BlobFlutter` (`particleCount`, `radius`, `gradient`, `noiseType`, …), the per-property `BlobController` constructor parameters, its configuration setters (`setSpeed`, `setGradient`, …) and `setScale` (use `zoomTo`). Each deprecation message names the replacement.
+- **Audio reactivity — `BlobController.setAudioLevels`, `audioPulse`, `clearAudio`**: sound now shapes the surface coherently. Bass swells the body in broad lobes, mids raise medium ripples, highs a fine shimmer, and each beat sends a ripple from the point facing the camera across the body. It runs on its own clock (speed, rotation and size are untouched), works in the worker isolate and with interleaving, never folds the surface through the centre, and keeps a `speed: 0` blob animating while sound is active.
+- **More natural depth effects**: Far particles now fade smoothly into the background instead of showing through the front at full strength, point sizes follow the same camera perspective as positions (`cameraDistance`; `depth: 1` is physically correct), and large blobs use 8 graded depth layers instead of 4 so there are no visible size bands.
+- **Fix**: Interleaving (`interleave`, `webInterleave`) left half of the particles at last frame's angle, so a rotating blob looked torn and jagged. Only the noise is interleaved now (cached per particle); every particle is rotated and projected every frame.
+- **Fix**: The 3D gradient showed a ring at the base radius when noise pushed particles beyond it; the shader now uses a smooth normal.
+- **Frame-Rate Cap (`maxFps`, `setMaxFps`)**: Limit computed frames per second (e.g. `30` for decorative backgrounds) to roughly halve CPU, GPU and battery usage.
+- **Idle Auto-Pause (`autoPauseWhenIdle`)**: With `speed: 0`, the ticker stops once drag inertia settles and no pointer is active, and wakes on any controller change or touch.
+- **Persistent Painter**: Frames no longer rebuild widgets or allocate a new `BlobPainter`; fallback colors are only resolved when the GPU shader is unavailable.
+- **Skip Unneeded Depth Sorting**: Depth sorting only runs when depth-cueing is enabled, since particle colors depend on screen position and draw order is otherwise invisible (`effectiveDepthSort`, `effectiveDepthCueing`).
+- **Fix**: `customNoise` was lost when switching from an external controller back to an owned one.
+- **Fix**: Drag inertia damping is now time-based, so rotation settles at the same speed on 60, 90 and 120 Hz displays (`applyDamping` accepts an optional `dt`).
+- **Fix**: `webTemporalInterleaving` now actually enables frame interleaving on Flutter Web.
+- **Fix**: Depth-cueing without depth sorting scaled particles by latitude instead of depth; it is now disabled unless sorting is enabled.
+- **Fix**: With `isComplex` and depth sorting disabled, half of the particles were drawn from a frame two frames old on native platforms.
+- **Fix**: Offscreen auto-pause now listens to every enclosing scroll view, so blobs inside nested scrollables resume when scrolled back into view.
+- `isComplex` is no longer forwarded as the `CustomPaint.isComplex` raster-cache hint.
+
 - **Accessibility Reduced-Motion Support (`respectReducedMotion`)**: Native integration with `MediaQuery.disableAnimations` to pause particle movement and display a clean static frame for users who prefer reduced motion.
 - **Custom Canvas Blend Modes (`blendMode`, `setBlendMode`)**: Adds support for custom BlendModes (such as `BlendMode.plus` or `BlendMode.screen`) in `BlobFlutter` and `BlobController` to achieve luminous neon and glowing particle effects without post-processing blur filters.
 
