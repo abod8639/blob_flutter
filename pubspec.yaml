@@ -1,6 +1,6 @@
 name: blob_flutter
 description: A highly customizable and performant 3D particle blob effect for Flutter.
-version: 1.1.1
+version: 1.2.0
 homepage: https://github.com/abod8639/blob_flutter
 repository: https://github.com/abod8639/blob_flutter
 issue_tracker: https://github.com/abod8639/blob_flutter/issues
@@ -20,8 +20,8 @@ platforms:
   windows:
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
-  flutter: '>=3.10.0'
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
 
 dependencies:
   flutter:

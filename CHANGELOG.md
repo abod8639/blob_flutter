@@ -1,4 +1,4 @@
-## 1.1.1
+## 1.2.0
 
 - **Simpler, grouped configuration — `BlobStyle`**: one immutable value with five groups — `BlobShape`, `BlobMotion`, `BlobColors`, `BlobInteraction` and `BlobPerformance` — each `const`-friendly with `copyWith`, `lerp` and `==`. Presets: `BlobStyle.neon`, `.ocean`, `.calm`; `BlobInteraction.none/touch/full`; `BlobPerformance.balanced/battery/quality/auto`; `BlobColors.linear/radial/sweep/solid/rainbow`; `BlobShape.fill`; `BlobMotion.still`.
 - **`BlobNoise`**: a single value for the deformation (`BlobNoise.vortex`, `BlobNoise.custom(fn)`) instead of `noiseType` + `customNoise`.
