@@ -108,8 +108,8 @@ void main() {
         for (int i = 1; i < count; i++) {
           final a = BlobMath.audioDisplacementForTesting(
               audio, sphere[i * 3], sphere[i * 3 + 1], sphere[i * 3 + 2]);
-          final b = BlobMath.audioDisplacementForTesting(audio,
-              sphere[i * 3 - 3], sphere[i * 3 - 2], sphere[i * 3 - 1]);
+          final b = BlobMath.audioDisplacementForTesting(
+              audio, sphere[i * 3 - 3], sphere[i * 3 - 2], sphere[i * 3 - 1]);
           diff += (a - b).abs();
           mag += a.abs();
         }
@@ -304,7 +304,8 @@ void main() {
     test('the web worker applies the audio', () async {
       final worker = web.BlobWorker();
       await worker.init(sphere, count);
-      final silent = Float32List.fromList((await worker.compute(params(null)))!);
+      final silent =
+          Float32List.fromList((await worker.compute(params(null)))!);
       final loud = (await worker.compute(params(_audio(bass: 1.0))))!;
       expect(loud, isNot(equals(silent)));
       worker.dispose();

@@ -1,0 +1,9 @@
+# Replaces .gitignore when publishing, so it repeats its entries.
+.dart_tool/
+build/
+coverage/
+.packages
+
+# Repository-only files.
+codecov.yml
+assets/Picsart.webp

@@ -187,7 +187,9 @@ void main() {
       expect(stats.toString(), contains('adaptive level: 1'));
     });
 
-    test('BlobStyle debugFillProperties contains all component diagnostics (L147-L157)', () {
+    test(
+        'BlobStyle debugFillProperties contains all component diagnostics (L147-L157)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
       _rich.debugFillProperties(builder);
       expect(builder.properties.any((p) => p.name == 'shape'), isTrue);
@@ -203,7 +205,9 @@ void main() {
       expect(BlobNoise.vortex.toString(), 'BlobNoise.vortex');
     });
 
-    test('BlobShape.fill constructor initializes fitParent and parameters (L313-L318)', () {
+    test(
+        'BlobShape.fill constructor initializes fitParent and parameters (L313-L318)',
+        () {
       const shape = BlobShape.fill(
         fitFactor: 0.9,
         particles: 4000,
@@ -229,7 +233,8 @@ void main() {
       expect(BlobShape.lerp(shape, shape, 0.5), same(shape));
     });
 
-    test('BlobShape debugFillProperties contains shape properties (L415-L427)', () {
+    test('BlobShape debugFillProperties contains shape properties (L415-L427)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
       const shape = BlobShape(
         particles: 2500,
@@ -247,9 +252,12 @@ void main() {
       expect(builder.properties.any((p) => p.name == 'depth'), isTrue);
     });
 
-    test('BlobMotion debugFillProperties contains motion properties (L500-L508)', () {
+    test(
+        'BlobMotion debugFillProperties contains motion properties (L500-L508)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
-      const motion = BlobMotion(speed: 1.5, intensity: 2.0, spin: 0.5, inertia: 0.3);
+      const motion =
+          BlobMotion(speed: 1.5, intensity: 2.0, spin: 0.5, inertia: 0.3);
       motion.debugFillProperties(builder);
       expect(builder.properties.any((p) => p.name == 'speed'), isTrue);
       expect(builder.properties.any((p) => p.name == 'intensity'), isTrue);
@@ -257,7 +265,9 @@ void main() {
       expect(builder.properties.any((p) => p.name == 'inertia'), isTrue);
     });
 
-    test('BlobColors.rainbow constructor sets isRainbow and blendMode (L597-L598)', () {
+    test(
+        'BlobColors.rainbow constructor sets isRainbow and blendMode (L597-L598)',
+        () {
       final rainbow = BlobColors.rainbow(blendMode: BlendMode.screen);
       expect(rainbow.isRainbow, isTrue);
       expect(rainbow.blendMode, BlendMode.screen);
@@ -267,7 +277,9 @@ void main() {
       expect(defaultRainbow.blendMode, BlendMode.srcOver);
     });
 
-    test('BlobColors.copyWith updates flow and preserves existing flow when null (L610)', () {
+    test(
+        'BlobColors.copyWith updates flow and preserves existing flow when null (L610)',
+        () {
       const colors = BlobColors(flow: 1.2, shimmer: 0.3);
       final withFlow = colors.copyWith(flow: 3.4);
       expect(withFlow.flow, 3.4);
@@ -277,7 +289,8 @@ void main() {
       expect(withoutFlow.shimmer, 0.8);
     });
 
-    test('BlobColors debugFillProperties contains color properties (L643-L652)', () {
+    test('BlobColors debugFillProperties contains color properties (L643-L652)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
       const colors = BlobColors(
         flow: 1.0,
@@ -293,9 +306,12 @@ void main() {
       expect(builder.properties.any((p) => p.name == 'blendMode'), isTrue);
     });
 
-    test('BlobInteraction.lerp interpolates continuous and discrete properties (L747-L757)', () {
+    test(
+        'BlobInteraction.lerp interpolates continuous and discrete properties (L747-L757)',
+        () {
       const interaction = BlobInteraction(rotate: true, strength: 1.5);
-      expect(BlobInteraction.lerp(interaction, interaction, 0.5), same(interaction));
+      expect(BlobInteraction.lerp(interaction, interaction, 0.5),
+          same(interaction));
 
       const a = BlobInteraction(
         enabled: true,
@@ -343,7 +359,9 @@ void main() {
       expect(at075.maxZoom, closeTo(4.5, 0.01));
     });
 
-    test('BlobInteraction debugFillProperties contains interaction properties (L778-L789)', () {
+    test(
+        'BlobInteraction debugFillProperties contains interaction properties (L778-L789)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
       const interaction = BlobInteraction(
         enabled: true,
@@ -364,7 +382,9 @@ void main() {
       expect(builder.properties.any((p) => p.name == 'reach'), isTrue);
     });
 
-    test('BlobPerformance debugFillProperties contains performance properties (L902-L912)', () {
+    test(
+        'BlobPerformance debugFillProperties contains performance properties (L902-L912)',
+        () {
       final builder = DiagnosticPropertiesBuilder();
       const performance = BlobPerformance(
         maxFps: 30,
@@ -509,8 +529,7 @@ void main() {
       blob.dispose();
     });
 
-    test(
-        'BlobController.maxParticles getter delegates to _maxParticles (L587)',
+    test('BlobController.maxParticles getter delegates to _maxParticles (L587)',
         () {
       final blob = BlobController(
         style: const BlobStyle(

@@ -500,8 +500,8 @@ class BlobMath {
   }) {
     final double cy = cos(rotationY), sy = sin(rotationY);
     final double cx = cos(rotationX), sx = sin(rotationX);
-    return _AudioField(audio, cy, sy, sx * sy, cx, -sx * cy, -cx * sy, sx,
-            cx * cy)
+    return _AudioField(
+            audio, cy, sy, sx * sy, cx, -sx * cy, -cx * sy, sx, cx * cy)
         .sphere(x, y, z);
   }
 
@@ -681,14 +681,21 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v =
               waveRows > 1 ? (r / (waveRows - 1)) * 2.0 - 1.0 : 0.0;
-          cache[i] = _waveDisplacement(
-              audioField, u, v, f, time, time15, blobiness);
+          cache[i] =
+              _waveDisplacement(audioField, u, v, f, time, time15, blobiness);
         }
       } else {
         for (int i = startIndex; i < count; i += stride) {
           final int base = i * 3;
-          cache[i] = _sphereDisplacement(noise, audioField, baseSphere[base],
-              baseSphere[base + 1], baseSphere[base + 2], f, time, time15,
+          cache[i] = _sphereDisplacement(
+              noise,
+              audioField,
+              baseSphere[base],
+              baseSphere[base + 1],
+              baseSphere[base + 2],
+              f,
+              time,
+              time15,
               blobiness);
         }
       }

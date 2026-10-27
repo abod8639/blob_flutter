@@ -184,7 +184,8 @@ void main() {
       final f2 = (await worker.compute(at(1.0, 0.8), f0))!;
       // Even particles get fresh noise; odd ones reuse last frame's noise
       // under the current rotation — never the recycled two-frame-old buffer.
-      _expectPoints(f2, _reference(at(1.0, 0.8), sphere), only: (i) => i.isEven);
+      _expectPoints(f2, _reference(at(1.0, 0.8), sphere),
+          only: (i) => i.isEven);
       _expectPoints(f2, f1, only: (i) => i.isOdd);
 
       worker.dispose();
@@ -210,10 +211,10 @@ void main() {
         await worker.compute(at(0.0));
         // Rotating between frames used to leave half the particles at the
         // old angle, tearing the blob apart.
-        _expectPoints((await worker.compute(at(0.6)))!,
-            _reference(at(0.6), sphere));
-        _expectPoints((await worker.compute(at(1.2)))!,
-            _reference(at(1.2), sphere));
+        _expectPoints(
+            (await worker.compute(at(0.6)))!, _reference(at(0.6), sphere));
+        _expectPoints(
+            (await worker.compute(at(1.2)))!, _reference(at(1.2), sphere));
 
         worker.dispose();
       });
@@ -330,7 +331,8 @@ void main() {
     testWidgets('a throttled ticker resumes scheduling after pause and resume',
         (tester) async {
       final controller = BlobController(maxFps: 30);
-      await tester.pumpWidget(_host(BlobFlutter(controller: controller, autoPlay: true)));
+      await tester.pumpWidget(
+          _host(BlobFlutter(controller: controller, autoPlay: true)));
       await tester.pump();
       final state = _state(tester);
 

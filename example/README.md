@@ -122,7 +122,7 @@ Add the package to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  blob_flutter: ^1.0.0
+  blob_flutter: ^1.2.0
 ```
 
 Then run:

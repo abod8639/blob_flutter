@@ -41,59 +41,60 @@ Driver _audioDriver(BlobController controller) {
 }
 
 List<Scenario> variantScenarios(Size screen) => [
-      Scenario(
-        id: 'audio',
-        group: 'Current only (10k)',
-        label: 'audio reactive (120 BPM synthetic)',
-        setup: () {
-          final controller = BlobController(
-              style: const BlobStyle(shape: BlobShape(particles: 10000)));
-          return (
-            child: BlobFlutter(controller: controller),
-            driver: _audioDriver(controller),
-          );
-        },
-      ),
-      Scenario(
-        id: 'adaptive-20k',
-        group: 'Current only',
-        label: 'BlobPerformance.auto, 20000',
-        setup: () => (
-          child: const BlobFlutter(
-            style: BlobStyle(
-              shape: BlobShape(particles: 20000),
-              performance: BlobPerformance.auto,
-            ),
-          ),
-          driver: null,
+  Scenario(
+    id: 'audio',
+    group: 'Current only (10k)',
+    label: 'audio reactive (120 BPM synthetic)',
+    setup: () {
+      final controller = BlobController(
+        style: const BlobStyle(shape: BlobShape(particles: 10000)),
+      );
+      return (
+        child: BlobFlutter(controller: controller),
+        driver: _audioDriver(controller),
+      );
+    },
+  ),
+  Scenario(
+    id: 'adaptive-20k',
+    group: 'Current only',
+    label: 'BlobPerformance.auto, 20000',
+    setup: () => (
+      child: const BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape(particles: 20000),
+          performance: BlobPerformance.auto,
         ),
       ),
-      Scenario(
-        id: 'maxfps-30',
-        group: 'Current only (10k)',
-        label: 'maxFps: 30',
-        setup: () => (
-          child: const BlobFlutter(
-            style: BlobStyle(
-              shape: BlobShape(particles: 10000),
-              performance: BlobPerformance(maxFps: 30),
-            ),
-          ),
-          driver: null,
+      driver: null,
+    ),
+  ),
+  Scenario(
+    id: 'maxfps-30',
+    group: 'Current only (10k)',
+    label: 'maxFps: 30',
+    setup: () => (
+      child: const BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape(particles: 10000),
+          performance: BlobPerformance(maxFps: 30),
         ),
       ),
-      Scenario(
-        id: 'battery-preset',
-        group: 'Current only',
-        label: 'BlobPerformance.battery (30 fps, ≤2500 particles)',
-        setup: () => (
-          child: const BlobFlutter(
-            style: BlobStyle(performance: BlobPerformance.battery),
-          ),
-          driver: null,
-        ),
+      driver: null,
+    ),
+  ),
+  Scenario(
+    id: 'battery-preset',
+    group: 'Current only',
+    label: 'BlobPerformance.battery (30 fps, ≤2500 particles)',
+    setup: () => (
+      child: const BlobFlutter(
+        style: BlobStyle(performance: BlobPerformance.battery),
       ),
-    ];
+      driver: null,
+    ),
+  ),
+];
 
 List<KernelCase> variantKernel() {
   const int count = 10000;

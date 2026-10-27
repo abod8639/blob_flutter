@@ -64,9 +64,9 @@ class _ViewlessBuildContext extends Fake implements BuildContext {
       null;
 
   @override
-  InheritedElement? getElementForInheritedWidgetOfExactType<
-          T extends InheritedWidget>() =>
-      null;
+  InheritedElement?
+      getElementForInheritedWidgetOfExactType<T extends InheritedWidget>() =>
+          null;
 }
 
 class _ThrowingRenderBox extends RenderBox {
@@ -100,9 +100,9 @@ class _CustomRenderObjectContext extends Fake implements BuildContext {
       _inner.dependOnInheritedWidgetOfExactType<T>(aspect: aspect);
 
   @override
-  InheritedElement? getElementForInheritedWidgetOfExactType<
-          T extends InheritedWidget>() =>
-      _inner.getElementForInheritedWidgetOfExactType<T>();
+  InheritedElement?
+      getElementForInheritedWidgetOfExactType<T extends InheritedWidget>() =>
+          _inner.getElementForInheritedWidgetOfExactType<T>();
 
   @override
   InheritedWidget dependOnInheritedElement(InheritedElement ancestor,
@@ -427,8 +427,7 @@ void main() {
       manager.dispose();
     });
 
-    testWidgets(
-        'dispose catches exception when removeListener fails (L180)',
+    testWidgets('dispose catches exception when removeListener fails (L180)',
         (tester) async {
       final controller = _ThrowingScrollController();
       final manager = BlobVisibilityManager(onStateChanged: () {});
@@ -545,8 +544,7 @@ void main() {
       manager.dispose();
     });
 
-    testWidgets(
-        'does not hide route when autoPauseOnRouteChange is false',
+    testWidgets('does not hide route when autoPauseOnRouteChange is false',
         (tester) async {
       final manager = BlobVisibilityManager(onStateChanged: () {});
 
@@ -701,8 +699,7 @@ void main() {
       manager.dispose();
     });
 
-    testWidgets(
-        'ignores reduced motion when respectReducedMotion is false',
+    testWidgets('ignores reduced motion when respectReducedMotion is false',
         (tester) async {
       int stateChangedCount = 0;
       final manager = BlobVisibilityManager(onStateChanged: () {

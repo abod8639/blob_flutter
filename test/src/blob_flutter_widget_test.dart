@@ -1540,8 +1540,7 @@ void main() {
       expect(state.isTickerActive, isTrue);
     });
 
-    testWidgets(
-        'dynamically updates respectReducedMotion via didUpdateWidget',
+    testWidgets('dynamically updates respectReducedMotion via didUpdateWidget',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -2132,8 +2131,10 @@ void main() {
       expect(capturedError, isA<BlobControllerConflictException>());
       final conflict = capturedError as BlobControllerConflictException;
       expect(conflict.conflictingParameters.contains('enableDepthSort'), true);
-      expect(conflict.conflictingParameters.contains('enableDepthCueing'), true);
-      expect(conflict.conflictingParameters.contains('depthCueingFactor'), true);
+      expect(
+          conflict.conflictingParameters.contains('enableDepthCueing'), true);
+      expect(
+          conflict.conflictingParameters.contains('depthCueingFactor'), true);
       controller.dispose();
     });
 
@@ -2179,7 +2180,8 @@ void main() {
         expect(capturedDetails!.library, 'blob_flutter');
         expect(
           capturedDetails!.context.toString(),
-          contains('while initializing BlobFlutter with conflicting parameters'),
+          contains(
+              'while initializing BlobFlutter with conflicting parameters'),
         );
 
         final collector = capturedDetails!.informationCollector;
@@ -2204,11 +2206,11 @@ void main() {
     testWidgets(
         'didUpdateWidget updates autoFit, radiusFactor, webTemporalInterleaving, maxWebParticles, isComplex, depth properties, and customNoise (L780-L801, L816)',
         (tester) async {
-      double customNoiseA(double px, double py, double pz, double f, double t,
-              double b) =>
+      double customNoiseA(
+              double px, double py, double pz, double f, double t, double b) =>
           1.1;
-      double customNoiseB(double px, double py, double pz, double f, double t,
-              double b) =>
+      double customNoiseB(
+              double px, double py, double pz, double f, double t, double b) =>
           2.2;
 
       await tester.pumpWidget(
@@ -2283,8 +2285,7 @@ void main() {
       expect(controller.customNoise, equals(customNoiseB));
     });
 
-    testWidgets(
-        'BlobFlutter passes blendMode to controller and BlobPainter',
+    testWidgets('BlobFlutter passes blendMode to controller and BlobPainter',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -2387,8 +2388,12 @@ void main() {
       expect(painter.blendMode, equals(BlendMode.plus));
     });
 
-    test('BlobFlutter deprecated getters delegate correctly to effectiveStyle (L225-L365)', () {
-      double customNoiseFn(double px, double py, double pz, double f, double t, double b) => 1.0;
+    test(
+        'BlobFlutter deprecated getters delegate correctly to effectiveStyle (L225-L365)',
+        () {
+      double customNoiseFn(
+              double px, double py, double pz, double f, double t, double b) =>
+          1.0;
       const gradient = LinearGradient(colors: [Colors.red, Colors.blue]);
 
       final widget = BlobFlutter(
@@ -2452,8 +2457,12 @@ void main() {
       expect(widget.customNoise, customNoiseFn);
     });
 
-    test('BlobFlutter deprecated getters fallback logic with style (L261-L268, L321-L328, L363-L365)', () {
-      double customNoiseFn2(double px, double py, double pz, double f, double t, double b) => 2.0;
+    test(
+        'BlobFlutter deprecated getters fallback logic with style (L261-L268, L321-L328, L363-L365)',
+        () {
+      double customNoiseFn2(
+              double px, double py, double pz, double f, double t, double b) =>
+          2.0;
 
       // When depth > 0, flow > 0, custom noise provided via style
       final widgetWithStyle = BlobFlutter(

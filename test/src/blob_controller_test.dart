@@ -199,7 +199,9 @@ void main() {
       expect(controller.noiseType, BlobNoiseType.cellular);
     });
 
-    test('customNoise getter and setCustomNoise method work and notify listeners', () {
+    test(
+        'customNoise getter and setCustomNoise method work and notify listeners',
+        () {
       final controller = BlobController();
       expect(controller.customNoise, isNull);
       expect(controller.noiseType, BlobNoiseType.harmonic);
@@ -207,7 +209,8 @@ void main() {
       int notified = 0;
       controller.addListener(() => notified++);
 
-      double myNoise(double px, double py, double pz, double f, double time, double blobiness) {
+      double myNoise(double px, double py, double pz, double f, double time,
+          double blobiness) {
         return 1.0 + px * 0.1;
       }
 
@@ -573,7 +576,9 @@ void main() {
       controller.dispose();
     });
 
-    test('BlobController with BlobShape.fill style initializes autoFit and fitFactor (L313-L324)', () {
+    test(
+        'BlobController with BlobShape.fill style initializes autoFit and fitFactor (L313-L324)',
+        () {
       final controller = BlobController(
         style: const BlobStyle(
           shape: BlobShape.fill(
@@ -611,8 +616,7 @@ void main() {
       controller.dispose();
     });
 
-    test(
-        'BlobController.maxParticles getter delegates to _maxParticles (L587)',
+    test('BlobController.maxParticles getter delegates to _maxParticles (L587)',
         () {
       final controller = BlobController(
         style: const BlobStyle(
@@ -787,7 +791,9 @@ void main() {
       );
     });
 
-    test('initializes with default blendMode and supports custom blendMode and setBlendMode', () {
+    test(
+        'initializes with default blendMode and supports custom blendMode and setBlendMode',
+        () {
       final controller = BlobController();
       expect(controller.blendMode, equals(BlendMode.srcOver));
 

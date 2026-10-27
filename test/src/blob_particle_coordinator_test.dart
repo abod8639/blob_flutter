@@ -164,7 +164,8 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('processTick executes synchronously on main thread when customNoise is provided',
+    testWidgets(
+        'processTick executes synchronously on main thread when customNoise is provided',
         (tester) async {
       final coordinator = BlobParticleCoordinator();
       coordinator.generateBuffers(30);

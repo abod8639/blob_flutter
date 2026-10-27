@@ -366,8 +366,22 @@ void main() {
       final canvas = _MockCanvas();
       // 8 points = 16 floats (>= 8 floats required for depth slicing)
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
       final painter = BlobPainter(
@@ -390,13 +404,26 @@ void main() {
           true);
     });
 
-    test(
-        'paint method performs single pass when enableDepthCueing is false',
+    test('paint method performs single pass when enableDepthCueing is false',
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
       final painter = BlobPainter(
@@ -418,8 +445,22 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
       final painter = BlobPainter(
@@ -445,7 +486,8 @@ void main() {
 
         // Core pass alpha follows depth; the aura is a fifth of it.
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
+        expect(
+            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
         expect(canvas.recordedColors[auraIndex].a,
             closeTo(expectedAlpha * 0.2, 0.01));
 
@@ -457,8 +499,8 @@ void main() {
       }
 
       // Slices increase in stroke width from farthest to nearest
-      expect(
-          canvas.recordedStrokeWidths[1] < canvas.recordedStrokeWidths[7], true);
+      expect(canvas.recordedStrokeWidths[1] < canvas.recordedStrokeWidths[7],
+          true);
     });
 
     test(
@@ -466,8 +508,22 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       final painter = BlobPainter(
         positions: positions,
@@ -494,7 +550,8 @@ void main() {
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
         expect(canvas.recordedColors[auraIndex].a,
             closeTo(expectedAlpha * 0.2, 0.01));
-        expect(canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
+        expect(
+            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
         expect(
@@ -512,8 +569,22 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       final painter = BlobPainter(
         positions: positions,
@@ -542,8 +613,22 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([
-        10.0, 10.0, 20.0, 20.0, 30.0, 30.0, 40.0, 40.0,
-        50.0, 50.0, 60.0, 60.0, 70.0, 70.0, 80.0, 80.0,
+        10.0,
+        10.0,
+        20.0,
+        20.0,
+        30.0,
+        30.0,
+        40.0,
+        40.0,
+        50.0,
+        50.0,
+        60.0,
+        60.0,
+        70.0,
+        70.0,
+        80.0,
+        80.0,
       ]);
       const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
       final painter = BlobPainter(
@@ -634,4 +719,3 @@ void main() {
     });
   });
 }
-

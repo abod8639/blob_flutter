@@ -133,7 +133,8 @@ void main() {
       worker.dispose();
     });
 
-    test('BlobWorker alternates updating even and odd particles when interleaving is active',
+    test(
+        'BlobWorker alternates updating even and odd particles when interleaving is active',
         () async {
       final worker = BlobWorker();
       const count = 1000;

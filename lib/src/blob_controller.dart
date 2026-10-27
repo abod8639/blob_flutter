@@ -9,32 +9,16 @@ import 'blob_math.dart';
 import 'blob_noise_type.dart';
 import 'blob_style.dart';
 
-/// A controller for the [BlobFlutter] widget that provides programmatic
-/// control over blob geometry (radius, pointSize, particleCount, scale, offset),
-/// animation speed, particle physics, pinch-to-scale, and color flows.
+const String _kLegacyParam =
+    'Pass `style: BlobStyle(...)` instead. Will be removed in 2.0.';
+
+/// Marks a `maxWebParticles` argument that was not passed (null means "no cap").
+const int _kUnsetInt = -1;
+
+/// Drives a [BlobFlutter] from code: its style, playback, zoom and audio.
 ///
-/// Follows the [ChangeNotifier] contract — call [dispose] when no longer needed
-/// if the controller is created externally.
-///
-/// Example:
-/// ```dart
-/// final controller = BlobController(
-///   radius: 180.0,
-///   pointSize: 2.5,
-///   particleCount: 6000,
-/// );
-/// // ...
-/// controller.setRadius(200.0);
-/// controller.setPointSize(3.0);
-/// controller.setScale(1.5);
-/// controller.setCenterOffset(const Offset(20, -10));
-/// controller.setNoiseType(BlobNoiseType.spiky);
-/// // ...
-/// controller.dispose();
-/// ```
-///
-/// The whole configuration can also be read, replaced or animated at once as
-/// an immutable [BlobStyle]:
+/// The configuration is an immutable [BlobStyle] that can be read, replaced
+/// group by group, or animated:
 ///
 /// ```dart
 /// final blob = BlobController(style: BlobStyle.calm);
@@ -43,12 +27,11 @@ import 'blob_style.dart';
 /// await blob.animateTo(BlobStyle.neon);             // smooth transition
 /// blob.pause();                                     // runtime control
 /// ```
-const String _kLegacyParam =
-    'Pass `style: BlobStyle(...)` instead. Will be removed in 2.0.';
-
-/// Marks a `maxWebParticles` argument that was not passed (null means "no cap").
-const int _kUnsetInt = -1;
-
+///
+/// Pass it to the widget with `BlobFlutter(controller: blob)`; the controller
+/// is then the single source of truth for the configuration. Follows the
+/// [ChangeNotifier] contract: call [dispose] when a controller you created is
+/// no longer needed.
 class BlobController extends ChangeNotifier {
   // ── Geometry & Topology ───────────────────────────────────────────────────
   double _radius = 150.0;

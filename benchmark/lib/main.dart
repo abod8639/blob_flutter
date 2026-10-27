@@ -48,8 +48,12 @@ List<Scenario> commonScenarios(Size screen) {
 
   return [
     for (final n in [1000, 3000, 5000, 10000, 20000, 40000])
-      blob('particles-$n', 'Particle count', '$n particles',
-          BlobFlutter(particleCount: n)),
+      blob(
+        'particles-$n',
+        'Particle count',
+        '$n particles',
+        BlobFlutter(particleCount: n),
+      ),
     for (final type in [
       BlobNoiseType.spiky,
       BlobNoiseType.fractal,
@@ -58,18 +62,28 @@ List<Scenario> commonScenarios(Size screen) {
       BlobNoiseType.simplex,
       BlobNoiseType.wave,
     ])
-      blob('noise-${type.name}', 'Noise type (10k)', type.name,
-          BlobFlutter(particleCount: 10000, noiseType: type)),
+      blob(
+        'noise-${type.name}',
+        'Noise type (10k)',
+        type.name,
+        BlobFlutter(particleCount: 10000, noiseType: type),
+      ),
     blob(
-        'depth-off',
-        'Features (10k)',
-        'depth sort + cueing off',
-        BlobFlutter(
-            particleCount: 10000,
-            enableDepthSort: false,
-            enableDepthCueing: false)),
-    blob('interleave', 'Features (10k)', 'interleaving (isComplex)',
-        BlobFlutter(particleCount: 10000, isComplex: true)),
+      'depth-off',
+      'Features (10k)',
+      'depth sort + cueing off',
+      BlobFlutter(
+        particleCount: 10000,
+        enableDepthSort: false,
+        enableDepthCueing: false,
+      ),
+    ),
+    blob(
+      'interleave',
+      'Features (10k)',
+      'interleaving (isComplex)',
+      BlobFlutter(particleCount: 10000, isComplex: true),
+    ),
     Scenario(
       id: 'touch-swipes',
       group: 'Features (10k)',
@@ -80,15 +94,22 @@ List<Scenario> commonScenarios(Size screen) {
       ),
     ),
     blob(
-        'multi-3x3000',
-        'Features',
-        '3 blobs × 3000',
-        Column(children: [
+      'multi-3x3000',
+      'Features',
+      '3 blobs × 3000',
+      Column(
+        children: [
           for (int i = 0; i < 3; i++)
             Expanded(child: BlobFlutter(particleCount: 3000)),
-        ])),
-    blob('static', 'Idle', 'speed 0 (nothing moving), 5000',
-        BlobFlutter(particleCount: 5000, speed: 0)),
+        ],
+      ),
+    ),
+    blob(
+      'static',
+      'Idle',
+      'speed 0 (nothing moving), 5000',
+      BlobFlutter(particleCount: 5000, speed: 0),
+    ),
   ];
 }
 
@@ -136,10 +157,11 @@ List<KernelCase> commonKernel() {
       count: count,
       noise: '-',
       run: (_) => BlobMath.sortParticlesByDepth(
-          count: count,
-          sourcePoints: points,
-          depths: depths,
-          sortedPoints: sorted),
+        count: count,
+        sourcePoints: points,
+        depths: depths,
+        sortedPoints: sorted,
+      ),
     );
   }
 
@@ -147,8 +169,7 @@ List<KernelCase> commonKernel() {
     for (final n in [1000, 5000, 10000, 20000, 40000])
       project(n, BlobNoiseType.harmonic),
     for (final type in BlobNoiseType.values)
-      if (type != BlobNoiseType.custom &&
-          type != BlobNoiseType.harmonic)
+      if (type != BlobNoiseType.custom && type != BlobNoiseType.harmonic)
         project(10000, type),
     for (final n in [5000, 20000]) sort(n),
   ];
@@ -184,10 +205,10 @@ class _BenchAppState extends State<BenchApp> {
   }
 
   void _show(String label, [Widget? child]) => setState(() {
-        _label = label;
-        _child = child;
-        _generation++;
-      });
+    _label = label;
+    _child = child;
+    _generation++;
+  });
 
   Future<void> _run() async {
     await Future<void>.delayed(const Duration(seconds: 3));
@@ -261,7 +282,8 @@ class _BenchAppState extends State<BenchApp> {
     await Future<void>.delayed(_warmup);
 
     await _pump();
-    final Duration start = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final Duration start =
+        SchedulerBinding.instance.currentSystemFrameTimeStamp;
     final cpu0 = CpuSample.read();
     final wall = Stopwatch()..start();
     _frameCallbacks = 0;
@@ -287,8 +309,9 @@ class _BenchAppState extends State<BenchApp> {
     final raster = [for (final t in window) ms(t.rasterDuration)];
     final total = [for (final t in window) ms(t.totalSpan)];
     final int janky = window
-        .where((t) =>
-            ms(t.buildDuration) > budget || ms(t.rasterDuration) > budget)
+        .where(
+          (t) => ms(t.buildDuration) > budget || ms(t.rasterDuration) > budget,
+        )
         .length;
     final double secs = wall.elapsedMicroseconds / 1e6;
 
@@ -325,17 +348,22 @@ class _BenchAppState extends State<BenchApp> {
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: Colors.black,
-        body: Stack(children: [
-          if (_child != null)
-            Positioned.fill(
-                child: KeyedSubtree(key: ValueKey(_generation), child: _child!)),
-          Positioned(
-            left: 12,
-            top: 36,
-            child: Text('$kLibraryLabel · $_label',
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ),
-        ]),
+        body: Stack(
+          children: [
+            if (_child != null)
+              Positioned.fill(
+                child: KeyedSubtree(key: ValueKey(_generation), child: _child!),
+              ),
+            Positioned(
+              left: 12,
+              top: 36,
+              child: Text(
+                '$kLibraryLabel · $_label',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

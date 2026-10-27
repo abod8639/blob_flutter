@@ -643,7 +643,8 @@ void main() {
       );
 
       // 1. Touch down and move
-      final touch = await tester.startGesture(const Offset(50, 50), kind: ui.PointerDeviceKind.touch);
+      final touch = await tester.startGesture(const Offset(50, 50),
+          kind: ui.PointerDeviceKind.touch);
       await tester.pump();
       expect(touches.single, const Offset(50, 50));
       expect(controller.dispersion, greaterThan(0.0));
@@ -655,7 +656,8 @@ void main() {
       expect(controller.dispersion, 0.0);
 
       // 3. Browser fires synthetic mouse hover at the touch position immediately after touch release
-      final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+      final mouse =
+          await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
       await mouse.addPointer(location: const Offset(50, 50));
       await mouse.moveTo(const Offset(50, 50));
       await tester.pump();
@@ -690,7 +692,8 @@ void main() {
       );
 
       // Attempt to send a hover event with kind == touch
-      final touchHover = await tester.createGesture(kind: ui.PointerDeviceKind.touch);
+      final touchHover =
+          await tester.createGesture(kind: ui.PointerDeviceKind.touch);
       await touchHover.addPointer(location: const Offset(80, 80));
       await touchHover.moveTo(const Offset(80, 80));
       await tester.pump();
@@ -702,4 +705,3 @@ void main() {
     });
   });
 }
-

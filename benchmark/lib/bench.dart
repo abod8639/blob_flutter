@@ -59,7 +59,8 @@ Driver swipeDriver(Size screen) {
   final center = screen.center(Offset.zero);
   Offset at(int step) {
     final double a = step / 40.0 * math.pi;
-    return center + Offset(math.cos(a) * screen.width * 0.3, math.sin(a * 0.6) * 120);
+    return center +
+        Offset(math.cos(a) * screen.width * 0.3, math.sin(a * 0.6) * 120);
   }
 
   Offset last = Offset.zero;
@@ -74,8 +75,13 @@ Driver swipeDriver(Size screen) {
           send(PointerDownEvent(pointer: pointer, position: last));
         } else if (phase < 40) {
           final next = at(tick);
-          send(PointerMoveEvent(
-              pointer: pointer, position: next, delta: next - last));
+          send(
+            PointerMoveEvent(
+              pointer: pointer,
+              position: next,
+              delta: next - last,
+            ),
+          );
           last = next;
         } else if (phase == 40) {
           send(PointerUpEvent(pointer: pointer, position: last));
@@ -167,8 +173,9 @@ class CpuSample {
 
 double? batteryTemperature() {
   try {
-    final raw =
-        File('/sys/class/power_supply/battery/temp').readAsStringSync().trim();
+    final raw = File(
+      '/sys/class/power_supply/battery/temp',
+    ).readAsStringSync().trim();
     return int.parse(raw) / 10.0;
   } catch (_) {
     return null;
