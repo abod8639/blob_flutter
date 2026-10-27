@@ -166,36 +166,23 @@ void main() {
         );
       }
 
-      // Frame 0 (time = 0.0): initial frame computes all particles
+      // Every frame moves every particle (auto-rotation follows time); only
+      // the noise refresh alternates between odd and even particles.
       final f0 = await worker.compute(createParams(0.0, true));
       expect(f0, isNotNull);
       final f0Copy = Float32List.fromList(f0!);
 
-      // Frame 1 (time = 1.0): updates odd particles (stride: 2, startIndex: 1)
       final f1 = await worker.compute(createParams(1.0, true));
       expect(f1, isNotNull);
+      final f1Copy = Float32List.fromList(f1!);
 
-      // Even particle 2 should NOT have changed between Frame 0 and Frame 1
-      expect(f1![4], equals(f0Copy[4]));
-      expect(f1[5], equals(f0Copy[5]));
-
-      // Odd particle 1 SHOULD have changed due to time progression
-      expect(f1[2], isNot(equals(f0Copy[2])));
-      expect(f1[3], isNot(equals(f0Copy[3])));
-
-      final f1Copy = Float32List.fromList(f1);
-
-      // Frame 2 (time = 2.0): updates even particles (stride: 2, startIndex: 0)
       final f2 = await worker.compute(createParams(2.0, true));
       expect(f2, isNotNull);
 
-      // Even particle 2 SHOULD have changed
-      expect(f2![4], isNot(equals(f1Copy[4])));
-      expect(f2[5], isNot(equals(f1Copy[5])));
-
-      // Odd particle 1 should NOT have changed between Frame 1 and Frame 2
-      expect(f2[2], equals(f1Copy[2]));
-      expect(f2[3], equals(f1Copy[3]));
+      for (final particle in [1, 2, 3, 4]) {
+        expect(f1Copy[particle * 2], isNot(equals(f0Copy[particle * 2])));
+        expect(f2![particle * 2], isNot(equals(f1Copy[particle * 2])));
+      }
 
       worker.dispose();
     });
