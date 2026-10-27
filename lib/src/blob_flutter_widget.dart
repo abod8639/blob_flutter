@@ -1364,6 +1364,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       if (widget.autoPauseWhenIdle &&
           _controller.speed == 0.0 &&
           !isSpinning &&
+          !_controller.isAudioActive &&
           _touchManager.activeTouches.isEmpty &&
           !_particleCoordinator.isWorkerBusy) {
         _isIdle = true;
