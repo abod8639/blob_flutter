@@ -136,7 +136,7 @@ class BlobWorker {
     }
   }
 
-  final List<Object?> _paramsBuffer = List<Object?>.filled(21, null);
+  final List<Object?> _paramsBuffer = List<Object?>.filled(22, null);
 
   /// Submits [params] to the worker for parallel computation.
   ///
@@ -281,6 +281,7 @@ class BlobWorker {
         stride: stride,
         depths: enableDepthSort ? depths : null,
         displacements: shouldInterleave ? displacements : null,
+        audio: p.audio,
       );
 
       if (enableDepthSort) {
