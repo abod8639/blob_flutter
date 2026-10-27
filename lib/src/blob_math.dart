@@ -481,11 +481,34 @@ class BlobMath {
     return time % limit;
   }
 
+  static final Float32List _noCache = Float32List(0);
+
+  /// Height of the wave carpet at grid position ([u], [v]) in `[-1, 1]`.
+  static double _waveHeight(double u, double v, double f, double time,
+      double time15, double blobiness) {
+    final double phase1 = (u + v) * 3.5 * f + time * 2.5;
+    final double w1 = sin(phase1) + 0.25 * cos(phase1 * 2.0);
+    final double phase2 = (u - v) * 3.0 * f - time * 1.8;
+    final double w2 = cos(phase2) * 0.65;
+    final double rSq = sqrt(u * u + v * v);
+    final double phase3 = rSq * 5.5 * f - time15 * 1.6;
+    final double w3 = sin(phase3) * 0.45;
+    final double phase4 = (u * 2.0 - v * 3.0) * 3.0 * f + time * 3.0;
+    final double w4 = cos(phase4) * 0.2;
+    return (w1 + w2 + w3 + w4) * 0.18 * blobiness;
+  }
+
   /// Projects 3D sphere particles onto a 2D viewport with organic noise
   /// displacement, multi-touch dispersion, and perspective rotation.
   ///
   /// The noise algorithm is selected **once** via [_selectNoise] before the
   /// particle loop, avoiding O(count) branch evaluations per frame.
+  ///
+  /// [startIndex] and [stride] select the particles updated this frame. On
+  /// their own, the others keep last frame's position. With [displacements]
+  /// (a per-particle noise cache of at least [count] floats, kept between
+  /// frames) only the noise is limited to that subset: every particle is
+  /// still rotated and projected with the current camera.
   static void projectParticles({
     required int count,
     required double radius,
@@ -511,6 +534,7 @@ class BlobMath {
     int startIndex = 0,
     int stride = 1,
     Float32List? depths,
+    Float32List? displacements,
   }) {
     final double centerX = (viewportWidth / 2.0) + centerOffsetX;
     final double centerY = (viewportHeight / 2.0) + centerOffsetY;
@@ -577,17 +601,49 @@ class BlobMath {
     final bool isWave = noiseType == BlobNoiseType.wave;
     final bool hasInteraction = hasPointers || dispersion > 0.0;
 
+    // ── Interleaved noise cache ──────────────────────────────────────────────
+    // Noise is the expensive part. With a cache, only this frame's subset
+    // (startIndex, stride) gets fresh noise, but every particle is rotated and
+    // projected, so interleaving never leaves half the blob a frame behind.
+    final bool cached = displacements != null && displacements.length >= count;
+    final Float32List cache = cached ? displacements : _noCache;
+    final int projectStart = cached ? 0 : startIndex;
+    final int projectStride = cached ? 1 : stride;
+    final int waveCols = count > 0 ? max(1, sqrt(count).round()) : 1;
+    final int waveRows = count > 0 ? max(1, (count / waveCols).ceil()) : 1;
+    if (cached) {
+      if (isWave) {
+        final int lastRow = count - (waveRows - 1) * waveCols;
+        for (int i = startIndex; i < count; i += stride) {
+          final int r = i ~/ waveCols;
+          final int c = i % waveCols;
+          final int ptsInRow = (r == waveRows - 1) ? lastRow : waveCols;
+          final double u =
+              ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
+          final double v =
+              waveRows > 1 ? (r / (waveRows - 1)) * 2.0 - 1.0 : 0.0;
+          cache[i] = _waveHeight(u, v, f, time, time15, blobiness);
+        }
+      } else {
+        for (int i = startIndex; i < count; i += stride) {
+          final int base = i * 3;
+          cache[i] = noise(baseSphere[base], baseSphere[base + 1],
+              baseSphere[base + 2], f, time, time15, blobiness);
+        }
+      }
+    }
+
     if (isWave) {
       // Constants for flat square carpet tilt (approx. 50 deg for 3D perspective)
       const double sinTilt = 0.7660444; // sin(50°)
       const double cosTilt = 0.6427876; // cos(50°)
-      final int cols = count > 0 ? max(1, sqrt(count).round()) : 1;
-      final int rows = count > 0 ? max(1, (count / cols).ceil()) : 1;
+      final int cols = waveCols;
+      final int rows = waveRows;
       final int lastRowPts = count - (rows - 1) * cols;
 
       if (!hasInteraction) {
         // Fast path for wave (no touch / dispersion)
-        for (int i = startIndex; i < count; i += stride) {
+        for (int i = projectStart; i < count; i += projectStride) {
           final int r = i ~/ cols;
           final int c = i % cols;
           final int ptsInRow = (r == rows - 1) ? lastRowPts : cols;
@@ -596,17 +652,8 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
-          final double phase1 = (u + v) * 3.5 * f + time * 2.5;
-          final double w1 = sin(phase1) + 0.25 * cos(phase1 * 2.0);
-          final double phase2 = (u - v) * 3.0 * f - time * 1.8;
-          final double w2 = cos(phase2) * 0.65;
-          final double rSq = sqrt(u * u + v * v);
-          final double phase3 = rSq * 5.5 * f - time15 * 1.6;
-          final double w3 = sin(phase3) * 0.45;
-          final double phase4 = (u * 2.0 - v * 3.0) * 3.0 * f + time * 3.0;
-          final double w4 = cos(phase4) * 0.2;
-
-          final double h = (w1 + w2 + w3 + w4) * 0.18 * blobiness;
+          final double h =
+              cached ? cache[i] : _waveHeight(u, v, f, time, time15, blobiness);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -634,7 +681,7 @@ class BlobMath {
         }
       } else {
         // Interactive path for wave (touch interaction & dispersion)
-        for (int i = startIndex; i < count; i += stride) {
+        for (int i = projectStart; i < count; i += projectStride) {
           final int r = i ~/ cols;
           final int c = i % cols;
           final int ptsInRow = (r == rows - 1) ? lastRowPts : cols;
@@ -643,17 +690,8 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
-          final double phase1 = (u + v) * 3.5 * f + time * 2.5;
-          final double w1 = sin(phase1) + 0.25 * cos(phase1 * 2.0);
-          final double phase2 = (u - v) * 3.0 * f - time * 1.8;
-          final double w2 = cos(phase2) * 0.65;
-          final double rSq = sqrt(u * u + v * v);
-          final double phase3 = rSq * 5.5 * f - time15 * 1.6;
-          final double w3 = sin(phase3) * 0.45;
-          final double phase4 = (u * 2.0 - v * 3.0) * 3.0 * f + time * 3.0;
-          final double w4 = cos(phase4) * 0.2;
-
-          final double h = (w1 + w2 + w3 + w4) * 0.18 * blobiness;
+          final double h =
+              cached ? cache[i] : _waveHeight(u, v, f, time, time15, blobiness);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -716,14 +754,14 @@ class BlobMath {
       }
     } else if (!hasInteraction) {
       // ── Ultra-Fast Path (Zero touch / dispersion branches - 99.9% of frames) ──
-      for (int i = startIndex; i < count; i += stride) {
+      for (int i = projectStart; i < count; i += projectStride) {
         final int base = i * 3;
         double px = baseSphere[base];
         double py = baseSphere[base + 1];
         double pz = baseSphere[base + 2];
 
         final double displacement =
-            noise(px, py, pz, f, time, time15, blobiness);
+            cached ? cache[i] : noise(px, py, pz, f, time, time15, blobiness);
         px *= displacement;
         py *= displacement;
         pz *= displacement;
@@ -749,14 +787,14 @@ class BlobMath {
       }
     } else {
       // ── Interactive Path (Touch / Dispersion Active) ──
-      for (int i = startIndex; i < count; i += stride) {
+      for (int i = projectStart; i < count; i += projectStride) {
         final int base = i * 3;
         double px = baseSphere[base];
         double py = baseSphere[base + 1];
         double pz = baseSphere[base + 2];
 
         final double displacement =
-            noise(px, py, pz, f, time, time15, blobiness);
+            cached ? cache[i] : noise(px, py, pz, f, time, time15, blobiness);
         px *= displacement;
         py *= displacement;
         pz *= displacement;
