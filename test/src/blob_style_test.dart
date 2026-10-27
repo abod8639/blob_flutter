@@ -6,6 +6,7 @@ import 'package:blob_flutter/src/blob_exception.dart';
 import 'package:blob_flutter/src/blob_flutter_widget.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_style.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -159,6 +160,14 @@ void main() {
     test('asserts on invalid values', () {
       expect(() => BlobShape(particles: 0), throwsAssertionError);
       expect(() => BlobShape(depth: 1.5), throwsAssertionError);
+      expect(() => BlobShape(fitFactor: 0.0), throwsAssertionError);
+      expect(() => BlobShape(fitFactor: -0.1), throwsAssertionError);
+      expect(() => BlobShape(fitFactor: 2.5), throwsAssertionError);
+      expect(() => BlobShape.fill(fitFactor: 0.0), throwsAssertionError);
+      expect(() => BlobShape.fill(fitFactor: -0.1), throwsAssertionError);
+      expect(() => BlobShape.fill(fitFactor: 2.5), throwsAssertionError);
+      expect(() => BlobShape.fill(particles: 0), throwsAssertionError);
+      expect(() => BlobShape.fill(pointSize: 0.0), throwsAssertionError);
       expect(() => BlobMotion(inertia: 2), throwsAssertionError);
       expect(() => BlobPerformance(maxFps: 0), throwsAssertionError);
       expect(
@@ -176,6 +185,200 @@ void main() {
       expect(stats.toString(), contains('fps: 59.8'));
       expect(stats.toString(), contains('0.42 ms'));
       expect(stats.toString(), contains('adaptive level: 1'));
+    });
+
+    test('BlobStyle debugFillProperties contains all component diagnostics (L147-L157)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      _rich.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'shape'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'motion'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'colors'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'interaction'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'performance'), isTrue);
+    });
+
+    test('BlobNoise toString returns BlobNoise.type name (L237-L239)', () {
+      expect(BlobNoise.harmonic.toString(), 'BlobNoise.harmonic');
+      expect(BlobNoise.spiky.toString(), 'BlobNoise.spiky');
+      expect(BlobNoise.vortex.toString(), 'BlobNoise.vortex');
+    });
+
+    test('BlobShape.fill constructor initializes fitParent and parameters (L313-L318)', () {
+      const shape = BlobShape.fill(
+        fitFactor: 0.9,
+        particles: 4000,
+        pointSize: 3.5,
+        noise: BlobNoise.spiky,
+      );
+      expect(shape.fitParent, isTrue);
+      expect(shape.fitFactor, 0.9);
+      expect(shape.particles, 4000);
+      expect(shape.pointSize, 3.5);
+      expect(shape.noise, BlobNoise.spiky);
+
+      const defaultFill = BlobShape.fill();
+      expect(defaultFill.fitParent, isTrue);
+      expect(defaultFill.fitFactor, 0.85);
+      expect(defaultFill.particles, 5000);
+      expect(defaultFill.pointSize, 2.0);
+      expect(defaultFill.noise, BlobNoise.harmonic);
+    });
+
+    test('BlobShape.lerp returns identical instance when a == b (L362)', () {
+      const shape = BlobShape(radius: 120);
+      expect(BlobShape.lerp(shape, shape, 0.5), same(shape));
+    });
+
+    test('BlobShape debugFillProperties contains shape properties (L415-L427)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const shape = BlobShape(
+        particles: 2500,
+        radius: 100,
+        fitParent: true,
+        pointSize: 3.0,
+        depth: 0.5,
+      );
+      shape.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'particles'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'radius'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'fitParent'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'pointSize'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'noise'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'depth'), isTrue);
+    });
+
+    test('BlobMotion debugFillProperties contains motion properties (L500-L508)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const motion = BlobMotion(speed: 1.5, intensity: 2.0, spin: 0.5, inertia: 0.3);
+      motion.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'speed'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'intensity'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'spin'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'inertia'), isTrue);
+    });
+
+    test('BlobColors.rainbow constructor sets isRainbow and blendMode (L597-L598)', () {
+      const rainbow = BlobColors.rainbow(blendMode: BlendMode.screen);
+      expect(rainbow.isRainbow, isTrue);
+      expect(rainbow.blendMode, BlendMode.screen);
+
+      const defaultRainbow = BlobColors.rainbow();
+      expect(defaultRainbow.isRainbow, isTrue);
+      expect(defaultRainbow.blendMode, BlendMode.srcOver);
+    });
+
+    test('BlobColors.copyWith updates flow and preserves existing flow when null (L610)', () {
+      const colors = BlobColors(flow: 1.2, shimmer: 0.3);
+      final withFlow = colors.copyWith(flow: 3.4);
+      expect(withFlow.flow, 3.4);
+
+      final withoutFlow = colors.copyWith(shimmer: 0.8);
+      expect(withoutFlow.flow, 1.2);
+      expect(withoutFlow.shimmer, 0.8);
+    });
+
+    test('BlobColors debugFillProperties contains color properties (L643-L652)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const colors = BlobColors(
+        flow: 1.0,
+        shimmer: 0.5,
+        isRainbow: true,
+        blendMode: BlendMode.plus,
+      );
+      colors.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'gradient'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'flow'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'shimmer'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'isRainbow'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'blendMode'), isTrue);
+    });
+
+    test('BlobInteraction.lerp interpolates continuous and discrete properties (L747-L757)', () {
+      const interaction = BlobInteraction(rotate: true, strength: 1.5);
+      expect(BlobInteraction.lerp(interaction, interaction, 0.5), same(interaction));
+
+      const a = BlobInteraction(
+        enabled: true,
+        rotate: true,
+        zoom: false,
+        hover: true,
+        tilt: false,
+        strength: 1.0,
+        reach: 0.5,
+        minZoom: 0.5,
+        maxZoom: 3.0,
+      );
+      const b = BlobInteraction(
+        enabled: false,
+        rotate: false,
+        zoom: true,
+        hover: false,
+        tilt: true,
+        strength: 3.0,
+        reach: 1.5,
+        minZoom: 1.0,
+        maxZoom: 5.0,
+      );
+
+      final at025 = BlobInteraction.lerp(a, b, 0.25);
+      expect(at025.enabled, isTrue);
+      expect(at025.rotate, isTrue);
+      expect(at025.zoom, isFalse);
+      expect(at025.hover, isTrue);
+      expect(at025.tilt, isFalse);
+      expect(at025.strength, closeTo(1.5, 0.01));
+      expect(at025.reach, closeTo(0.75, 0.01));
+      expect(at025.minZoom, closeTo(0.625, 0.01));
+      expect(at025.maxZoom, closeTo(3.5, 0.01));
+
+      final at075 = BlobInteraction.lerp(a, b, 0.75);
+      expect(at075.enabled, isFalse);
+      expect(at075.rotate, isFalse);
+      expect(at075.zoom, isTrue);
+      expect(at075.hover, isFalse);
+      expect(at075.tilt, isTrue);
+      expect(at075.strength, closeTo(2.5, 0.01));
+      expect(at075.reach, closeTo(1.25, 0.01));
+      expect(at075.minZoom, closeTo(0.875, 0.01));
+      expect(at075.maxZoom, closeTo(4.5, 0.01));
+    });
+
+    test('BlobInteraction debugFillProperties contains interaction properties (L778-L789)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const interaction = BlobInteraction(
+        enabled: true,
+        rotate: true,
+        zoom: true,
+        hover: true,
+        tilt: true,
+        strength: 1.2,
+        reach: 0.8,
+      );
+      interaction.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'enabled'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'rotate'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'zoom'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'hover'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'tilt'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'strength'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'reach'), isTrue);
+    });
+
+    test('BlobPerformance debugFillProperties contains performance properties (L902-L912)', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const performance = BlobPerformance(
+        maxFps: 30,
+        maxParticles: 2000,
+        interleave: true,
+        depthEffects: false,
+        adaptive: true,
+      );
+      performance.debugFillProperties(builder);
+      expect(builder.properties.any((p) => p.name == 'maxFps'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'maxParticles'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'interleave'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'depthEffects'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'adaptive'), isTrue);
     });
   });
 
