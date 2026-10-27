@@ -276,8 +276,8 @@ typedef BlobCustomNoiseFunction = double Function(
 
 `BlobMath` provides high-performance, allocation-free static utilities for sculpting 3D particles:
 
-- **`BlobMath.azimuth(px, pz)`**: Azimuthal angle $\phi = \text{atan2}(pz, px) \in [-\pi, \pi]$ (ideal for longitude/spiral twisting).
-- **`BlobMath.elevation(py)`**: Elevation angle $\theta = \text{asin}(py) \in [-\pi/2, \pi/2]$ with safe clamping against `NaN`.
+- **`BlobMath.azimuth(px, pz)`**: Azimuthal angle $\phi = \text{atan2}(pz, px)$, with $-\pi < \phi \le \pi$ (ideal for longitude/spiral twisting).
+- **`BlobMath.elevation(py)`**: Elevation angle $\theta = \text{asin}(py)$, with $-\pi/2 \le \theta \le \pi/2$, with safe clamping against `NaN`.
 - **`BlobMath.distance2D(x, z)`**: Planar radial distance $\sqrt{x^2 + z^2}$ from the Y-axis.
 - **`BlobMath.fastSimplex3D(x, y, z)`**: High-speed Simplex 3D noise for organic, terrain-like surfaces.
 - **`BlobMath.smoothstep(edge0, edge1, x)`**: Hermite interpolation for smooth borders and transitions.
