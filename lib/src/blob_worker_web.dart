@@ -110,6 +110,7 @@ class BlobWorker {
       stride: stride,
       depths: enableDepthSort ? _depths : null,
       displacements: shouldInterleave ? _displacements : null,
+      audio: p.audio,
     );
 
     if (enableDepthSort) {
