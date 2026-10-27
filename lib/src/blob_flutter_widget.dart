@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'blob_controller.dart';
+import 'blob_deprecation.dart';
 import 'blob_exception.dart';
 import 'blob_input_listener.dart';
 import 'blob_math.dart';
@@ -81,6 +82,15 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether the current execution context is inside a Flutter test environment.
   static bool get isRunningInTest => BlobShaderHelper.isRunningInTest;
+
+  /// Whether debug builds print a warning, once per call site, when a
+  /// deprecated parameter, setter or getter is used. The warning names the
+  /// `BlobStyle` replacement. Never printed in profile or release builds.
+  ///
+  /// Set to `false` to silence the warnings while migrating.
+  static bool get debugDeprecationWarnings => BlobDeprecation.enabled;
+  static set debugDeprecationWarnings(bool value) =>
+      BlobDeprecation.enabled = value;
 
   // ── Controller-managed parameter storage (nullable for conflict detection) ─
   final int? _particleCount;
@@ -181,6 +191,43 @@ class BlobFlutter extends StatefulWidget {
     );
   }
 
+  static T _legacyGetter<T>(String name, T value) {
+    BlobDeprecation.getter(name);
+    return value;
+  }
+
+  /// The deprecated constructor parameters, by name (null when not passed).
+  Map<String, Object?> get _legacyParameters => {
+        'particleCount': _particleCount,
+        'radius': _radius,
+        'pointSize': _pointSize,
+        'speed': _speed,
+        'tapScaleFactor': _tapScaleFactor,
+        'touchRadiusFactor': _touchRadiusFactor,
+        'gradient': _gradient,
+        'isColorAnimated': _isColorAnimated,
+        'colorAnimationSpeed': _colorAnimationSpeed,
+        'waveIntensity': _waveIntensity,
+        'hover': _hover,
+        'dragRotation': _dragRotation,
+        'hoverRotation': _hoverRotation,
+        'pinchToScale': _pinchToScale,
+        'rotationX': _rotationX,
+        'rotationY': _rotationY,
+        'noiseType': _noiseType,
+        'customNoise': _customNoise,
+        'autoFit': _autoFit,
+        'radiusFactor': _radiusFactor,
+        'webTemporalInterleaving': _webTemporalInterleaving,
+        'maxWebParticles': _maxWebParticles,
+        'isComplex': _isComplex,
+        'enableDepthSort': _enableDepthSort,
+        'enableDepthCueing': _enableDepthCueing,
+        'depthCueingFactor': _depthCueingFactor,
+        'blendMode': _blendMode,
+        'maxFps': _maxFps,
+      };
+
   bool get _hasLegacyParameters =>
       _particleCount != null ||
       _radius != null ||
@@ -218,20 +265,22 @@ class BlobFlutter extends StatefulWidget {
   ///
   /// Default: `false`.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get autoFit => effectiveStyle.shape.fitParent;
+  bool get autoFit => _legacyGetter('autoFit', effectiveStyle.shape.fitParent);
 
   /// Multiplier applied to half the minimum container dimension when [autoFit] is enabled.
   ///
   /// Default: 0.85 (leaves 15% breathing room for wave undulations and particle displacement).
   @Deprecated(_kLegacyGetterDeprecation)
-  double get radiusFactor => effectiveStyle.shape.fitFactor;
+  double get radiusFactor =>
+      _legacyGetter('radiusFactor', effectiveStyle.shape.fitFactor);
 
   /// Whether temporal interleaving is enabled on Flutter Web to alternate particle updates
   /// across successive frames for smooth 60 FPS performance on single-threaded JavaScript.
   ///
   /// Default: `true`.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get webTemporalInterleaving => effectiveStyle.performance.webInterleave;
+  bool get webTemporalInterleaving => _legacyGetter(
+      'webTemporalInterleaving', effectiveStyle.performance.webInterleave);
 
   /// Maximum particle cap automatically enforced when running on Flutter Web.
   ///
@@ -239,7 +288,8 @@ class BlobFlutter extends StatefulWidget {
   /// (e.g. 5,000 to 10,000) are configured for native platforms.
   /// Default: `3000`. Set to `null` to disable capping.
   @Deprecated(_kLegacyGetterDeprecation)
-  int? get maxWebParticles => effectiveStyle.performance.webMaxParticles;
+  int? get maxWebParticles => _legacyGetter(
+      'maxWebParticles', effectiveStyle.performance.webMaxParticles);
 
   /// Whether temporal interleaving / striding across frames is enabled.
   ///
@@ -247,26 +297,32 @@ class BlobFlutter extends StatefulWidget {
   /// (even and odd strides) to cut CPU computation time in half.
   /// When `false` (default), all particles are computed fully on every frame.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get isComplex => effectiveStyle.performance.interleave;
+  bool get isComplex =>
+      _legacyGetter('isComplex', effectiveStyle.performance.interleave);
 
   /// Whether depth sorting (Painter's algorithm: back-to-front rendering) is enabled.
   ///
   /// When `true` (default), particles are sorted by their 3D depth (Z) so that
   /// foreground particles properly occlude background particles.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get enableDepthSort => effectiveStyle.performance.depthEffects;
+  bool get enableDepthSort =>
+      _legacyGetter('enableDepthSort', effectiveStyle.performance.depthEffects);
 
   /// Whether depth-cueing (size attenuation across depth slices) is enabled.
   ///
   /// When `true` (default), distant particles appear smaller and nearer particles appear larger.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get enableDepthCueing => effectiveStyle.shape.depth > 0.0;
+  bool get enableDepthCueing =>
+      _legacyGetter('enableDepthCueing', effectiveStyle.shape.depth > 0.0);
 
   /// Intensity of depth-cueing perspective scaling. Range: `[0.0, 1.0]`. Default: 0.4.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get depthCueingFactor =>
+  double get depthCueingFactor => _legacyGetter(
+      'depthCueingFactor',
       _depthCueingFactor ??
-      (effectiveStyle.shape.depth > 0.0 ? effectiveStyle.shape.depth : 0.4);
+          (effectiveStyle.shape.depth > 0.0
+              ? effectiveStyle.shape.depth
+              : 0.4));
 
   /// Upper bound on animation frames computed per second.
   ///
@@ -274,19 +330,21 @@ class BlobFlutter extends StatefulWidget {
   /// decorative backgrounds roughly halves CPU, GPU and battery usage on 60 Hz
   /// screens, and more on 90/120 Hz screens.
   @Deprecated(_kLegacyGetterDeprecation)
-  int? get maxFps => effectiveStyle.performance.maxFps;
+  int? get maxFps => _legacyGetter('maxFps', effectiveStyle.performance.maxFps);
 
   /// Total number of particles. Default: 5000.
   @Deprecated(_kLegacyGetterDeprecation)
-  int get particleCount => effectiveStyle.shape.particles;
+  int get particleCount =>
+      _legacyGetter('particleCount', effectiveStyle.shape.particles);
 
   /// Base unscaled radius of the 3D particle sphere or planar surface in logical pixels.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get radius => effectiveStyle.shape.radius;
+  double get radius => _legacyGetter('radius', effectiveStyle.shape.radius);
 
   /// Visual diameter of each rendered particle point in logical pixels.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get pointSize => effectiveStyle.shape.pointSize;
+  double get pointSize =>
+      _legacyGetter('pointSize', effectiveStyle.shape.pointSize);
 
   /// Optional external [BlobController] to inspect and dynamically modify blob
   /// properties (radius, rotation, speed, noise type, colors, dispersion) at runtime.
@@ -297,73 +355,88 @@ class BlobFlutter extends StatefulWidget {
 
   /// Impulse intensity multiplier applied to particle dispersion upon touch, tap, or click.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get tapScaleFactor => effectiveStyle.interaction.strength;
+  double get tapScaleFactor =>
+      _legacyGetter('tapScaleFactor', effectiveStyle.interaction.strength);
 
   /// Area of influence multiplier for interactive pointer touches relative to [radius].
   @Deprecated(_kLegacyGetterDeprecation)
-  double get touchRadiusFactor => effectiveStyle.interaction.reach;
+  double get touchRadiusFactor =>
+      _legacyGetter('touchRadiusFactor', effectiveStyle.interaction.reach);
 
   /// The color gradient applied to particles via the GPU fragment shader.
   @Deprecated(_kLegacyGetterDeprecation)
-  Gradient get gradient => effectiveStyle.colors.gradient;
+  Gradient get gradient =>
+      _legacyGetter('gradient', effectiveStyle.colors.gradient);
 
   /// The canvas blend mode applied when drawing particle points.
   ///
   /// Defaults to [BlendMode.srcOver]. Using additive blend modes like
   /// [BlendMode.plus] or [BlendMode.screen] produces vivid neon and glowing visuals.
   @Deprecated(_kLegacyGetterDeprecation)
-  BlendMode get blendMode => effectiveStyle.colors.blendMode;
+  BlendMode get blendMode =>
+      _legacyGetter('blendMode', effectiveStyle.colors.blendMode);
 
   /// Playback speed multiplier for procedural noise deformations and wave undulations.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get speed => effectiveStyle.motion.speed;
+  double get speed => _legacyGetter('speed', effectiveStyle.motion.speed);
 
   /// Whether the shader gradient dynamically flows and shifts across particles over time.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get isColorAnimated => effectiveStyle.colors.flow > 0.0;
+  bool get isColorAnimated =>
+      _legacyGetter('isColorAnimated', effectiveStyle.colors.flow > 0.0);
 
   /// Speed multiplier for the GPU color gradient flow animation.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get colorAnimationSpeed =>
+  double get colorAnimationSpeed => _legacyGetter(
+      'colorAnimationSpeed',
       _colorAnimationSpeed ??
-      (effectiveStyle.colors.flow > 0.0 ? effectiveStyle.colors.flow : 1.0);
+          (effectiveStyle.colors.flow > 0.0
+              ? effectiveStyle.colors.flow
+              : 1.0));
 
   /// Intensity of wave distortion and refraction shimmer applied to the color shader.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get waveIntensity => effectiveStyle.colors.shimmer;
+  double get waveIntensity =>
+      _legacyGetter('waveIntensity', effectiveStyle.colors.shimmer);
 
   /// Whether particles disperse and react to mouse cursor hovering without clicking.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get hover => effectiveStyle.interaction.hover;
+  bool get hover => _legacyGetter('hover', effectiveStyle.interaction.hover);
 
   /// Whether mouse/touch drag gestures rotate and spin the 3D object on the canvas.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get dragRotation => effectiveStyle.interaction.rotate;
+  bool get dragRotation =>
+      _legacyGetter('dragRotation', effectiveStyle.interaction.rotate);
 
   /// Whether moving the mouse cursor without clicking applies subtle 3D tilt towards the cursor.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get hoverRotation => effectiveStyle.interaction.tilt;
+  bool get hoverRotation =>
+      _legacyGetter('hoverRotation', effectiveStyle.interaction.tilt);
 
   /// Whether multi-touch pinch-to-scale zooming is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get pinchToScale => effectiveStyle.interaction.zoom;
+  bool get pinchToScale =>
+      _legacyGetter('pinchToScale', effectiveStyle.interaction.zoom);
 
   /// Initial persistent 3D orientation angle around the horizontal X-axis (pitch/tilt) in radians.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get rotationX => effectiveStyle.shape.rotationX;
+  double get rotationX =>
+      _legacyGetter('rotationX', effectiveStyle.shape.rotationX);
 
   /// Initial persistent 3D orientation angle around the vertical Y-axis (yaw/turn) in radians.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get rotationY => effectiveStyle.shape.rotationY;
+  double get rotationY =>
+      _legacyGetter('rotationY', effectiveStyle.shape.rotationY);
 
   /// The procedural mathematical deformation algorithm used to sculpt the particle mesh.
   @Deprecated(_kLegacyGetterDeprecation)
-  BlobNoiseType get noiseType => effectiveStyle.shape.noise.type;
+  BlobNoiseType get noiseType =>
+      _legacyGetter('noiseType', effectiveStyle.shape.noise.type);
 
   /// User-defined procedural noise algorithm when [noiseType] is [BlobNoiseType.custom].
   @Deprecated(_kLegacyGetterDeprecation)
-  BlobCustomNoiseFunction? get customNoise =>
-      _customNoise ?? effectiveStyle.shape.noise.function;
+  BlobCustomNoiseFunction? get customNoise => _legacyGetter(
+      'customNoise', _customNoise ?? effectiveStyle.shape.noise.function);
 
   /// Optional callback invoked when an error occurs during shader compilation,
   /// asset loading, or background worker isolate execution.
@@ -863,6 +936,8 @@ class _ParticleBlobState extends State<BlobFlutter>
 
     _ownsController = widget.controller == null;
     _fallbackGradient = widget.effectiveStyle.colors.gradient;
+    BlobDeprecation.parameters('BlobFlutter', widget._legacyParameters,
+        hasStyle: widget.style != null);
     _controller = widget.controller ?? _createOwnedController();
 
     _lastParticleCount = _controller.effectiveParticleCount;
@@ -891,39 +966,40 @@ class _ParticleBlobState extends State<BlobFlutter>
     final BlobStyle base = widget.style ?? const BlobStyle();
     // Deprecated per-property parameters are forwarded so the controller keeps
     // their exact legacy semantics (e.g. a depth factor while cueing is off).
-    return BlobController(
-      style: base,
-      isPaused: !_effectiveAutoPlay,
-      particleCount: widget._particleCount,
-      radius: widget._radius,
-      pointSize: widget._pointSize,
-      speed: widget._speed,
-      tapScaleFactor: widget._tapScaleFactor,
-      touchRadiusFactor: widget._touchRadiusFactor,
-      gradient: widget._gradient,
-      isColorAnimated: widget._isColorAnimated,
-      colorAnimationSpeed: widget._colorAnimationSpeed,
-      waveIntensity: widget._waveIntensity,
-      hover: widget._hover,
-      dragRotation: widget._dragRotation,
-      hoverRotation: widget._hoverRotation,
-      pinchToScale: widget._pinchToScale,
-      rotationX: widget._rotationX,
-      rotationY: widget._rotationY,
-      noiseType: widget._noiseType,
-      customNoise: widget._customNoise,
-      autoFit: widget._autoFit,
-      radiusFactor: widget._radiusFactor,
-      webTemporalInterleaving: widget._webTemporalInterleaving,
-      maxWebParticles:
-          widget._maxWebParticles ?? base.performance.webMaxParticles,
-      isComplex: widget._isComplex,
-      enableDepthSort: widget._enableDepthSort,
-      enableDepthCueing: widget._enableDepthCueing,
-      depthCueingFactor: widget._depthCueingFactor,
-      blendMode: widget._blendMode,
-      maxFps: widget._maxFps,
-    );
+    // The widget already warned about these parameters.
+    return BlobDeprecation.silently(() => BlobController(
+          style: base,
+          isPaused: !_effectiveAutoPlay,
+          particleCount: widget._particleCount,
+          radius: widget._radius,
+          pointSize: widget._pointSize,
+          speed: widget._speed,
+          tapScaleFactor: widget._tapScaleFactor,
+          touchRadiusFactor: widget._touchRadiusFactor,
+          gradient: widget._gradient,
+          isColorAnimated: widget._isColorAnimated,
+          colorAnimationSpeed: widget._colorAnimationSpeed,
+          waveIntensity: widget._waveIntensity,
+          hover: widget._hover,
+          dragRotation: widget._dragRotation,
+          hoverRotation: widget._hoverRotation,
+          pinchToScale: widget._pinchToScale,
+          rotationX: widget._rotationX,
+          rotationY: widget._rotationY,
+          noiseType: widget._noiseType,
+          customNoise: widget._customNoise,
+          autoFit: widget._autoFit,
+          radiusFactor: widget._radiusFactor,
+          webTemporalInterleaving: widget._webTemporalInterleaving,
+          maxWebParticles:
+              widget._maxWebParticles ?? base.performance.webMaxParticles,
+          isComplex: widget._isComplex,
+          enableDepthSort: widget._enableDepthSort,
+          enableDepthCueing: widget._enableDepthCueing,
+          depthCueingFactor: widget._depthCueingFactor,
+          blendMode: widget._blendMode,
+          maxFps: widget._maxFps,
+        ));
   }
 
   /// Forwards changes of deprecated per-property parameters to the owned
@@ -1231,6 +1307,8 @@ class _ParticleBlobState extends State<BlobFlutter>
   @override
   void didUpdateWidget(BlobFlutter oldWidget) {
     super.didUpdateWidget(oldWidget);
+    BlobDeprecation.parameters('BlobFlutter', widget._legacyParameters,
+        hasStyle: widget.style != null);
 
     final conflicts = BlobFlutter.findConflictingParameters(widget);
     if (widget.controller != null && conflicts.isNotEmpty) {
@@ -1265,7 +1343,7 @@ class _ParticleBlobState extends State<BlobFlutter>
           // such as the auto-fit radius are preserved.
           controller.style = _rebaseStyle(controller.style, oldStyle, newStyle);
         }
-        _applyLegacyParameterChanges(oldWidget);
+        BlobDeprecation.silently(() => _applyLegacyParameterChanges(oldWidget));
       });
     }
 
@@ -1488,7 +1566,8 @@ class _ParticleBlobState extends State<BlobFlutter>
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted &&
                       (_controller.radius - responsiveRadius).abs() > 0.5) {
-                    _controller.setRadius(responsiveRadius);
+                    BlobDeprecation.silently(
+                        () => _controller.setRadius(responsiveRadius));
                   }
                 });
               }
