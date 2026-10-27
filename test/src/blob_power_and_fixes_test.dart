@@ -7,6 +7,7 @@ import 'package:blob_flutter/src/blob_flutter_widget.dart';
 import 'package:blob_flutter/src/blob_math.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_painter.dart';
+import 'package:blob_flutter/src/blob_style.dart';
 import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_touch_manager.dart';
 import 'package:blob_flutter/src/blob_visibility_manager.dart';
@@ -390,6 +391,34 @@ void main() {
       }
       expect(state.isIdle, isTrue);
       expect(state.isTickerActive, isFalse);
+    });
+
+    testWidgets('audio wakes an idle blob and keeps it ticking',
+        (tester) async {
+      final controller = BlobController(
+        style: const BlobStyle(
+          motion: BlobMotion(speed: 0.0),
+          shape: BlobShape(particles: 300),
+        ),
+      );
+      await tester.pumpWidget(_host(BlobFlutter(controller: controller)));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      final state = _state(tester);
+      expect(state.isIdle, isTrue);
+
+      controller.setAudioLevels(bass: 0.8);
+      expect(state.isTickerActive, isTrue);
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.isIdle, isFalse);
+
+      controller.clearAudio();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(state.isIdle, isTrue);
+      controller.dispose();
     });
 
     testWidgets('autoPauseWhenIdle: false keeps ticking', (tester) async {
