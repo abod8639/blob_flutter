@@ -194,6 +194,7 @@ class BlobWorker {
     int frameIndex = 0;
     Float32List rawPoints = Float32List(0);
     Float32List depths = Float32List(0);
+    Float32List displacements = Float32List(0);
     final Int32List binCounts = Int32List(64);
     final Int32List binOffsets = Int32List(64);
     Uint8List particleBins = Uint8List(0);
@@ -230,6 +231,7 @@ class BlobWorker {
       if (rawPoints.length != count * 2) {
         rawPoints = Float32List(count * 2);
         depths = Float32List(count);
+        displacements = Float32List(count);
         particleBins = Uint8List(count);
         frameIndex = 0;
       }
@@ -249,12 +251,10 @@ class BlobWorker {
       }
 
       final bool enableDepthSort = p.enableDepthSort;
-      // Interleaved frames only refresh half of the particles, so they must be
-      // projected into the worker-owned [rawPoints] that always holds the latest
-      // positions. The recycled [output] buffer is two frames old (double
-      // buffering) and would show stale particles.
-      final Float32List targetBuffer =
-          enableDepthSort || shouldInterleave ? rawPoints : output;
+      // Interleaved frames refresh the noise of half of the particles; the
+      // cache in [displacements] lets every particle be projected anyway, so
+      // the recycled [output] buffer is always fully rewritten.
+      final Float32List targetBuffer = enableDepthSort ? rawPoints : output;
 
       BlobMath.projectParticles(
         count: p.count,
@@ -280,6 +280,7 @@ class BlobWorker {
         startIndex: startIndex,
         stride: stride,
         depths: enableDepthSort ? depths : null,
+        displacements: shouldInterleave ? displacements : null,
       );
 
       if (enableDepthSort) {
@@ -293,8 +294,6 @@ class BlobWorker {
           scratchParticleBins: particleBins,
           numBins: 64,
         );
-      } else if (shouldInterleave) {
-        output.setRange(0, p.count * 2, rawPoints);
       }
 
       // Transfer ownership back to main isolate — zero-copy on native.
