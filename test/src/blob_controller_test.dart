@@ -591,6 +591,55 @@ void main() {
     });
 
     test(
+        'BlobController interaction and performance getters delegate to style (L391, L396)',
+        () {
+      final controller = BlobController(
+        style: const BlobStyle(
+          interaction: BlobInteraction.full,
+          performance: BlobPerformance.battery,
+        ),
+      );
+      expect(controller.interaction, BlobInteraction.full);
+      expect(controller.performance, BlobPerformance.battery);
+
+      controller.interaction = BlobInteraction.none;
+      expect(controller.interaction, BlobInteraction.none);
+
+      controller.performance = BlobPerformance.quality;
+      expect(controller.performance, BlobPerformance.quality);
+
+      controller.dispose();
+    });
+
+    test(
+        'BlobController.maxParticles getter delegates to _maxParticles (L587)',
+        () {
+      final controller = BlobController(
+        style: const BlobStyle(
+          performance: BlobPerformance(maxParticles: 1500),
+        ),
+      );
+      expect(controller.maxParticles, 1500);
+
+      controller.performance = const BlobPerformance(maxParticles: 3500);
+      expect(controller.maxParticles, 3500);
+
+      final defaultController = BlobController();
+      expect(defaultController.maxParticles, isNull);
+
+      controller.dispose();
+      defaultController.dispose();
+    });
+
+    test('_onAnimationTick returns early when _animation is null (L527)', () {
+      final controller = BlobController();
+      expect(controller.isAnimating, isFalse);
+      controller.debugOnAnimationTick(const Duration(milliseconds: 50));
+      expect(controller.isAnimating, isFalse);
+      controller.dispose();
+    });
+
+    test(
         'webTemporalInterleaving, maxWebParticles, and effectiveParticleCount work as expected',
         () {
       final controller = BlobController(
