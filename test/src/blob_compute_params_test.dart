@@ -74,7 +74,7 @@ void main() {
       );
 
       final message = params.toMessage();
-      expect(message.length, 21);
+      expect(message.length, 22);
       expect(message[0], 500);
       expect(message[1], 180.0);
       expect(message[2], 1.5);
