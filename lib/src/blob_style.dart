@@ -805,8 +805,9 @@ class BlobPerformance with Diagnosticable {
   /// Upper limit on particles on every platform, or `null` for no limit.
   final int? maxParticles;
 
-  /// Whether each frame updates only half of the particles, alternating
-  /// halves. Halves CPU work with barely visible difference.
+  /// Whether each frame refreshes the noise of only half of the particles,
+  /// alternating halves. Every particle is still rotated and projected each
+  /// frame, so the shape stays intact while CPU work drops sharply.
   final bool interleave;
 
   /// Whether far particles may be drawn smaller and dimmer (see
