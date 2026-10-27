@@ -258,11 +258,11 @@ void main() {
     });
 
     test('BlobColors.rainbow constructor sets isRainbow and blendMode (L597-L598)', () {
-      const rainbow = BlobColors.rainbow(blendMode: BlendMode.screen);
+      final rainbow = BlobColors.rainbow(blendMode: BlendMode.screen);
       expect(rainbow.isRainbow, isTrue);
       expect(rainbow.blendMode, BlendMode.screen);
 
-      const defaultRainbow = BlobColors.rainbow();
+      final defaultRainbow = BlobColors.rainbow();
       expect(defaultRainbow.isRainbow, isTrue);
       expect(defaultRainbow.blendMode, BlendMode.srcOver);
     });
