@@ -25,6 +25,9 @@ ProjectParamsFlat _params({
   bool isComplex = false,
   bool webTemporalInterleaving = false,
   bool enableDepthSort = false,
+  double rotationY = 0.0,
+  double autoRotationSpeed = 0.5,
+  BlobNoiseType noiseType = BlobNoiseType.harmonic,
 }) {
   return ProjectParamsFlat(
     count: count,
@@ -32,19 +35,53 @@ ProjectParamsFlat _params({
     blobiness: 1.0,
     dispersion: 0.0,
     rotationX: 0.0,
-    rotationY: 0.0,
+    rotationY: rotationY,
     time: time,
     viewportWidth: 400.0,
     viewportHeight: 400.0,
     encodedTouches: Float32List(0),
-    autoRotationSpeed: 0.5,
+    autoRotationSpeed: autoRotationSpeed,
     noiseFrequency: 1.0,
     viewDistance: 2.0,
-    noiseTypeIndex: BlobNoiseType.harmonic.index,
+    noiseTypeIndex: noiseType.index,
     isComplex: isComplex,
     webTemporalInterleaving: webTemporalInterleaving,
     enableDepthSort: enableDepthSort,
   );
+}
+
+/// Full, non-interleaved projection of [p] — what a frame should look like.
+Float32List _reference(ProjectParamsFlat p, Float32List sphere) {
+  final out = Float32List(p.count * 2);
+  BlobMath.projectParticles(
+    count: p.count,
+    radius: p.radius,
+    blobiness: p.blobiness,
+    dispersion: p.dispersion,
+    rotationX: p.rotationX,
+    rotationY: p.rotationY,
+    time: p.time,
+    viewportWidth: p.viewportWidth,
+    viewportHeight: p.viewportHeight,
+    activeTouches: p.encodedTouches,
+    baseSphere: sphere,
+    projectedPoints: out,
+    autoRotationSpeed: p.autoRotationSpeed,
+    noiseFrequency: p.noiseFrequency,
+    viewDistance: p.viewDistance,
+    noiseType: BlobNoiseType.values[p.noiseTypeIndex],
+  );
+  return out;
+}
+
+void _expectPoints(Float32List actual, Float32List expected,
+    {bool Function(int particle)? only}) {
+  for (int i = 0; i < expected.length ~/ 2; i++) {
+    if (only != null && !only(i)) continue;
+    expect(actual[i * 2], closeTo(expected[i * 2], 1e-3), reason: 'x of $i');
+    expect(actual[i * 2 + 1], closeTo(expected[i * 2 + 1], 1e-3),
+        reason: 'y of $i');
+  }
 }
 
 Widget _host(Widget child) {
@@ -122,45 +159,84 @@ void main() {
   });
 
   group('Workers', () {
-    test('native worker keeps interleaved particles from the latest frame',
+    test('native worker rotates every particle on interleaved frames',
         () async {
       const count = 40;
+      final sphere = BlobMath.generateFibonacciSphere(count);
       final worker = native.BlobWorker();
-      await worker.init(BlobMath.generateFibonacciSphere(count), count);
+      await worker.init(sphere, count);
+
+      ProjectParamsFlat at(double time, double rotY) => _params(
+          count: count,
+          time: time,
+          rotationY: rotY,
+          autoRotationSpeed: 0.0,
+          isComplex: true);
 
       // Mimic the coordinator's double buffering: frame N recycles frame N-2.
-      final f0 = Float32List.fromList((await worker
-          .compute(_params(count: count, time: 0.0, isComplex: true)))!);
-      final f1 = Float32List.fromList((await worker
-          .compute(_params(count: count, time: 1.0, isComplex: true)))!);
-      final f2 = (await worker.compute(
-          _params(count: count, time: 2.0, isComplex: true), f0))!;
+      final f0 = Float32List.fromList((await worker.compute(at(0.0, 0.0)))!);
+      final f1 = Float32List.fromList((await worker.compute(at(0.0, 0.8)))!);
+      // Same noise time, new rotation: the whole blob follows the camera,
+      // including the half whose noise was not refreshed.
+      _expectPoints(f1, _reference(at(0.0, 0.8), sphere));
 
-      // Frame 2 only refreshes even particles; odd particle 1 must hold its
-      // frame-1 position, not the two-frame-old position from the recycled buffer.
-      expect(f2[2], f1[2]);
-      expect(f2[3], f1[3]);
-      expect(f2[2], isNot(f0[2]));
-      // Even particle 2 is refreshed (particle 0 sits on the pole, so its x is fixed).
-      expect(f2[4] != f1[4] || f2[5] != f1[5], isTrue);
+      final f2 = (await worker.compute(at(1.0, 0.8), f0))!;
+      // Even particles get fresh noise; odd ones reuse last frame's noise
+      // under the current rotation — never the recycled two-frame-old buffer.
+      _expectPoints(f2, _reference(at(1.0, 0.8), sphere), only: (i) => i.isEven);
+      _expectPoints(f2, f1, only: (i) => i.isOdd);
 
       worker.dispose();
     });
+
+    for (final type in [BlobNoiseType.harmonic, BlobNoiseType.wave]) {
+      test('web worker interleaving keeps the ${type.name} shape intact',
+          () async {
+        const count = 64;
+        final sphere = BlobMath.generateFibonacciSphere(count);
+        final worker = web.BlobWorker();
+        await worker.init(sphere, count);
+
+        ProjectParamsFlat at(double rotY, {bool sort = false}) => _params(
+            count: count,
+            time: 0.5,
+            rotationY: rotY,
+            autoRotationSpeed: 0.0,
+            noiseType: type,
+            webTemporalInterleaving: true,
+            enableDepthSort: sort);
+
+        await worker.compute(at(0.0));
+        // Rotating between frames used to leave half the particles at the
+        // old angle, tearing the blob apart.
+        _expectPoints((await worker.compute(at(0.6)))!,
+            _reference(at(0.6), sphere));
+        _expectPoints((await worker.compute(at(1.2)))!,
+            _reference(at(1.2), sphere));
+
+        worker.dispose();
+      });
+    }
 
     test('web worker honors webTemporalInterleaving', () async {
       const count = 40;
       final worker = web.BlobWorker();
       await worker.init(BlobMath.generateFibonacciSphere(count), count);
 
-      final f0 = Float32List.fromList((await worker.compute(
-          _params(count: count, time: 0.0, webTemporalInterleaving: true)))!);
-      final f1 = (await worker.compute(
-          _params(count: count, time: 1.0, webTemporalInterleaving: true)))!;
+      final sphere = BlobMath.generateFibonacciSphere(count);
+      ProjectParamsFlat at(double time) => _params(
+          count: count,
+          time: time,
+          autoRotationSpeed: 0.0,
+          webTemporalInterleaving: true);
 
-      // Second frame only updates odd particles.
-      expect(f1[0], f0[0]);
-      expect(f1[1], f0[1]);
-      expect(f1[2], isNot(f0[2]));
+      await worker.compute(at(0.0));
+      final f1 = (await worker.compute(at(1.0)))!;
+
+      // Second frame refreshes the noise of odd particles only.
+      final fresh = _reference(at(1.0), sphere);
+      _expectPoints(f1, fresh, only: (i) => i.isOdd);
+      expect(f1[4] != fresh[4] || f1[5] != fresh[5], isTrue);
 
       worker.dispose();
     });
