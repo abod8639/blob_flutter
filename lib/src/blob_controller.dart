@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'blob_audio.dart';
+import 'blob_deprecation.dart';
 import 'blob_math.dart';
 import 'blob_noise_type.dart';
 import 'blob_style.dart';
@@ -237,6 +238,51 @@ class BlobController extends ChangeNotifier {
     assert(
       effectiveMin > 0.0 && effectiveMin <= effectiveMax,
       "BlobController: 'minScale' ($effectiveMin) must be greater than 0.0 and less than or equal to 'maxScale' ($effectiveMax).",
+    );
+
+    BlobDeprecation.parameters(
+      'BlobController',
+      {
+        'radius': radius,
+        'pointSize': pointSize,
+        'particleCount': particleCount,
+        'speed': speed,
+        'minScale': minScale,
+        'maxScale': maxScale,
+        'centerOffset': centerOffset,
+        'alignment': alignment,
+        'dampingFactor': dampingFactor,
+        'tapScaleFactor': tapScaleFactor,
+        'touchRadiusFactor': touchRadiusFactor,
+        'autoRotationSpeed': autoRotationSpeed,
+        'blobiness': blobiness,
+        'noiseFrequency': noiseFrequency,
+        'viewDistance': viewDistance,
+        'rotationX': rotationX,
+        'rotationY': rotationY,
+        'hover': hover,
+        'isColorAnimated': isColorAnimated,
+        'colorAnimationSpeed': colorAnimationSpeed,
+        'waveIntensity': waveIntensity,
+        'pinchToScale': pinchToScale,
+        'dragRotation': dragRotation,
+        'hoverRotation': hoverRotation,
+        'noiseType': noiseType,
+        'customNoise': customNoise,
+        'gradient': gradient,
+        'blendMode': blendMode,
+        'autoFit': autoFit,
+        'radiusFactor': radiusFactor,
+        'webTemporalInterleaving': webTemporalInterleaving,
+        'isComplex': isComplex,
+        'enableDepthSort': enableDepthSort,
+        'enableDepthCueing': enableDepthCueing,
+        'depthCueingFactor': depthCueingFactor,
+        'maxFps': maxFps,
+        'maxWebParticles':
+            maxWebParticles == _kUnsetInt ? null : maxWebParticles,
+      },
+      hasStyle: style != null,
     );
 
     _assignStyle(style ?? _defaultStyle);
@@ -750,6 +796,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotationX(double value) {
+    BlobDeprecation.method('setRotationX');
     if (_baseRotationX != value) {
       _baseRotationX = value;
       notifyListeners();
@@ -760,6 +807,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotationY(double value) {
+    BlobDeprecation.method('setRotationY');
     if (_baseRotationY != value) {
       _baseRotationY = value;
       notifyListeners();
@@ -770,6 +818,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRotation({double? x, double? y}) {
+    BlobDeprecation.method('setRotation');
     bool changed = false;
     if (x != null && _baseRotationX != x) {
       _baseRotationX = x;
@@ -815,6 +864,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRadius(double value) {
+    BlobDeprecation.method('setRadius');
     final clamped = value.clamp(1.0, 5000.0);
     if (_radius != clamped) {
       _radius = clamped;
@@ -826,6 +876,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setPointSize(double value) {
+    BlobDeprecation.method('setPointSize');
     final clamped = value.clamp(0.1, 100.0);
     if (_pointSize != clamped) {
       _pointSize = clamped;
@@ -838,6 +889,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setParticleCount(int value) {
+    BlobDeprecation.method('setParticleCount');
     final clamped = value.clamp(10, 100000);
     if (_particleCount != clamped) {
       _particleCount = clamped;
@@ -849,6 +901,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setWebTemporalInterleaving(bool value) {
+    BlobDeprecation.method('setWebTemporalInterleaving');
     if (_webTemporalInterleaving != value) {
       _webTemporalInterleaving = value;
       notifyListeners();
@@ -859,6 +912,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setMaxWebParticles(int? value) {
+    BlobDeprecation.method('setMaxWebParticles');
     assert(
       value == null || value > 0,
       "BlobController: 'maxWebParticles' must be positive or null (received $value). "
@@ -874,6 +928,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setMaxFps(int? value) {
+    BlobDeprecation.method('setMaxFps');
     assert(
       value == null || value > 0,
       "BlobController: 'maxFps' must be positive or null (received $value). "
@@ -889,6 +944,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsComplex(bool value) {
+    BlobDeprecation.method('setIsComplex');
     if (_isComplex != value) {
       _isComplex = value;
       notifyListeners();
@@ -899,6 +955,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setEnableDepthSort(bool value) {
+    BlobDeprecation.method('setEnableDepthSort');
     if (_enableDepthSort != value) {
       _enableDepthSort = value;
       notifyListeners();
@@ -909,6 +966,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setEnableDepthCueing(bool value) {
+    BlobDeprecation.method('setEnableDepthCueing');
     if (_enableDepthCueing != value) {
       _enableDepthCueing = value;
       notifyListeners();
@@ -919,6 +977,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setDepthCueingFactor(double value) {
+    BlobDeprecation.method('setDepthCueingFactor');
     final clamped = value.clamp(0.0, 1.0);
     if (_depthCueingFactor != clamped) {
       _depthCueingFactor = clamped;
@@ -929,6 +988,7 @@ class BlobController extends ChangeNotifier {
   /// Dynamically sets the scale multiplier. Clamped within `[minScale, maxScale]`.
   @Deprecated('Use zoomTo instead. Will be removed in 2.0.')
   void setScale(double value) {
+    BlobDeprecation.method('setScale');
     final clamped = value.clamp(_minScale, _maxScale);
     if (_scale != clamped) {
       _scale = clamped;
@@ -948,6 +1008,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setScaleLimits({double? minScale, double? maxScale}) {
+    BlobDeprecation.method('setScaleLimits');
     final double effectiveMin = minScale ?? _minScale;
     final double effectiveMax = maxScale ?? _maxScale;
 
@@ -1022,6 +1083,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setCenterOffset(Offset value) {
+    BlobDeprecation.method('setCenterOffset');
     if (_centerOffset != value) {
       _centerOffset = value;
       notifyListeners();
@@ -1032,6 +1094,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setAlignment(Alignment value) {
+    BlobDeprecation.method('setAlignment');
     if (_alignment != value) {
       _alignment = value;
       notifyListeners();
@@ -1042,6 +1105,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setPinchToScale(bool value) {
+    BlobDeprecation.method('setPinchToScale');
     if (_pinchToScale != value) {
       _pinchToScale = value;
       notifyListeners();
@@ -1052,6 +1116,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setAutoFit(bool value) {
+    BlobDeprecation.method('setAutoFit');
     if (_autoFit != value) {
       _autoFit = value;
       notifyListeners();
@@ -1062,6 +1127,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setRadiusFactor(double value) {
+    BlobDeprecation.method('setRadiusFactor');
     final clamped = value.clamp(0.05, 2.0);
     if (_radiusFactor != clamped) {
       _radiusFactor = clamped;
@@ -1075,6 +1141,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlobiness(double value) {
+    BlobDeprecation.method('setBlobiness');
     final clamped = value.clamp(0.0, 5.0);
     if (_blobiness != clamped) {
       _blobiness = clamped;
@@ -1086,6 +1153,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setSpeed(double value) {
+    BlobDeprecation.method('setSpeed');
     final clamped = value.clamp(0.0, 10.0);
     if (_speed != clamped) {
       _speed = clamped;
@@ -1106,6 +1174,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setTapScaleFactor(double value) {
+    BlobDeprecation.method('setTapScaleFactor');
     final clamped = value.clamp(0.0, double.infinity);
     if (_tapScaleFactor != clamped) {
       _tapScaleFactor = clamped;
@@ -1117,6 +1186,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setTouchRadiusFactor(double value) {
+    BlobDeprecation.method('setTouchRadiusFactor');
     final clamped = value.clamp(0.1, 10.0);
     if (_touchRadiusFactor != clamped) {
       _touchRadiusFactor = clamped;
@@ -1128,6 +1198,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setDampingFactor(double value) {
+    BlobDeprecation.method('setDampingFactor');
     final clamped = value.clamp(0.0, 1.0);
     if (_dampingFactor != clamped) {
       _dampingFactor = clamped;
@@ -1139,6 +1210,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
   void setAutoRotationSpeed(double value) {
+    BlobDeprecation.method('setAutoRotationSpeed');
     final clamped = value.clamp(-3.0, 3.0);
     if (_autoRotationSpeed != clamped) {
       _autoRotationSpeed = clamped;
@@ -1150,6 +1222,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setNoiseFrequency(double value) {
+    BlobDeprecation.method('setNoiseFrequency');
     final clamped = value.clamp(0.1, 5.0);
     if (_noiseFrequency != clamped) {
       _noiseFrequency = clamped;
@@ -1161,6 +1234,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setNoiseType(BlobNoiseType value) {
+    BlobDeprecation.method('setNoiseType');
     if (_noiseType != value) {
       _noiseType = value;
       notifyListeners();
@@ -1173,6 +1247,7 @@ class BlobController extends ChangeNotifier {
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setCustomNoise(BlobCustomNoiseFunction? value,
       {bool switchToCustom = true}) {
+    BlobDeprecation.method('setCustomNoise');
     if (_customNoise != value ||
         (switchToCustom && _noiseType != BlobNoiseType.custom)) {
       _customNoise = value;
@@ -1187,6 +1262,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
   void setViewDistance(double value) {
+    BlobDeprecation.method('setViewDistance');
     final clamped = value.clamp(0.8, 5.0);
     if (_viewDistance != clamped) {
       _viewDistance = clamped;
@@ -1198,6 +1274,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsRainbowMode(bool value) {
+    BlobDeprecation.method('setIsRainbowMode');
     if (_isRainbowMode != value) {
       _isRainbowMode = value;
       notifyListeners();
@@ -1208,6 +1285,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setIsColorAnimated(bool value) {
+    BlobDeprecation.method('setIsColorAnimated');
     if (_isColorAnimated != value) {
       _isColorAnimated = value;
       notifyListeners();
@@ -1218,6 +1296,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setColorAnimationSpeed(double value) {
+    BlobDeprecation.method('setColorAnimationSpeed');
     final clamped = value.clamp(0.0, 10.0);
     if (_colorAnimationSpeed != clamped) {
       _colorAnimationSpeed = clamped;
@@ -1229,6 +1308,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setWaveIntensity(double value) {
+    BlobDeprecation.method('setWaveIntensity');
     final clamped = value.clamp(0.0, 5.0);
     if (_waveIntensity != clamped) {
       _waveIntensity = clamped;
@@ -1240,6 +1320,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setGradient(Gradient? value) {
+    BlobDeprecation.method('setGradient');
     if (_gradient != value) {
       _gradient = value;
       notifyListeners();
@@ -1253,6 +1334,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlendMode(BlendMode value) {
+    BlobDeprecation.method('setBlendMode');
     if (_blendMode != value) {
       _blendMode = value;
       notifyListeners();
@@ -1263,6 +1345,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setHover(bool value) {
+    BlobDeprecation.method('setHover');
     if (_hover != value) {
       _hover = value;
       notifyListeners();
@@ -1272,12 +1355,16 @@ class BlobController extends ChangeNotifier {
   /// Alias for [setHover].
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
-  void setIsHoverEnabled(bool value) => setHover(value);
+  void setIsHoverEnabled(bool value) {
+    BlobDeprecation.method('setIsHoverEnabled');
+    BlobDeprecation.silently(() => setHover(value));
+  }
 
   /// Sets whether dragging/swiping rotates the blob in 3D.
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setDragRotation(bool value) {
+    BlobDeprecation.method('setDragRotation');
     if (_dragRotation != value) {
       _dragRotation = value;
       notifyListeners();
@@ -1288,6 +1375,7 @@ class BlobController extends ChangeNotifier {
   @Deprecated(
       'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
   void setHoverRotation(bool value) {
+    BlobDeprecation.method('setHoverRotation');
     if (_hoverRotation != value) {
       _hoverRotation = value;
       notifyListeners();
@@ -1345,7 +1433,8 @@ class BlobController extends ChangeNotifier {
   void resetScale() => zoomTo(1.0);
 
   /// Resets center offset translation back to [Offset.zero].
-  void resetCenterOffset() => setCenterOffset(Offset.zero);
+  void resetCenterOffset() =>
+      BlobDeprecation.silently(() => setCenterOffset(Offset.zero));
 
   /// Resets scale, center offset, and rotation.
   void resetGeometry() {
