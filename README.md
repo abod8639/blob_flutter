@@ -82,7 +82,6 @@ flutter pub add blob_flutter
 import 'package:blob_flutter/blob_flutter.dart';
 ```
 
-
 ### 3. Use
 
 The library has **three levels**. Start with the first and go further only when you need to.
@@ -110,13 +109,13 @@ BlobFlutter(
 )
 ```
 
-| Group | What it controls | Handy shortcuts |
-| :---- | :--------------- | :-------------- |
-| `BlobShape` | particles, size, noise, depth, position | `BlobShape.fill()` fills the parent |
-| `BlobMotion` | speed, intensity, spin, drag inertia | `BlobMotion.still` |
-| `BlobColors` | gradient, flow, shimmer, rainbow, blend mode | `.linear([...])`, `.radial`, `.sweep`, `.solid(c)`, `.rainbow()` |
-| `BlobInteraction` | tap push, drag rotate, pinch zoom, hover | `.none` (pass-through), `.touch` (default), `.full` |
-| `BlobPerformance` | max fps, particle caps, interleaving, depth effects | `.balanced` (default), `.battery`, `.quality`, `.auto` |
+| Group             | What it controls                                    | Handy shortcuts                                                  |
+| :---------------- | :-------------------------------------------------- | :--------------------------------------------------------------- |
+| `BlobShape`       | particles, size, noise, depth, position             | `BlobShape.fill()` fills the parent                              |
+| `BlobMotion`      | speed, intensity, spin, drag inertia                | `BlobMotion.still`                                               |
+| `BlobColors`      | gradient, flow, shimmer, rainbow, blend mode        | `.linear([...])`, `.radial`, `.sweep`, `.solid(c)`, `.rainbow()` |
+| `BlobInteraction` | tap push, drag rotate, pinch zoom, hover            | `.none` (pass-through), `.touch` (default), `.full`              |
+| `BlobPerformance` | max fps, particle caps, interleaving, depth effects | `.balanced` (default), `.battery`, `.quality`, `.auto`           |
 
 #### Level 3 — change it while running
 
@@ -218,17 +217,43 @@ blob.clearAudio();
 
 Each band moves the surface the way a vibrating membrane does, at its own scale:
 
-| Input | On the blob |
-| :---- | :---------- |
-| `bass` | The body swells, with a broad bulge drifting slowly around it. |
-| `mid` | Medium ripples. |
-| `treble` | A fine, fast shimmer. |
+| Input          | On the blob                                                                                                                    |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `bass`         | The body swells, with a broad bulge drifting slowly around it.                                                                 |
+| `mid`          | Medium ripples.                                                                                                                |
+| `treble`       | A fine, fast shimmer.                                                                                                          |
 | `audioPulse()` | A ripple starts at the point facing the camera and travels across the body, fading within about a second (up to four at once). |
 
 The deformation is added on top of the noise and rotates with the blob. It runs on its own clock, so speed, rotation and size stay as configured, and loud passages can never fold the surface through the centre. A blob with `speed: 0` keeps animating while sound is active.
 
 > [!NOTE]
 > **Upgrading from earlier versions:** the per-property parameters (`BlobFlutter(radius: ..., noiseType: ...)`) and controller setters (`setSpeed`, `setGradient`, …) still work but are **deprecated** and will be removed in 2.0. Your IDE shows the replacement for each one, e.g. `controller.setSpeed(2)` → `controller.motion = controller.motion.copyWith(speed: 2)`.
+
+In debug builds, each deprecated call site also prints a warning once, with the replacement filled in from your own values:
+
+```dart
+blob_flutter: BlobController(
+  speed,
+  blobiness,
+  hover,
+  pinchToScale,
+  noiseType,
+  gradient)
+  uses deprecated parameters that will be removed in blob_flutter 2.0.
+Move them into `style:`:
+  BlobController(
+    style: BlobStyle(
+      shape: BlobShape(noise: BlobNoise.vortex),
+      motion: BlobMotion(speed: 0.6, intensity: 1.2),
+      colors: BlobColors(gradient: …),
+      interaction: BlobInteraction(zoom: false, hover: true),
+    ),
+  )
+blob_flutter: BlobController.setSpeed() is deprecated and will be removed in blob_flutter 2.0.
+Use instead: controller.motion = controller.motion.copyWith(speed: value);
+```
+
+Nothing is printed in profile or release builds. To silence the warnings while you migrate, set `BlobFlutter.debugDeprecationWarnings = false;` (for example in `main()` or your test setup).
 
 > [!TIP]
 > When a `controller` is passed to `BlobFlutter`, it is the single source of truth: pass the style to `BlobController(style: ...)`, not to the widget.
@@ -239,17 +264,17 @@ The deformation is added on top of the noise and rotates with the blob. It runs 
 
 Choose from 9 distinct mathematical displacement models with `BlobNoise` (e.g. `BlobShape(noise: BlobNoise.vortex)`):
 
-| Algorithm            | Visual Characteristics                                    | Best For                                              |
-| :------------------- | :-------------------------------------------------------- | :---------------------------------------------------- |
-| `harmonic`           | Smooth, organic, fluid liquid blob motion.                | Liquid effects, calm assistants                       |
-| `spiky`              | Sharp peaks, crystalline spikes, urchin geometry.         | Audio visualizers, energetic UI                       |
-| `fractal`            | Multi-octave turbulent cloud and terrain details.         | Complex, textured surfaces                            |
-| `cellular`           | Segmented clusters, biological cells, bubbles.            | Organic, microscopic visuals                          |
-| `vortex`             | Swirling cyclone, spiral galaxy, tornado.                 | Loading spinners, portals                             |
-| `sphericalHarmonics` | Acoustic cymatics, nodal patterns, quantum fields.        | High-tech, futuristic UI                              |
-| `simplex`            | Omni-directional, artifact-free smooth flow.              | Clean, continuous deformation                         |
-| `wave`               | Flat full square carpet/net with undulating wave ripples. | Floating wave nets, square carpets, audio grids       |
-| `BlobNoise.custom(fn)` | User-defined mathematical procedural noise algorithm.   | Custom 3D shapes, stars, toruses, hearts, custom math |
+| Algorithm              | Visual Characteristics                                    | Best For                                              |
+| :--------------------- | :-------------------------------------------------------- | :---------------------------------------------------- |
+| `harmonic`             | Smooth, organic, fluid liquid blob motion.                | Liquid effects, calm assistants                       |
+| `spiky`                | Sharp peaks, crystalline spikes, urchin geometry.         | Audio visualizers, energetic UI                       |
+| `fractal`              | Multi-octave turbulent cloud and terrain details.         | Complex, textured surfaces                            |
+| `cellular`             | Segmented clusters, biological cells, bubbles.            | Organic, microscopic visuals                          |
+| `vortex`               | Swirling cyclone, spiral galaxy, tornado.                 | Loading spinners, portals                             |
+| `sphericalHarmonics`   | Acoustic cymatics, nodal patterns, quantum fields.        | High-tech, futuristic UI                              |
+| `simplex`              | Omni-directional, artifact-free smooth flow.              | Clean, continuous deformation                         |
+| `wave`                 | Flat full square carpet/net with undulating wave ripples. | Floating wave nets, square carpets, audio grids       |
+| `BlobNoise.custom(fn)` | User-defined mathematical procedural noise algorithm.     | Custom 3D shapes, stars, toruses, hearts, custom math |
 
 ---
 
@@ -341,94 +366,94 @@ blob.shape = blob.shape.copyWith(noise: star);
 
 ### `BlobShape`
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `particles` | `5000` | Number of particles. |
-| `radius` | `150` | Radius in logical pixels (ignored while `fitParent` is on). |
-| `fitParent` / `fitFactor` | `false` / `0.85` | Size the blob to its parent: `min(w, h) / 2 * fitFactor`. |
-| `pointSize` | `2` | Diameter of each particle. |
-| `noise` | `BlobNoise.harmonic` | Deformation algorithm, or `BlobNoise.custom(fn)`. |
-| `frequency` | `1` | Density of the noise ripples. |
-| `depth` | `0.4` | Far particles smaller (true camera perspective at `1`) and faded into the background (`0` turns it off and skips depth sorting). |
-| `cameraDistance` | `2` | Perspective strength (smaller = stronger). |
-| `alignment` / `offset` | center / zero | Position inside the box. |
-| `rotationX` / `rotationY` | `0` | Initial orientation in radians. |
+| Property                  | Default              | Description                                                                                                                      |
+| :------------------------ | :------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `particles`               | `5000`               | Number of particles.                                                                                                             |
+| `radius`                  | `150`                | Radius in logical pixels (ignored while `fitParent` is on).                                                                      |
+| `fitParent` / `fitFactor` | `false` / `0.85`     | Size the blob to its parent: `min(w, h) / 2 * fitFactor`.                                                                        |
+| `pointSize`               | `2`                  | Diameter of each particle.                                                                                                       |
+| `noise`                   | `BlobNoise.harmonic` | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                |
+| `frequency`               | `1`                  | Density of the noise ripples.                                                                                                    |
+| `depth`                   | `0.4`                | Far particles smaller (true camera perspective at `1`) and faded into the background (`0` turns it off and skips depth sorting). |
+| `cameraDistance`          | `2`                  | Perspective strength (smaller = stronger).                                                                                       |
+| `alignment` / `offset`    | center / zero        | Position inside the box.                                                                                                         |
+| `rotationX` / `rotationY` | `0`                  | Initial orientation in radians.                                                                                                  |
 
 ### `BlobMotion`
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `speed` | `1` | Playback speed. `0` freezes the blob and lets it stop rendering while idle. |
-| `intensity` | `1` | How strongly the surface deforms. |
-| `spin` | `0.5` | Continuous turn around the vertical axis. |
-| `inertia` | `0.92` | How long drag rotation keeps going after release. |
+| Property    | Default | Description                                                                 |
+| :---------- | :------ | :-------------------------------------------------------------------------- |
+| `speed`     | `1`     | Playback speed. `0` freezes the blob and lets it stop rendering while idle. |
+| `intensity` | `1`     | How strongly the surface deforms.                                           |
+| `spin`      | `0.5`   | Continuous turn around the vertical axis.                                   |
+| `inertia`   | `0.92`  | How long drag rotation keeps going after release.                           |
 
 ### `BlobColors`
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `gradient` | blue → purple | Linear, radial or sweep gradient (up to 8 colors) wrapped around the 3D surface. |
-| `flow` | `1` | Speed of the color flow; `0` keeps colors static. |
-| `shimmer` | `1` | Liquid shimmer strength. |
-| `isRainbow` | `false` | Cycle through the rainbow instead of `gradient`. |
-| `blendMode` | `srcOver` | `BlendMode.plus` / `screen` for neon glows. |
+| Property    | Default       | Description                                                                      |
+| :---------- | :------------ | :------------------------------------------------------------------------------- |
+| `gradient`  | blue → purple | Linear, radial or sweep gradient (up to 8 colors) wrapped around the 3D surface. |
+| `flow`      | `1`           | Speed of the color flow; `0` keeps colors static.                                |
+| `shimmer`   | `1`           | Liquid shimmer strength.                                                         |
+| `isRainbow` | `false`       | Cycle through the rainbow instead of `gradient`.                                 |
+| `blendMode` | `srcOver`     | `BlendMode.plus` / `screen` for neon glows.                                      |
 
 ### `BlobInteraction`
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `enabled` | `true` | `false` lets touches pass through to widgets below. |
-| `rotate` | `false` | Drag to rotate. |
-| `zoom` | `false` | Pinch to zoom between `minZoom` and `maxZoom`. |
-| `hover` | `false` | Mouse hover pushes particles away. |
-| `tilt` | `false` | Mouse hover tilts the blob. |
-| `strength` / `reach` | `0.4` / `0.3` | How far and how wide touches push particles. |
+| Property             | Default       | Description                                         |
+| :------------------- | :------------ | :-------------------------------------------------- |
+| `enabled`            | `true`        | `false` lets touches pass through to widgets below. |
+| `rotate`             | `false`       | Drag to rotate.                                     |
+| `zoom`               | `false`       | Pinch to zoom between `minZoom` and `maxZoom`.      |
+| `hover`              | `false`       | Mouse hover pushes particles away.                  |
+| `tilt`               | `false`       | Mouse hover tilts the blob.                         |
+| `strength` / `reach` | `0.4` / `0.3` | How far and how wide touches push particles.        |
 
 ### `BlobPerformance`
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `maxFps` | `null` | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display. |
-| `maxParticles` | `null` | Particle cap on every platform. |
-| `interleave` | `false` | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
-| `depthEffects` | `true` | Allow `BlobShape.depth` (one sorting pass per frame). |
-| `webMaxParticles` / `webInterleave` | `3000` / `true` | Flutter Web safeguards. |
-| `adaptive` | `false` | Step down automatically on slow devices (`BlobPerformance.auto`). |
+| Property                            | Default         | Description                                                                                                                                    |
+| :---------------------------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxFps`                            | `null`          | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display.                                                                        |
+| `maxParticles`                      | `null`          | Particle cap on every platform.                                                                                                                |
+| `interleave`                        | `false`         | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
+| `depthEffects`                      | `true`          | Allow `BlobShape.depth` (one sorting pass per frame).                                                                                          |
+| `webMaxParticles` / `webInterleave` | `3000` / `true` | Flutter Web safeguards.                                                                                                                        |
+| `adaptive`                          | `false`         | Step down automatically on slow devices (`BlobPerformance.auto`).                                                                              |
 
-| Preset | Settings |
-| :----- | :------- |
-| `balanced` (default) | Full frame rate and detail. |
-| `battery` | 30 fps, ≤ 2500 particles, interleaved, no depth effects. |
-| `quality` | Full detail, also on the web (≤ 6000 particles). |
-| `auto` | `balanced`, stepping down when frames take too long. |
+| Preset               | Settings                                                 |
+| :------------------- | :------------------------------------------------------- |
+| `balanced` (default) | Full frame rate and detail.                              |
+| `battery`            | 30 fps, ≤ 2500 particles, interleaved, no depth effects. |
+| `quality`            | Full detail, also on the web (≤ 6000 particles).         |
+| `auto`               | `balanced`, stepping down when frames take too long.     |
 
 > [!TIP]
 > **Particle count:** 1,000–3,000 suits low-end devices and backgrounds; 3,000–6,000 (default 5000) is smooth on most modern phones; 8,000+ is for flagships, desktop and capable GPUs.
 
 ### Widget options (`BlobFlutter`)
 
-| Property | Default | Description |
-| :------- | :------ | :---------- |
-| `style` | `null` | The `BlobStyle` (when no `controller` is given). |
-| `controller` | `null` | A `BlobController` for runtime changes. |
-| `onStats` | `null` | Called about once per second with fps and compute time. |
-| `autoPlay` | `true` | Start animating automatically. |
-| `autoPauseOffscreen` / `autoPauseOnAppBackground` / `autoPauseOnRouteChange` | `true` | Stop all work (0% CPU/GPU) when not visible. |
-| `autoPauseWhenIdle` | `true` | Stop rendering while `speed` is `0` and nothing moves. |
-| `respectReducedMotion` | `true` | Show a static frame when the system asks for reduced motion. |
-| `interactive` / `hitTestBehavior` | `true` / `translucent` | Pointer handling of the widget box. |
+| Property                                                                     | Default                | Description                                                  |
+| :--------------------------------------------------------------------------- | :--------------------- | :----------------------------------------------------------- |
+| `style`                                                                      | `null`                 | The `BlobStyle` (when no `controller` is given).             |
+| `controller`                                                                 | `null`                 | A `BlobController` for runtime changes.                      |
+| `onStats`                                                                    | `null`                 | Called about once per second with fps and compute time.      |
+| `autoPlay`                                                                   | `true`                 | Start animating automatically.                               |
+| `autoPauseOffscreen` / `autoPauseOnAppBackground` / `autoPauseOnRouteChange` | `true`                 | Stop all work (0% CPU/GPU) when not visible.                 |
+| `autoPauseWhenIdle`                                                          | `true`                 | Stop rendering while `speed` is `0` and nothing moves.       |
+| `respectReducedMotion`                                                       | `true`                 | Show a static frame when the system asks for reduced motion. |
+| `interactive` / `hitTestBehavior`                                            | `true` / `translucent` | Pointer handling of the widget box.                          |
 
 ### Controller (`BlobController`)
 
-| Member | Description |
-| :----- | :---------- |
-| `style`, `shape`, `motion`, `colors`, `interaction`, `performance` | Read or replace the whole style or one group (one notification). |
-| `update((b) { ... })` | Batch several changes into one notification. |
-| `animateTo(style, duration:, curve:)` / `stopAnimation()` / `isAnimating` | Smooth transitions between styles. |
-| `pause()` / `resume()` / `isPaused` | Stop or restart all work. |
-| `setAudioLevels(bass:, mid:, treble:)` / `audioPulse()` / `clearAudio()` | Sound-reactive deformation (see [Audio reactivity](#audio-reactivity)). |
-| `zoomTo(scale)` / `zoomIn()` / `zoomOut()` / `resetScale()` | Runtime zoom within the interaction limits. |
-| `resetRotation()` / `resetGeometry()` / `resetAll()` | Undo user rotation, zoom and offsets. |
+| Member                                                                    | Description                                                             |
+| :------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| `style`, `shape`, `motion`, `colors`, `interaction`, `performance`        | Read or replace the whole style or one group (one notification).        |
+| `update((b) { ... })`                                                     | Batch several changes into one notification.                            |
+| `animateTo(style, duration:, curve:)` / `stopAnimation()` / `isAnimating` | Smooth transitions between styles.                                      |
+| `pause()` / `resume()` / `isPaused`                                       | Stop or restart all work.                                               |
+| `setAudioLevels(bass:, mid:, treble:)` / `audioPulse()` / `clearAudio()`  | Sound-reactive deformation (see [Audio reactivity](#audio-reactivity)). |
+| `zoomTo(scale)` / `zoomIn()` / `zoomOut()` / `resetScale()`               | Runtime zoom within the interaction limits.                             |
+| `resetRotation()` / `resetGeometry()` / `resetAll()`                      | Undo user rotation, zoom and offsets.                                   |
 
 ---
 
