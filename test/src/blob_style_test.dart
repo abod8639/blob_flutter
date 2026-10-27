@@ -427,9 +427,32 @@ void main() {
       expect(blob.dragRotation, isTrue);
       expect(blob.maxFps, 30);
       expect(blob.particleCount, 1234);
+      expect(blob.interaction, BlobInteraction.full);
+      expect(blob.performance, BlobPerformance.battery);
 
       blob.motion = blob.motion;
       expect(notifications, 5);
+      blob.dispose();
+    });
+
+    test(
+        'BlobController interaction and performance getters delegate to style (L391, L396)',
+        () {
+      final blob = BlobController(
+        style: const BlobStyle(
+          interaction: BlobInteraction.full,
+          performance: BlobPerformance.battery,
+        ),
+      );
+      expect(blob.interaction, BlobInteraction.full);
+      expect(blob.performance, BlobPerformance.battery);
+
+      blob.interaction = BlobInteraction.none;
+      expect(blob.interaction, BlobInteraction.none);
+
+      blob.performance = BlobPerformance.quality;
+      expect(blob.performance, BlobPerformance.quality);
+
       blob.dispose();
     });
 
@@ -481,8 +504,29 @@ void main() {
         ),
       );
       expect(blob.particleCount, 5000);
+      expect(blob.maxParticles, 1500);
       expect(blob.effectiveParticleCount, 1500);
       blob.dispose();
+    });
+
+    test(
+        'BlobController.maxParticles getter delegates to _maxParticles (L587)',
+        () {
+      final blob = BlobController(
+        style: const BlobStyle(
+          performance: BlobPerformance(maxParticles: 1500),
+        ),
+      );
+      expect(blob.maxParticles, 1500);
+
+      blob.performance = const BlobPerformance(maxParticles: 3000);
+      expect(blob.maxParticles, 3000);
+
+      final defaultBlob = BlobController();
+      expect(defaultBlob.maxParticles, isNull);
+
+      blob.dispose();
+      defaultBlob.dispose();
     });
 
     test('zoomTo clamps to the interaction zoom limits', () {
@@ -561,6 +605,14 @@ void main() {
       blob.dispose();
       await tester.pump();
       expect(done, isTrue);
+    });
+
+    test('_onAnimationTick returns early when _animation is null (L527)', () {
+      final blob = BlobController();
+      expect(blob.isAnimating, isFalse);
+      blob.debugOnAnimationTick(const Duration(milliseconds: 100));
+      expect(blob.isAnimating, isFalse);
+      blob.dispose();
     });
   });
 
