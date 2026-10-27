@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -436,7 +437,7 @@ class BlobFlutter extends StatefulWidget {
   ///
   /// For decorative and dynamic backgrounds, respecting accessibility settings is
   /// an essential requirement. When `true` (default), the animation ticker halts
-  /// (0% CPU/GPU) and renders a single static frame whenever [MediaQuery.disableAnimations]
+  /// (0% CPU/GPU) and renders a single static frame whenever `MediaQuery.disableAnimations`
   /// is enabled on the active [BuildContext].
   final bool respectReducedMotion;
 
@@ -660,6 +661,13 @@ class _ParticleBlobState extends State<BlobFlutter>
   /// e.g. 30 fps on a 60 Hz display renders every 2nd vsync, not every 3rd.
   static const int _frameIntervalToleranceMicros = 2000;
 
+  /// Display frame period, used to wake a throttled ticker just before the
+  /// vsync its next frame is due on.
+  int _framePeriodMicros = 1000000 ~/ 60;
+
+  /// Unmutes the ticker when the next throttled frame is due.
+  Timer? _throttleTimer;
+
   /// Whether the ticker is stopped because nothing on screen can change.
   bool _isIdle = false;
 
@@ -739,6 +747,10 @@ class _ParticleBlobState extends State<BlobFlutter>
   /// Whether the internal animation ticker is currently actively ticking.
   @visibleForTesting
   bool get isTickerActive => _ticker.isActive;
+
+  /// Whether the ticker currently requests frames from the engine.
+  @visibleForTesting
+  bool get isTickerScheduling => _ticker.isActive && !_ticker.muted;
 
   /// Whether the widget has detected that it is currently outside the screen viewport.
   @visibleForTesting
@@ -1008,6 +1020,8 @@ class _ParticleBlobState extends State<BlobFlutter>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final double refreshRate = View.maybeOf(context)?.display.refreshRate ?? 0;
+    if (refreshRate > 0) _framePeriodMicros = 1000000 ~/ refreshRate;
     _visibilityManager.updateDependencies(
       context: context,
       autoPauseOffscreen: widget.autoPauseOffscreen,
@@ -1045,6 +1059,7 @@ class _ParticleBlobState extends State<BlobFlutter>
   }
 
   void _syncTickerState() {
+    _releaseThrottle();
     if (!_shouldTickerRun) {
       if (_ticker.isActive) {
         _ticker.stop();
@@ -1062,6 +1077,37 @@ class _ParticleBlobState extends State<BlobFlutter>
         _ticker.start();
       }
     }
+  }
+
+  /// Mutes the ticker until the next frame [maxFps] allows.
+  ///
+  /// A muted ticker keeps its clock running but schedules no frames, so the
+  /// engine builds and rasterizes nothing in between. Without this the ticker
+  /// would request every vsync and only skip the computation.
+  void _throttleUntilNextFrame(int maxFps) {
+    final int interval = 1000000 ~/ maxFps;
+    // At or near the display rate there is nothing to skip.
+    if (interval < _framePeriodMicros * 3 ~/ 2) return;
+    _throttleTimer?.cancel();
+    _ticker.muted = true;
+    // Wake half a frame early so the ticker catches the vsync the frame is
+    // due on, not the one after it.
+    _throttleTimer = Timer(
+      Duration(microseconds: interval - _framePeriodMicros ~/ 2),
+      _releaseThrottle,
+    );
+  }
+
+  void _releaseThrottle() {
+    final Timer? timer = _throttleTimer;
+    if (timer == null) return;
+    timer.cancel();
+    _throttleTimer = null;
+    // Restore what [TickerMode] asks for, in case it muted us meanwhile.
+    // `TickerMode.valuesOf` replaces this from Flutter 3.35 on, but the
+    // package still supports 3.27.
+    // ignore: deprecated_member_use
+    if (mounted) _ticker.muted = !TickerMode.of(context);
   }
 
   void _wakeFromIdle() {
@@ -1248,6 +1294,7 @@ class _ParticleBlobState extends State<BlobFlutter>
     WidgetsBinding.instance.removeObserver(this);
     _visibilityManager.dispose();
     _controller.removeListener(_onControllerChanged);
+    _throttleTimer?.cancel();
     _ticker.dispose();
     _frameNotifier.dispose();
     _shaderCoordinator.dispose();
@@ -1353,6 +1400,7 @@ class _ParticleBlobState extends State<BlobFlutter>
           ? 0.0
           : ((elapsed - lastElapsed).inMicroseconds / 1e6).clamp(0.0, maxDt);
       _lastElapsed = elapsed;
+      if (maxFps != null) _throttleUntilNextFrame(maxFps);
 
       _time = BlobMath.wrapTime(_time + dt * _controller.speed);
       final bool isSpinning = _controller.applyDamping(dt);
