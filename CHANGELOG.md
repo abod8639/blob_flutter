@@ -1,5 +1,7 @@
 ## 1.2.0
 
+- **Requires Flutter 3.27 / Dart 3.6** or newer. The package already used `Color.withValues`, so older SDKs failed to compile it despite the previous constraint.
+- **Faster particle projection**: the per-particle loop no longer captures variables in closures, about 10% faster than 1.1.0 on desktop.
 - **Simpler, grouped configuration — `BlobStyle`**: one immutable value with five groups — `BlobShape`, `BlobMotion`, `BlobColors`, `BlobInteraction` and `BlobPerformance` — each `const`-friendly with `copyWith`, `lerp` and `==`. Presets: `BlobStyle.neon`, `.ocean`, `.calm`; `BlobInteraction.none/touch/full`; `BlobPerformance.balanced/battery/quality/auto`; `BlobColors.linear/radial/sweep/solid/rainbow`; `BlobShape.fill`; `BlobMotion.still`.
 - **`BlobNoise`**: a single value for the deformation (`BlobNoise.vortex`, `BlobNoise.custom(fn)`) instead of `noiseType` + `customNoise`.
 - **`BlobController(style: ...)`** plus group properties: `blob.motion = blob.motion.copyWith(speed: 2)`, `blob.performance = BlobPerformance.battery`, and `blob.style` for the whole configuration.
@@ -15,7 +17,7 @@
 - **More natural depth effects**: Far particles now fade smoothly into the background instead of showing through the front at full strength, point sizes follow the same camera perspective as positions (`cameraDistance`; `depth: 1` is physically correct), and large blobs use 8 graded depth layers instead of 4 so there are no visible size bands.
 - **Fix**: Interleaving (`interleave`, `webInterleave`) left half of the particles at last frame's angle, so a rotating blob looked torn and jagged. Only the noise is interleaved now (cached per particle); every particle is rotated and projected every frame.
 - **Fix**: The 3D gradient showed a ring at the base radius when noise pushed particles beyond it; the shader now uses a smooth normal.
-- **Frame-Rate Cap (`maxFps`, `setMaxFps`)**: Limit computed frames per second (e.g. `30` for decorative backgrounds) to roughly halve CPU, GPU and battery usage.
+- **Frame-Rate Cap (`maxFps`, `setMaxFps`)**: Limit frames per second (e.g. `30` for decorative backgrounds). Between frames the ticker requests nothing from the engine, so building, rasterizing and computing all drop to the capped rate.
 - **Idle Auto-Pause (`autoPauseWhenIdle`)**: With `speed: 0`, the ticker stops once drag inertia settles and no pointer is active, and wakes on any controller change or touch.
 - **Persistent Painter**: Frames no longer rebuild widgets or allocate a new `BlobPainter`; fallback colors are only resolved when the GPU shader is unavailable.
 - **Skip Unneeded Depth Sorting**: Depth sorting only runs when depth-cueing is enabled, since particle colors depend on screen position and draw order is otherwise invisible (`effectiveDepthSort`, `effectiveDepthCueing`).
@@ -26,7 +28,6 @@
 - **Fix**: With `isComplex` and depth sorting disabled, half of the particles were drawn from a frame two frames old on native platforms.
 - **Fix**: Offscreen auto-pause now listens to every enclosing scroll view, so blobs inside nested scrollables resume when scrolled back into view.
 - `isComplex` is no longer forwarded as the `CustomPaint.isComplex` raster-cache hint.
-
 - **Accessibility Reduced-Motion Support (`respectReducedMotion`)**: Native integration with `MediaQuery.disableAnimations` to pause particle movement and display a clean static frame for users who prefer reduced motion.
 - **Custom Canvas Blend Modes (`blendMode`, `setBlendMode`)**: Adds support for custom BlendModes (such as `BlendMode.plus` or `BlendMode.screen`) in `BlobFlutter` and `BlobController` to achieve luminous neon and glowing particle effects without post-processing blur filters.
 
