@@ -444,7 +444,7 @@ blob.shape = blob.shape.copyWith(noise: star);
 6. **Web Temporal Striding (`isComplex`)**: On Flutter Web, where Dart executes on a single JavaScript event loop, temporal interleaving splits the noise evaluation across alternating odd/even frames while every particle is still rotated and projected each frame, so CPU time drops sharply without tearing the shape.
 7. **Ultra-Fast Path Engine**: During steady-state animations (when no pointers or radial dispersions are active), the math loop transitions into an unbranched, streamlined execution path, eliminating redundant pointer and touch checks per frame.
 8. **Multi-Tier Zero-Battery Lifecycle**: Tickers and isolate computations automatically shut down (0% CPU/GPU usage) when scrolled offscreen (including nested scroll views), when the app enters the background, when navigating to another route via `ModalRoute` / `RouteObserver`, or when the blob is idle (`speed: 0` with no interaction).
-9. **Frame-Rate Cap (`maxFps`)**: Decorative blobs can run at e.g. 30 fps, roughly halving CPU/GPU work on 60 Hz screens (more on 120 Hz) while physics stays time-based.
+9. **Frame-Rate Cap (`maxFps`)**: Decorative blobs can run at e.g. 30 fps. Between frames the ticker requests nothing from the engine, so build, raster and computation all run at the capped rate while physics stays time-based.
 10. **No Per-Frame Widget Rebuilds**: A single persistent `BlobPainter` is updated in place and repainted through a `Listenable`, so frames never rebuild widgets or allocate painters.
 
 > [!NOTE]
