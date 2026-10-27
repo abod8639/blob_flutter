@@ -21,7 +21,7 @@ class ProjectParamsFlat {
   final double viewportWidth;
   final double viewportHeight;
 
-  /// Encoded touch positions: [x0, y0, x1, y1, …].
+  /// Encoded touch positions: `[x0, y0, x1, y1, …]`.
   /// Empty [Float32List] means no active touches.
   final Float32List encodedTouches;
 
