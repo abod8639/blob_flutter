@@ -20,6 +20,9 @@ class BlobWorker {
   late Float32List _output;
   late Float32List _rawPoints;
   late Float32List _depths;
+
+  /// Per-particle noise cache used while interleaving.
+  late Float32List _displacements;
   final Int32List _binCounts = Int32List(64);
   final Int32List _binOffsets = Int32List(64);
   late Uint8List _particleBins;
@@ -36,6 +39,7 @@ class BlobWorker {
     _output = Float32List(count * 2);
     _rawPoints = Float32List(count * 2);
     _depths = Float32List(count);
+    _displacements = Float32List(count);
     _particleBins = Uint8List(count);
     _disposed = false;
     _frameIndex = 0;
@@ -44,10 +48,9 @@ class BlobWorker {
   /// Runs [BlobMath.projectParticles] synchronously and returns a completed
   /// [Future] wrapping the result buffer.
   ///
-  /// When [p.isComplex] or [p.webTemporalInterleaving] is `true`, the computation
-  /// is interleaved across alternating frames:
-  /// - Even frames update even indices.
-  /// - Odd frames update odd indices.
+  /// When [p.isComplex] or [p.webTemporalInterleaving] is `true`, the noise
+  /// is interleaved across alternating frames (even indices, then odd ones)
+  /// while every particle is still rotated and projected each frame.
   ///
   /// When [p.enableDepthSort] is `true`, sorts particles from back to front using
   /// [BlobMath.sortParticlesByDepth] with zero per-frame heap allocations.
@@ -60,6 +63,7 @@ class BlobWorker {
       _output = Float32List(requiredLength);
       _rawPoints = Float32List(requiredLength);
       _depths = Float32List(p.count);
+      _displacements = Float32List(p.count);
       _particleBins = Uint8List(p.count);
       _frameIndex = 0;
     }
@@ -105,6 +109,7 @@ class BlobWorker {
       startIndex: startIndex,
       stride: stride,
       depths: enableDepthSort ? _depths : null,
+      displacements: shouldInterleave ? _displacements : null,
     );
 
     if (enableDepthSort) {
