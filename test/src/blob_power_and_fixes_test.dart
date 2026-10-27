@@ -303,6 +303,68 @@ void main() {
       expect(rendered, [0, 33, 66, 100]);
     });
 
+    testWidgets('maxFps requests no frames between throttled frames',
+        (tester) async {
+      await tester.pumpWidget(_host(const BlobFlutter(
+        noiseType: BlobNoiseType.custom,
+        customNoise: _customNoise,
+        maxFps: 30,
+        autoPlay: true,
+      )));
+      await tester.pump();
+      final state = _state(tester);
+
+      state.onTickForTesting(const Duration(milliseconds: 100));
+      // Idle until the next frame is due: no build, no raster.
+      expect(state.isTickerScheduling, isFalse);
+      expect(state.isTickerActive, isTrue);
+
+      // 60 Hz: wake half a frame before the vsync 33 ms later.
+      await tester.pump(const Duration(milliseconds: 24));
+      expect(state.isTickerScheduling, isFalse);
+      await tester.pump(const Duration(milliseconds: 2));
+      expect(state.isTickerScheduling, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a throttled ticker resumes scheduling after pause and resume',
+        (tester) async {
+      final controller = BlobController(maxFps: 30);
+      await tester.pumpWidget(_host(BlobFlutter(controller: controller, autoPlay: true)));
+      await tester.pump();
+      final state = _state(tester);
+
+      state.onTickForTesting(const Duration(milliseconds: 100));
+      expect(state.isTickerScheduling, isFalse);
+      controller.pause();
+      await tester.pump();
+      expect(state.isTickerActive, isFalse);
+      controller.resume();
+      expect(state.isTickerScheduling, isTrue);
+      // The first frame after resuming is computed, then throttled again.
+      await tester.pump();
+      expect(state.isTickerScheduling, isFalse);
+      await tester.pump(const Duration(milliseconds: 26));
+      expect(state.isTickerScheduling, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    });
+
+    testWidgets('maxFps at the display rate never mutes the ticker',
+        (tester) async {
+      await tester.pumpWidget(_host(const BlobFlutter(
+        noiseType: BlobNoiseType.custom,
+        customNoise: _customNoise,
+        maxFps: 60,
+        autoPlay: true,
+      )));
+      await tester.pump();
+      final state = _state(tester);
+      state.onTickForTesting(const Duration(milliseconds: 100));
+      expect(state.isTickerScheduling, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('without maxFps every vsync is computed', (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
         noiseType: BlobNoiseType.custom,
