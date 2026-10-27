@@ -78,6 +78,13 @@ void main() {
       BlobController(speed: 1.0).dispose();
       expect(logs, isEmpty);
     });
+
+    test('formats deprecation warnings in yellow ANSI color', () {
+      BlobController(speed: 1.0).dispose();
+      expect(logs, hasLength(1));
+      expect(logs.single, startsWith('\x1B[33m'));
+      expect(logs.single, endsWith('\x1B[0m'));
+    });
   });
 
   group('BlobController methods', () {
