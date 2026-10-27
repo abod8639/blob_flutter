@@ -1,5 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import 'blob_audio.dart';
 import 'blob_noise_type.dart';
 
 /// Function signature for a single-particle noise displacement function.
@@ -483,6 +487,24 @@ class BlobMath {
 
   static final Float32List _noCache = Float32List(0);
 
+  /// Sound-driven displacement for [x], [y], [z] on the unit sphere, from an
+  /// audio buffer laid out as [BlobAudioLayout]. Exposed for testing.
+  @visibleForTesting
+  static double audioDisplacementForTesting(
+    Float32List audio,
+    double x,
+    double y,
+    double z, {
+    double rotationX = 0.0,
+    double rotationY = 0.0,
+  }) {
+    final double cy = cos(rotationY), sy = sin(rotationY);
+    final double cx = cos(rotationX), sx = sin(rotationX);
+    return _AudioField(audio, cy, sy, sx * sy, cx, -sx * cy, -cx * sy, sx,
+            cx * cy)
+        .sphere(x, y, z);
+  }
+
   /// Height of the wave carpet at grid position ([u], [v]) in `[-1, 1]`.
   static double _waveHeight(double u, double v, double f, double time,
       double time15, double blobiness) {
@@ -509,6 +531,9 @@ class BlobMath {
   /// (a per-particle noise cache of at least [count] floats, kept between
   /// frames) only the noise is limited to that subset: every particle is
   /// still rotated and projected with the current camera.
+  ///
+  /// [audio] (laid out as [BlobAudioLayout], empty when silent) adds the
+  /// sound-reactive deformation on top of the noise.
   static void projectParticles({
     required int count,
     required double radius,
@@ -535,6 +560,7 @@ class BlobMath {
     int stride = 1,
     Float32List? depths,
     Float32List? displacements,
+    Float32List? audio,
   }) {
     final double centerX = (viewportWidth / 2.0) + centerOffsetX;
     final double centerY = (viewportHeight / 2.0) + centerOffsetY;
@@ -597,7 +623,24 @@ class BlobMath {
     }
 
     // ── Select noise function ONCE per frame (O(1)) ──────────────────────────
-    final _NoiseFunc noise = _selectNoise(noiseType, customNoise);
+    final _NoiseFunc baseNoise = _selectNoise(noiseType, customNoise);
+    final _AudioField? audioField =
+        audio != null && audio.length >= BlobAudioLayout.length
+            ? _AudioField(audio, m00, m02, m10, m11, m12, m20, m21, m22)
+            : null;
+    final _NoiseFunc noise = audioField == null
+        ? baseNoise
+        : (px, py, pz, f, time, time15, blobiness) {
+            final double d = baseNoise(px, py, pz, f, time, time15, blobiness) +
+                audioField.sphere(px, py, pz);
+            // Loud passages must never fold the surface through the centre.
+            return d < 0.2 ? 0.2 : d;
+          };
+    double waveAt(double u, double v) {
+      final double h = _waveHeight(u, v, f, time, time15, blobiness);
+      return audioField == null ? h : h + audioField.carpet(u, v);
+    }
+
     final bool isWave = noiseType == BlobNoiseType.wave;
     final bool hasInteraction = hasPointers || dispersion > 0.0;
 
@@ -622,7 +665,7 @@ class BlobMath {
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
           final double v =
               waveRows > 1 ? (r / (waveRows - 1)) * 2.0 - 1.0 : 0.0;
-          cache[i] = _waveHeight(u, v, f, time, time15, blobiness);
+          cache[i] = waveAt(u, v);
         }
       } else {
         for (int i = startIndex; i < count; i += stride) {
@@ -653,7 +696,7 @@ class BlobMath {
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
           final double h =
-              cached ? cache[i] : _waveHeight(u, v, f, time, time15, blobiness);
+              cached ? cache[i] : waveAt(u, v);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -691,7 +734,7 @@ class BlobMath {
           final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
 
           final double h =
-              cached ? cache[i] : _waveHeight(u, v, f, time, time15, blobiness);
+              cached ? cache[i] : waveAt(u, v);
 
           final double px = u;
           final double py = v * sinTilt + h * cosTilt;
@@ -933,5 +976,120 @@ class BlobMath {
       sortedPoints[dstPos] = sourcePoints[srcPos];
       sortedPoints[dstPos + 1] = sourcePoints[srcPos + 1];
     }
+  }
+}
+
+/// Sound-reactive deformation for one frame, decoded from a
+/// [BlobAudioLayout] buffer.
+///
+/// Each band owns a spatial scale, the way a vibrating membrane responds:
+/// bass swells the body in broad, slowly drifting lobes, mids raise medium
+/// ripples and highs a fine, fast shimmer. Beat pulses travel as a ring
+/// from the point facing the camera across the body, like a drop on water.
+/// Everything is evaluated in object space, so it turns with the blob.
+class _AudioField {
+  _AudioField(Float32List a, double m00, double m02, double m10, double m11,
+      double m12, double m20, double m21, double m22)
+      : _bass = a[BlobAudioLayout.bass] * 0.12,
+        _mid = a[BlobAudioLayout.mid] * 0.09,
+        _treble = a[BlobAudioLayout.treble] * 0.05,
+        _t = a[BlobAudioLayout.clock] {
+    for (int k = 0; k < BlobAudioLayout.maxPulses; k++) {
+      final int o = BlobAudioLayout.pulses + k * BlobAudioLayout.pulseStride;
+      final double age = a[o];
+      final double strength = a[o + 1];
+      if (strength <= 0.0 || age >= BlobAudioLayout.pulseLifetime) continue;
+      // Soft 40 ms attack, then the ring fades as it spreads.
+      final double amp = strength *
+          0.11 *
+          exp(-age * 2.2) *
+          (age < _attack ? age / _attack : 1.0);
+      if (amp < 1e-4) continue;
+      // View-space origin (towards the camera is -z) into object space: Rᵀv.
+      final double vx = a[o + 2], vy = a[o + 3];
+      final double inv = 1.0 / sqrt(vx * vx + vy * vy + 1.0);
+      final double x = vx * inv, y = vy * inv, z = -inv;
+      final int n = _pulseCount++;
+      _ox[n] = m00 * x + m10 * y + m20 * z;
+      _oy[n] = m11 * y + m21 * z;
+      _oz[n] = m02 * x + m12 * y + m22 * z;
+      _front[n] = 0.12 + age * _waveSpeed;
+      _amp[n] = amp;
+    }
+  }
+
+  static const double _attack = 0.04;
+
+  /// Angular speed of a beat ring (radians per second): it reaches the
+  /// silhouette in about half a second.
+  static const double _waveSpeed = 2.6;
+
+  /// Angular half-width of a beat ring.
+  static const double _ringWidth = 0.3;
+
+  final double _bass;
+  final double _mid;
+  final double _treble;
+  final double _t;
+  int _pulseCount = 0;
+  final Float64List _ox = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List _oy = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List _oz = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List _front = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List _amp = Float64List(BlobAudioLayout.maxPulses);
+
+  double _bands(double x, double y, double z) {
+    final double t = _t;
+    double d = 0.0;
+    if (_bass > 0.0) {
+      // Mostly a swell, with a broad bulge drifting around the body.
+      final double lobe =
+          0.6 * sin(1.7 * x + 0.9 * t) + 0.4 * cos(1.9 * y + 1.2 * z - 0.7 * t);
+      d += _bass * (0.55 + 0.45 * lobe);
+    }
+    if (_mid > 0.0) {
+      d += _mid * sin(3.3 * x + 2.0 * z + 1.7 * t) * cos(2.9 * y - 1.3 * t);
+    }
+    if (_treble > 0.0) {
+      d += _treble *
+          sin(9.0 * x + 4.3 * t) *
+          sin(8.0 * y - 3.7 * t) *
+          sin(9.5 * z + 5.1 * t);
+    }
+    return d;
+  }
+
+  /// Ricker ("Mexican hat") profile: a crest with a shallow trough on
+  /// either side, which reads as a ripple instead of a bump.
+  static double _ring(double angle, double front, double amp) {
+    final double s = (angle - front) / _ringWidth;
+    if (s > 3.0 || s < -3.0) return 0.0;
+    final double s2 = s * s;
+    return amp * (1.0 - 2.0 * s2) * exp(-s2);
+  }
+
+  /// Radial offset for a point on the unit sphere.
+  double sphere(double x, double y, double z) {
+    double d = _bands(x, y, z);
+    for (int k = 0; k < _pulseCount; k++) {
+      double c = x * _ox[k] + y * _oy[k] + z * _oz[k];
+      if (c > 1.0) c = 1.0;
+      if (c < -1.0) c = -1.0;
+      d += _ring(acos(c), _front[k], _amp[k]);
+    }
+    return d;
+  }
+
+  /// Height offset for the wave carpet at grid position ([u], [v]); beat
+  /// rings spread from the carpet's centre.
+  double carpet(double u, double v) {
+    double d = _bands(u, v, 0.0);
+    if (_pulseCount > 0) {
+      final double angle = sqrt(u * u + v * v) * 1.3;
+      for (int k = 0; k < _pulseCount; k++) {
+        d += _ring(angle, _front[k], _amp[k]);
+      }
+    }
+    return d;
   }
 }
