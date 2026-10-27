@@ -20,7 +20,7 @@ class BlobExampleApp extends StatelessWidget {
 }
 //*   ___________________________________________
 //*  /                                           \
-//* |    ✨ THANK YOU FOR USING PARTICLES ✨      |
+//* |    ✨ THANK YOU FOR USING blob_flutter ✨   |
 //* |                                             |
 //* |   If this library helped you build          |
 //* |   something amazing, please consider        |
