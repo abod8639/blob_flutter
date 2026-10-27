@@ -180,6 +180,7 @@ class BlobParticleCoordinator {
       webTemporalInterleaving: controller.webTemporalInterleaving,
       isComplex: controller.isComplex || forceInterleave,
       enableDepthSort: controller.effectiveDepthSort,
+      audio: controller.audioBuffer(),
     );
   }
 
@@ -228,6 +229,7 @@ class BlobParticleCoordinator {
       customNoise: controller.customNoise,
       touchRadiusFactor: controller.touchRadiusFactor,
       depths: enableDepthSort ? _depths : null,
+      audio: controller.audioBuffer(),
     );
 
     if (enableDepthSort) {
