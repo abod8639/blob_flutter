@@ -11,6 +11,7 @@ import 'package:blob_flutter/src/blob_style.dart';
 import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_touch_manager.dart';
 import 'package:blob_flutter/src/blob_visibility_manager.dart';
+import 'package:blob_flutter/src/playback/blob_playback.dart';
 import 'package:blob_flutter/src/blob_worker_native.dart' as native;
 import 'package:blob_flutter/src/blob_worker_web.dart' as web;
 import 'package:flutter/material.dart';
@@ -268,9 +269,8 @@ void main() {
     testWidgets('swapping to an owned controller keeps customNoise',
         (tester) async {
       final external = BlobController();
-      await tester.pumpWidget(_host(BlobFlutter(
+      await tester.pumpWidget(_host(BlobFlutter.controlled(
         controller: external,
-        silentErrorLogging: true,
       )));
       await tester.pumpWidget(_host(const BlobFlutter(
         noiseType: BlobNoiseType.custom,
@@ -310,7 +310,7 @@ void main() {
         noiseType: BlobNoiseType.custom,
         customNoise: _customNoise,
         maxFps: 30,
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
       )));
       await tester.pump();
       final state = _state(tester);
@@ -331,8 +331,9 @@ void main() {
     testWidgets('a throttled ticker resumes scheduling after pause and resume',
         (tester) async {
       final controller = BlobController(maxFps: 30);
-      await tester.pumpWidget(
-          _host(BlobFlutter(controller: controller, autoPlay: true)));
+      await tester.pumpWidget(_host(BlobFlutter.controlled(
+          controller: controller,
+          playback: const BlobPlayback(autoPlay: true))));
       await tester.pump();
       final state = _state(tester);
 
@@ -358,7 +359,7 @@ void main() {
         noiseType: BlobNoiseType.custom,
         customNoise: _customNoise,
         maxFps: 60,
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
       )));
       await tester.pump();
       final state = _state(tester);
@@ -400,6 +401,7 @@ void main() {
         maxFps: 30,
         onError: (e, _) => errors.add(e),
       )));
+      tester.takeException();
       expect(
           BlobFlutter.findConflictingParameters(
               BlobFlutter(controller: controller, maxFps: 30)),
@@ -411,7 +413,7 @@ void main() {
     testWidgets('stops ticking when idle and wakes on controller change',
         (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
         speed: 0.0,
         particleCount: 300,
       )));
@@ -434,7 +436,7 @@ void main() {
     testWidgets('pointer down wakes an idle blob until released',
         (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
         speed: 0.0,
         particleCount: 300,
       )));
@@ -465,7 +467,7 @@ void main() {
           shape: BlobShape(particles: 300),
         ),
       );
-      await tester.pumpWidget(_host(BlobFlutter(controller: controller)));
+      await tester.pumpWidget(_host(BlobFlutter.controlled(controller: controller)));
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 16));
       final state = _state(tester);
@@ -486,23 +488,27 @@ void main() {
     });
 
     testWidgets('autoPauseWhenIdle: false keeps ticking', (tester) async {
-      await tester.pumpWidget(_host(const BlobFlutter(
-        autoPlay: true,
-        speed: 0.0,
-        particleCount: 300,
-        autoPauseWhenIdle: false,
-      )));
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+      BlobFlutter.autoPlayInTests = true;
+      try {
+        await tester.pumpWidget(_host(const BlobFlutter(
+          speed: 0.0,
+          particleCount: 300,
+          autoPauseWhenIdle: false,
+        )));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
 
-      final state = _state(tester);
-      expect(state.isIdle, isFalse);
-      expect(state.isTickerActive, isTrue);
+        final state = _state(tester);
+        expect(state.isIdle, isFalse);
+        expect(state.isTickerActive, isTrue);
+      } finally {
+        BlobFlutter.autoPlayInTests = false;
+      }
     });
 
     testWidgets('moving blobs never go idle', (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
         particleCount: 300,
       )));
       for (int i = 0; i < 5; i++) {
@@ -516,7 +522,7 @@ void main() {
     testWidgets('keeps a single painter instance across frames',
         (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
-        autoPlay: true,
+        playback: BlobPlayback(autoPlay: true),
         noiseType: BlobNoiseType.custom,
         customNoise: _customNoise,
         particleCount: 300,
