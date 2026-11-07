@@ -5,7 +5,6 @@ import 'package:flutter/scheduler.dart';
 
 import 'blob_controller.dart';
 import 'blob_deprecation.dart';
-import 'blob_exception.dart';
 import 'blob_input_listener.dart';
 import 'blob_math.dart';
 import 'blob_noise_type.dart';
@@ -17,6 +16,11 @@ import 'blob_style.dart';
 import 'blob_touch_manager.dart';
 import 'blob_visibility_manager.dart';
 import 'blob_worker.dart';
+import 'errors/blob_error.dart';
+import 'playback/blob_playback.dart';
+
+/// Factory callback for creating a [BlobWorker], used in testing and dependency injection.
+typedef BlobWorkerFactory = BlobWorker Function();
 
 const String _kLegacyParamDeprecation =
     'Configure this through `style: BlobStyle(...)` (or a BlobController) instead. '
@@ -180,11 +184,13 @@ class BlobFlutter extends StatefulWidget {
         tilt: _hoverRotation,
         strength: _tapScaleFactor,
         reach: _touchRadiusFactor,
+        hitTestBehavior: hitTestBehavior ?? interaction.hitTestBehavior,
+        enabled: interactive ?? interaction.enabled,
       ),
       performance: performance.copyWith(
         maxFps: _maxFps,
         interleave: _isComplex,
-        depthEffects: _enableDepthSort,
+        allowDepthCueing: _enableDepthSort,
         webMaxParticles: _maxWebParticles,
         webInterleave: _webTemporalInterleaving,
       ),
@@ -440,8 +446,16 @@ class BlobFlutter extends StatefulWidget {
 
   /// Optional callback invoked when an error occurs during shader compilation,
   /// asset loading, or background worker isolate execution.
-  final void Function(BlobFlutterException error, StackTrace? stackTrace)?
-      onError;
+  ///
+  /// Optional callback invoked when a shader or computation error occurs.
+  ///
+  /// Fatal errors are automatically reported via [FlutterError.reportError] to notify
+  /// crash reporting frameworks (e.g. Sentry, Firebase Crashlytics). Providing [onError]
+  /// augments that reporting with custom application behavior (such as displaying user alerts
+  /// or logging custom telemetry).
+  ///
+  /// To completely silence console error logging, pass [BlobErrorHandler.ignore].
+  final BlobErrorCallback? onError;
 
   /// Optional custom widget builder displayed if an unrecoverable failure occurs.
   ///
@@ -450,12 +464,13 @@ class BlobFlutter extends StatefulWidget {
   final Widget Function(BuildContext context, BlobFlutterException error)?
       errorBuilder;
 
-  /// Whether to suppress automatic FlutterError reporting to the debugging console.
+  /// A semantic description of the blob used by screen readers and accessibility tools.
   ///
-  /// In production apps, defaults to `false`.
-  /// In test environments (e.g. `flutter_test`), automatically defaults to `true`
-  /// to prevent shader asset load failures from polluting or breaking test suites.
-  final bool? silentErrorLogging;
+  /// If provided, announces this label in the semantics tree.
+  /// If `null` (default), the blob is marked as purely decorative and excluded from
+  /// the semantics tree using [ExcludeSemantics], preventing unnecessary screen reader clutter
+  /// and avoiding hardcoded default language strings.
+  final String? semanticLabel;
 
   /// Internal testing override for verifying missing shader asset fallback handling.
   @visibleForTesting
@@ -463,96 +478,83 @@ class BlobFlutter extends StatefulWidget {
 
   /// Internal testing override for injecting or mocking a [BlobWorker].
   @visibleForTesting
-  final BlobWorker Function()? workerFactory;
-
-  /// Whether the animation loop starts playing automatically.
-  ///
-  /// In production apps, defaults to `true`.
-  /// In test environments (e.g. `flutter_test`), automatically defaults to `false`
-  /// to prevent `WidgetTester.pumpAndSettle` from timing out, unless explicitly
-  /// set to `true` or enabled via [autoPlayInTests].
-  final bool? autoPlay;
+  final BlobWorkerFactory? workerFactory;
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the widget scrolls offscreen or is outside the visible screen viewport.
-  ///
-  /// When `true` (default), detects when the widget leaves the visible screen
-  /// (with a 50 logical pixel pre-wake buffer) and halts the animation ticker
-  /// and worker isolate computation, saving CPU/GPU and battery. Resumes
-  /// immediately upon scrolling back into view.
-  final bool autoPauseOffscreen;
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  final bool? autoPauseOffscreen;
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the application is in the background, minimized, or inactive.
-  ///
-  /// When `true` (default), uses [WidgetsBindingObserver] to pause the ticker on
-  /// [AppLifecycleState.paused], [AppLifecycleState.inactive], and [AppLifecycleState.hidden],
-  /// and automatically resumes when the app returns to [AppLifecycleState.resumed].
-  final bool autoPauseOnAppBackground;
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  final bool? autoPauseOnAppBackground;
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the current navigation route is covered, navigated away from, or inactive.
-  ///
-  /// When `true` (default), automatically listens to [ModalRoute] and halts the
-  /// ticker and isolate computations when another page is pushed via [Navigator.push].
-  /// Resumes seamlessly when the route becomes top/current again upon [Navigator.pop].
-  final bool autoPauseOnRouteChange;
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  final bool? autoPauseOnRouteChange;
 
   /// Optional [RouteObserver] to subscribe to for navigation events.
-  ///
-  /// While [autoPauseOnRouteChange] automatically detects route transitions via
-  /// [ModalRoute], providing a [RouteObserver] provides secondary confirmation via
-  /// standard [RouteAware] lifecycle events.
+  @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
   final RouteObserver<ModalRoute<dynamic>>? routeObserver;
-
-  /// Whether to automatically pause the animation loop when the system requests
-  /// reduced motion ([MediaQueryData.disableAnimations]).
-  ///
-  /// For decorative and dynamic backgrounds, respecting accessibility settings is
-  /// an essential requirement. When `true` (default), the animation ticker halts
-  /// (0% CPU/GPU) and renders a single static frame whenever `MediaQuery.disableAnimations`
-  /// is enabled on the active [BuildContext].
-  final bool respectReducedMotion;
 
   /// Whether to automatically stop the animation ticker while nothing on screen
   /// can change.
-  ///
-  /// When `true` (default) and [BlobController.speed] is `0.0`, the ticker halts
-  /// (0% CPU/GPU) once drag inertia has settled and no pointer is active, after
-  /// rendering one final static frame. It restarts as soon as the controller
-  /// changes or the user touches or hovers the blob.
-  final bool autoPauseWhenIdle;
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  final bool? autoPauseWhenIdle;
 
   /// Whether the blob responds to touch, drag, and mouse interactions.
-  ///
-  /// When `false`, touch gestures and mouse hover events are completely ignored
-  /// and pass through seamlessly to underlying widgets in a [Stack] (ideal for
-  /// background wallpapers or decorative illustrations).
-  ///
-  /// Default: `true`.
-  final bool interactive;
+  @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+  final bool? interactive;
 
   /// How pointer events should be hit-tested by the blob container.
-  ///
-  /// - [HitTestBehavior.translucent] (default): Receives pointer events within its
-  ///   bounds to disperse particles and allow drag rotation while ALSO allowing
-  ///   events to pass through to underlying widgets (e.g. buttons or text fields in a [Stack]).
-  /// - [HitTestBehavior.opaque]: Completely absorbs all touch and mouse events.
-  /// - [HitTestBehavior.deferToChild]: Only intercepts events if a hit-testable child is tapped.
-  final HitTestBehavior hitTestBehavior;
+  @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+  final HitTestBehavior? hitTestBehavior;
 
-  /// Creates a [BlobFlutter] widget.
+  final BlobPlayback? _playback;
+
+  /// Effective playback and lifecycle configuration.
+  BlobPlayback get playback {
+    final base = _playback ?? const BlobPlayback();
+    final bool hasFlat = autoPauseOffscreen != null ||
+        autoPauseOnAppBackground != null ||
+        autoPauseOnRouteChange != null ||
+        autoPauseWhenIdle != null ||
+        routeObserver != null;
+    if (!hasFlat) return base;
+    return base.copyWith(
+      pauseWhen: {
+        if (autoPauseOffscreen ?? base.pauseWhen.contains(BlobPauseReason.offscreen))
+          BlobPauseReason.offscreen,
+        if (autoPauseOnAppBackground ?? base.pauseWhen.contains(BlobPauseReason.appInBackground))
+          BlobPauseReason.appInBackground,
+        if (autoPauseOnRouteChange ?? base.pauseWhen.contains(BlobPauseReason.routeCovered))
+          BlobPauseReason.routeCovered,
+        if (autoPauseWhenIdle ?? base.pauseWhen.contains(BlobPauseReason.idle))
+          BlobPauseReason.idle,
+      },
+      routeObserver: routeObserver ?? base.routeObserver,
+    );
+  }
+
+  /// Creates a declarative [BlobFlutter] widget.
   const BlobFlutter({
     super.key,
     this.style,
+    BlobPlayback? playback,
     this.onStats,
+    this.onError,
+    this.errorBuilder,
+    this.semanticLabel,
+    @Deprecated('Use BlobFlutter.controlled(controller: ...) instead. Will be removed in 2.0.')
+    this.controller,
     @Deprecated(_kLegacyParamDeprecation) int? particleCount,
     @Deprecated(_kLegacyParamDeprecation) double? radius,
     @Deprecated(_kLegacyParamDeprecation) double? pointSize,
     @Deprecated(_kLegacyParamDeprecation) double? speed,
     @Deprecated(_kLegacyParamDeprecation) double? tapScaleFactor,
     @Deprecated(_kLegacyParamDeprecation) double? touchRadiusFactor,
-    this.controller,
     @Deprecated(_kLegacyParamDeprecation) Gradient? gradient,
     @Deprecated(_kLegacyParamDeprecation) bool? isColorAnimated,
     @Deprecated(_kLegacyParamDeprecation) double? colorAnimationSpeed,
@@ -561,24 +563,24 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? dragRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? hoverRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? pinchToScale,
-    this.interactive = true,
-    this.hitTestBehavior = HitTestBehavior.translucent,
+    @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+    this.interactive,
+    @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+    this.hitTestBehavior,
     @Deprecated(_kLegacyParamDeprecation) double? rotationX,
     @Deprecated(_kLegacyParamDeprecation) double? rotationY,
     @Deprecated(_kLegacyParamDeprecation) BlobNoiseType? noiseType,
     @Deprecated(_kLegacyParamDeprecation) BlobCustomNoiseFunction? customNoise,
-    this.onError,
-    this.errorBuilder,
-    this.silentErrorLogging,
-    this.testShaderAssetPath,
-    this.workerFactory,
-    this.autoPlay,
-    this.autoPauseOffscreen = true,
-    this.autoPauseOnAppBackground = true,
-    this.autoPauseOnRouteChange = true,
+    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    this.autoPauseOffscreen,
+    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    this.autoPauseOnAppBackground,
+    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    this.autoPauseOnRouteChange,
+    @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
     this.routeObserver,
-    this.respectReducedMotion = true,
-    this.autoPauseWhenIdle = true,
+    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    this.autoPauseWhenIdle,
     @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
     @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
     @Deprecated(_kLegacyParamDeprecation) bool? webTemporalInterleaving,
@@ -589,7 +591,9 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
     @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
     @Deprecated(_kLegacyParamDeprecation) int? maxFps,
-  })  : _particleCount = particleCount,
+  })  : testShaderAssetPath = null,
+        workerFactory = null,
+        _particleCount = particleCount,
         _radius = radius,
         _pointSize = pointSize,
         _speed = speed,
@@ -617,6 +621,16 @@ class BlobFlutter extends StatefulWidget {
         _depthCueingFactor = depthCueingFactor,
         _blendMode = blendMode,
         _maxFps = maxFps,
+        _playback = playback,
+        assert(
+          playback == null ||
+              (autoPauseOffscreen == null &&
+                  autoPauseOnAppBackground == null &&
+                  autoPauseOnRouteChange == null &&
+                  autoPauseWhenIdle == null &&
+                  routeObserver == null),
+          'Use either playback or the deprecated flat parameters, not both.',
+        ),
         assert(
           maxFps == null || maxFps > 0,
           "BlobFlutter: 'maxFps' must be positive or null (received $maxFps). "
@@ -678,6 +692,108 @@ class BlobFlutter extends StatefulWidget {
           "BlobFlutter: 'waveIntensity' must be non-negative (received $waveIntensity). "
           'Example fix: BlobFlutter(waveIntensity: 1.0).',
         );
+
+  /// Drives a [BlobFlutter] strictly from an external [BlobController].
+  ///
+  /// Prevents configuration conflicts at compile-time by making it impossible
+  /// to pass conflicting [style] parameters alongside the controller.
+  const BlobFlutter.controlled({
+    super.key,
+    required BlobController this.controller,
+    BlobPlayback playback = const BlobPlayback(),
+    this.onStats,
+    this.onError,
+    this.errorBuilder,
+    this.semanticLabel,
+  })  : _playback = playback,
+        style = null,
+        testShaderAssetPath = null,
+        workerFactory = null,
+        _particleCount = null,
+        _radius = null,
+        _pointSize = null,
+        _speed = null,
+        _tapScaleFactor = null,
+        _touchRadiusFactor = null,
+        _gradient = null,
+        _isColorAnimated = null,
+        _colorAnimationSpeed = null,
+        _waveIntensity = null,
+        _hover = null,
+        _dragRotation = null,
+        _hoverRotation = null,
+        _pinchToScale = null,
+        interactive = null,
+        hitTestBehavior = null,
+        _rotationX = null,
+        _rotationY = null,
+        _noiseType = null,
+        _customNoise = null,
+        autoPauseOffscreen = null,
+        autoPauseOnAppBackground = null,
+        autoPauseOnRouteChange = null,
+        routeObserver = null,
+        autoPauseWhenIdle = null,
+        _autoFit = null,
+        _radiusFactor = null,
+        _webTemporalInterleaving = null,
+        _maxWebParticles = null,
+        _isComplex = null,
+        _enableDepthSort = null,
+        _enableDepthCueing = null,
+        _depthCueingFactor = null,
+        _blendMode = null,
+        _maxFps = null;
+
+  /// Internal testing constructor allowing test shader injection or mocked workers.
+  @visibleForTesting
+  const BlobFlutter.test({
+    super.key,
+    this.controller,
+    this.style,
+    BlobPlayback playback = const BlobPlayback(),
+    this.onStats,
+    this.onError,
+    this.errorBuilder,
+    this.semanticLabel,
+    this.testShaderAssetPath,
+    this.workerFactory,
+  })  : _playback = playback,
+        _particleCount = null,
+        _radius = null,
+        _pointSize = null,
+        _speed = null,
+        _tapScaleFactor = null,
+        _touchRadiusFactor = null,
+        _gradient = null,
+        _isColorAnimated = null,
+        _colorAnimationSpeed = null,
+        _waveIntensity = null,
+        _hover = null,
+        _dragRotation = null,
+        _hoverRotation = null,
+        _pinchToScale = null,
+        interactive = null,
+        hitTestBehavior = null,
+        _rotationX = null,
+        _rotationY = null,
+        _noiseType = null,
+        _customNoise = null,
+        autoPauseOffscreen = null,
+        autoPauseOnAppBackground = null,
+        autoPauseOnRouteChange = null,
+        routeObserver = null,
+        autoPauseWhenIdle = null,
+        _autoFit = null,
+        _radiusFactor = null,
+        _webTemporalInterleaving = null,
+        _maxWebParticles = null,
+        _isComplex = null,
+        _enableDepthSort = null,
+        _enableDepthCueing = null,
+        _depthCueingFactor = null,
+        _blendMode = null,
+        _maxFps = null;
 
   /// Returns a list of parameter names passed directly to [BlobFlutter] that
   /// conflict with an attached [controller].
@@ -762,7 +878,10 @@ class _ParticleBlobState extends State<BlobFlutter>
   @visibleForTesting
   int get adaptiveLevel => _adaptiveLevel;
 
-  bool get _collectsStats => widget.onStats != null || _controller.adaptive;
+  bool get _collectsStats =>
+      widget.onStats != null ||
+      _controller.adaptive ||
+      _controller.hasStatsListeners;
 
   int? get _effectiveMaxFps {
     final int? maxFps = _controller.maxFps;
@@ -856,20 +975,23 @@ class _ParticleBlobState extends State<BlobFlutter>
   // ── Test & Environment Helpers ────────────────────────────────────────────
 
   bool get _effectiveAutoPlay =>
-      widget.autoPlay ??
+      widget.playback.autoPlay ??
       (!BlobFlutter.isRunningInTest || BlobFlutter.autoPlayInTests);
 
-  bool get _effectiveSilentErrorLogging =>
-      widget.silentErrorLogging ?? BlobFlutter.isRunningInTest;
+  bool get _isErrorSilenced =>
+      widget.onError == BlobErrorHandler.ignore || BlobFlutter.isRunningInTest;
 
   bool get _shouldTickerRun =>
       !_controller.isPaused &&
-      !(widget.respectReducedMotion && _visibilityManager.isReducedMotion) &&
-      !(widget.autoPauseOnAppBackground &&
+      !(widget.playback.respectReducedMotion &&
+          _visibilityManager.isReducedMotion) &&
+      !(widget.playback.pauseWhen.contains(BlobPauseReason.appInBackground) &&
           _visibilityManager.isAppInBackground) &&
-      !(widget.autoPauseOffscreen && _visibilityManager.isOffscreen) &&
-      !(widget.autoPauseOnRouteChange && _visibilityManager.isRouteHidden) &&
-      !(widget.autoPauseWhenIdle && _isIdle);
+      !(widget.playback.pauseWhen.contains(BlobPauseReason.offscreen) &&
+          _visibilityManager.isOffscreen) &&
+      !(widget.playback.pauseWhen.contains(BlobPauseReason.routeCovered) &&
+          _visibilityManager.isRouteHidden) &&
+      !(widget.playback.pauseWhen.contains(BlobPauseReason.idle) && _isIdle);
 
   void _updateCombinedOffset() {
     _cachedCombinedOffset = Offset(
@@ -885,9 +1007,12 @@ class _ParticleBlobState extends State<BlobFlutter>
     String contextDescription,
   ) {
     final exception = BlobControllerConflictException.fromParameters(conflicts);
-    widget.onError?.call(exception, StackTrace.current);
+    if (widget.onError != null && widget.onError != BlobErrorHandler.ignore) {
+      widget.onError!(exception, StackTrace.current);
+    }
+    final bool isSilent = widget.onError == BlobErrorHandler.ignore;
     assert(() {
-      if (!_effectiveSilentErrorLogging) {
+      if (!isSilent) {
         FlutterError.reportError(
           FlutterErrorDetails(
             exception: exception,
@@ -1100,10 +1225,12 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (refreshRate > 0) _framePeriodMicros = 1000000 ~/ refreshRate;
     _visibilityManager.updateDependencies(
       context: context,
-      autoPauseOffscreen: widget.autoPauseOffscreen,
-      autoPauseOnRouteChange: widget.autoPauseOnRouteChange,
-      routeObserver: widget.routeObserver,
-      respectReducedMotion: widget.respectReducedMotion,
+      autoPauseOffscreen:
+          widget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
+      autoPauseOnRouteChange:
+          widget.playback.pauseWhen.contains(BlobPauseReason.routeCovered),
+      routeObserver: widget.playback.routeObserver,
+      respectReducedMotion: widget.playback.respectReducedMotion,
     );
   }
 
@@ -1111,7 +1238,8 @@ class _ParticleBlobState extends State<BlobFlutter>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visibilityManager.handleAppLifecycleState(
       state,
-      autoPauseOnAppBackground: widget.autoPauseOnAppBackground,
+      autoPauseOnAppBackground:
+          widget.playback.pauseWhen.contains(BlobPauseReason.appInBackground),
     );
   }
 
@@ -1141,7 +1269,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         _ticker.stop();
         _statsWindowStart = null;
       }
-      if (widget.respectReducedMotion &&
+      if (widget.playback.respectReducedMotion &&
           _visibilityManager.isReducedMotion &&
           mounted) {
         _renderStaticFrame();
@@ -1258,13 +1386,15 @@ class _ParticleBlobState extends State<BlobFlutter>
         _adaptiveSlowWindows = 0;
       }
     }
-    widget.onStats?.call(BlobFrameStats(
+    final stats = BlobStats(
       fps: _statsFrames * 1e6 / windowMicros,
       averageComputeTime: averageCompute,
       particleCount: _controller.effectiveParticleCount,
       isUsingWorker: _particleCoordinator.lastFrameUsedWorker,
       adaptiveLevel: _adaptiveLevel,
-    ));
+    );
+    _controller.updateStats(stats);
+    widget.onStats?.call(stats);
     _statsWindowStart = elapsed;
     _statsFrames = 0;
     _statsComputeMicros = 0;
@@ -1283,7 +1413,8 @@ class _ParticleBlobState extends State<BlobFlutter>
           if (mounted) {
             setState(() => _lastError = renderError);
           }
-          widget.onError?.call(renderError, renderError.stackTrace);
+          widget.onError?.call(
+              renderError, renderError.stackTrace ?? StackTrace.current);
         },
       );
       _particleCoordinator.renderStaticFrame(
@@ -1332,7 +1463,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       _shaderCoordinator.markDirty();
       _syncTickerState();
     } else if (_ownsController) {
-      if (oldWidget.autoPlay != widget.autoPlay) {
+      if (oldWidget.playback.autoPlay != widget.playback.autoPlay) {
         _controller.setIsPaused(!_effectiveAutoPlay);
       }
       final BlobStyle oldStyle = oldWidget.style ?? const BlobStyle();
@@ -1349,19 +1480,26 @@ class _ParticleBlobState extends State<BlobFlutter>
 
     _visibilityManager.handleWidgetUpdated(
       context: context,
-      oldAutoPauseOffscreen: oldWidget.autoPauseOffscreen,
-      newAutoPauseOffscreen: widget.autoPauseOffscreen,
-      oldAutoPauseOnAppBackground: oldWidget.autoPauseOnAppBackground,
-      newAutoPauseOnAppBackground: widget.autoPauseOnAppBackground,
-      oldAutoPauseOnRouteChange: oldWidget.autoPauseOnRouteChange,
-      newAutoPauseOnRouteChange: widget.autoPauseOnRouteChange,
-      oldRouteObserver: oldWidget.routeObserver,
-      newRouteObserver: widget.routeObserver,
-      oldRespectReducedMotion: oldWidget.respectReducedMotion,
-      newRespectReducedMotion: widget.respectReducedMotion,
+      oldAutoPauseOffscreen:
+          oldWidget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
+      newAutoPauseOffscreen:
+          widget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
+      oldAutoPauseOnAppBackground:
+          oldWidget.playback.pauseWhen.contains(BlobPauseReason.appInBackground),
+      newAutoPauseOnAppBackground:
+          widget.playback.pauseWhen.contains(BlobPauseReason.appInBackground),
+      oldAutoPauseOnRouteChange:
+          oldWidget.playback.pauseWhen.contains(BlobPauseReason.routeCovered),
+      newAutoPauseOnRouteChange:
+          widget.playback.pauseWhen.contains(BlobPauseReason.routeCovered),
+      oldRouteObserver: oldWidget.playback.routeObserver,
+      newRouteObserver: widget.playback.routeObserver,
+      oldRespectReducedMotion: oldWidget.playback.respectReducedMotion,
+      newRespectReducedMotion: widget.playback.respectReducedMotion,
     );
 
-    if (oldWidget.autoPauseWhenIdle != widget.autoPauseWhenIdle) {
+    if (oldWidget.playback.pauseWhen.contains(BlobPauseReason.idle) !=
+        widget.playback.pauseWhen.contains(BlobPauseReason.idle)) {
       _isIdle = false;
       _syncTickerState();
     }
@@ -1385,14 +1523,17 @@ class _ParticleBlobState extends State<BlobFlutter>
 
   void _loadShader() {
     _shaderCoordinator.loadShader(
-      silent: _effectiveSilentErrorLogging,
+      silent: _isErrorSilenced,
       overrideAssetPath: widget.testShaderAssetPath,
       onError: (exception) {
         if (!mounted) return;
         setState(() {
           _lastError = exception;
         });
-        widget.onError?.call(exception, exception.stackTrace);
+        if (widget.onError != null && widget.onError != BlobErrorHandler.ignore) {
+          widget.onError!(
+              exception, exception.stackTrace ?? StackTrace.current);
+        }
       },
       onShaderLoaded: () {
         if (!mounted) return;
@@ -1421,7 +1562,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         } else {
           _lastError = exception;
         }
-        widget.onError?.call(exception, st);
+        widget.onError?.call(exception, st ?? StackTrace.current);
       },
       onWorkerReady: () {
         if (mounted) setState(() {});
@@ -1441,7 +1582,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         } else {
           _lastError = exception;
         }
-        widget.onError?.call(exception, st);
+        widget.onError?.call(exception, st ?? StackTrace.current);
       },
       onWorkerReady: () {
         if (mounted) setState(() {});
@@ -1456,7 +1597,8 @@ class _ParticleBlobState extends State<BlobFlutter>
 
     if (_visibilityManager.checkTickVisibility(
       context: context,
-      autoPauseOffscreen: widget.autoPauseOffscreen,
+      autoPauseOffscreen:
+          widget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
     )) {
       _syncTickerState();
       return;
@@ -1487,7 +1629,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       // animation) is frozen; once inertia settles and no pointer is active,
       // every further frame would be identical. Waiting for an in-flight worker
       // result avoids it later overwriting the final static frame.
-      if (widget.autoPauseWhenIdle &&
+      if (widget.playback.pauseWhen.contains(BlobPauseReason.idle) &&
           _controller.speed == 0.0 &&
           !isSpinning &&
           !_controller.isAudioActive &&
@@ -1508,7 +1650,8 @@ class _ParticleBlobState extends State<BlobFlutter>
           if (mounted) {
             setState(() => _lastError = renderError);
           }
-          widget.onError?.call(renderError, renderError.stackTrace);
+          widget.onError?.call(
+              renderError, renderError.stackTrace ?? StackTrace.current);
         },
       );
 
@@ -1521,7 +1664,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         isStillMounted: mounted,
         onFrameUpdated: _onAnimationFrameUpdated,
         onComputeError: (exception, st) {
-          widget.onError?.call(exception, st);
+          widget.onError?.call(exception, st ?? StackTrace.current);
         },
       );
       _reportStats(elapsed);
@@ -1585,12 +1728,12 @@ class _ParticleBlobState extends State<BlobFlutter>
             _updateCombinedOffset();
             _shaderCoordinator.markDirty(staticDirty: true);
             if (_controller.isPaused ||
-                (widget.respectReducedMotion &&
+                (widget.playback.respectReducedMotion &&
                     _visibilityManager.isReducedMotion)) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted &&
                     (_controller.isPaused ||
-                        (widget.respectReducedMotion &&
+                        (widget.playback.respectReducedMotion &&
                             _visibilityManager.isReducedMotion))) {
                   _renderStaticFrame();
                 }
@@ -1604,18 +1747,31 @@ class _ParticleBlobState extends State<BlobFlutter>
             child: BlobInputListener(
               controller: _controller,
               hover: widget._hover ?? false,
-              hitTestBehavior: widget.hitTestBehavior,
-              interactive: widget.interactive,
+              hitTestBehavior: widget.hitTestBehavior ??
+                  _controller.style.interaction.hitTestBehavior,
+              interactive:
+                  widget.interactive ?? _controller.style.interaction.enabled,
               onTouchesChanged: (touches) {
                 _touchManager.updateActiveTouches(touches);
                 _wakeFromIdle();
               },
               child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _painter,
-                  size: Size.infinite,
-                  willChange: true,
-                ),
+                child: widget.semanticLabel != null
+                    ? Semantics(
+                        label: widget.semanticLabel,
+                        child: CustomPaint(
+                          painter: _painter,
+                          size: Size.infinite,
+                          willChange: true,
+                        ),
+                      )
+                    : ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _painter,
+                          size: Size.infinite,
+                          willChange: true,
+                        ),
+                      ),
               ),
             ),
           );
@@ -1646,19 +1802,16 @@ BlobStyle _rebaseStyle(
 
   return BlobStyle(
     shape: BlobShape(
-      particles: shape((s) => s.particles),
-      radius: shape((s) => s.radius),
-      fitParent: shape((s) => s.fitParent),
-      fitFactor: shape((s) => s.fitFactor),
-      pointSize: shape((s) => s.pointSize),
+      size: shape((s) => s.size),
+      particleCount: shape((s) => s.particleCount),
+      particleSize: shape((s) => s.particleSize),
       noise: shape((s) => s.noise),
-      frequency: shape((s) => s.frequency),
-      depth: shape((s) => s.depth),
+      noiseFrequency: shape((s) => s.noiseFrequency),
+      depthCueing: shape((s) => s.depthCueing),
       cameraDistance: shape((s) => s.cameraDistance),
       alignment: shape((s) => s.alignment),
       offset: shape((s) => s.offset),
-      rotationX: shape((s) => s.rotationX),
-      rotationY: shape((s) => s.rotationY),
+      initialRotation: shape((s) => s.initialRotation),
     ),
     motion: BlobMotion(
       speed: motion((m) => m.speed),
@@ -1670,28 +1823,22 @@ BlobStyle _rebaseStyle(
       gradient: colors((c) => c.gradient),
       flow: colors((c) => c.flow),
       shimmer: colors((c) => c.shimmer),
-      isRainbow: colors((c) => c.isRainbow),
       blendMode: colors((c) => c.blendMode),
     ),
     interaction: BlobInteraction(
-      enabled: interaction((i) => i.enabled),
-      rotate: interaction((i) => i.rotate),
-      zoom: interaction((i) => i.zoom),
-      hover: interaction((i) => i.hover),
-      tilt: interaction((i) => i.tilt),
-      strength: interaction((i) => i.strength),
-      reach: interaction((i) => i.reach),
-      minZoom: interaction((i) => i.minZoom),
-      maxZoom: interaction((i) => i.maxZoom),
+      gestures: interaction((i) => i.gestures),
+      sensitivity: interaction((i) => i.sensitivity),
+      hoverRadius: interaction((i) => i.hoverRadius),
+      minScale: interaction((i) => i.minScale),
+      maxScale: interaction((i) => i.maxScale),
+      hitTestBehavior: interaction((i) => i.hitTestBehavior),
     ),
     performance: BlobPerformance(
-      maxFps: performance((p) => p.maxFps),
-      maxParticles: performance((p) => p.maxParticles),
-      interleave: performance((p) => p.interleave),
-      depthEffects: performance((p) => p.depthEffects),
-      webMaxParticles: performance((p) => p.webMaxParticles),
-      webInterleave: performance((p) => p.webInterleave),
+      maxFrameRate: performance((p) => p.maxFrameRate),
+      temporalInterleaving: performance((p) => p.temporalInterleaving),
+      allowDepthCueing: performance((p) => p.allowDepthCueing),
       adaptive: performance((p) => p.adaptive),
+      web: performance((p) => p.web),
     ),
   );
 }
