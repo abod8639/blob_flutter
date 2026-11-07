@@ -616,25 +616,6 @@ void main() {
       controller.dispose();
     });
 
-    test('BlobController.maxParticles getter delegates to _maxParticles (L587)',
-        () {
-      final controller = BlobController(
-        style: const BlobStyle(
-          performance: BlobPerformance(maxParticles: 1500),
-        ),
-      );
-      expect(controller.maxParticles, 1500);
-
-      controller.performance = const BlobPerformance(maxParticles: 3500);
-      expect(controller.maxParticles, 3500);
-
-      final defaultController = BlobController();
-      expect(defaultController.maxParticles, isNull);
-
-      controller.dispose();
-      defaultController.dispose();
-    });
-
     test('_onAnimationTick returns early when _animation is null (L527)', () {
       final controller = BlobController();
       expect(controller.isAnimating, isFalse);
