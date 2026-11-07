@@ -1,5 +1,50 @@
 ## 1.2.0
 
+Modernization and API refinement inspired by leading Flutter animation and graphics packages (`flutter_animate`, `lottie`, `cached_network_image`, `carousel_slider`).
+
+### Architectural Enhancements & New Features
+
+- **Separated Constructors (`BlobFlutter` vs `BlobFlutter.controlled`)**:
+  - `BlobFlutter(style: ...)`: Pure declarative usage.
+  - `BlobFlutter.controlled(controller: ...)`: Explicit controller-driven usage.
+  - Eliminates the dual-source-of-truth hazard where both `controller` and conflicting `style` parameters could be passed.
+- **`BlobPlayback`**:
+  - Replaced the 4-boolean trap (`autoPauseOffscreen`, `autoPauseOnAppBackground`, `autoPauseOnRouteChange`, `autoPauseWhenIdle`) with a single grouped configuration: `playback: BlobPlayback(pauseWhen: {BlobPauseReason.offscreen, BlobPauseReason.appInBackground, ...})`.
+  - Presets: `BlobPlayback.continuous` (uncapped, uninterrupted playback).
+- **`BlobSize` Hierarchy**:
+  - Encapsulated size resolution via sealed `BlobSize` hierarchy: `BlobSize.fixed(150)` and `BlobSize.fit(factor: 0.85)`.
+- **`BlobRotation`**:
+  - Replaced decoupled `rotationX` and `rotationY` with `BlobRotation(x: ..., y: ...)`, supporting smooth `BlobRotation.lerp`.
+- **`BlobGesture`**:
+  - Replaced 4 boolean interaction flags (`rotate`, `zoom`, `hover`, `tilt`) with a unified set: `gestures: {BlobGesture.rotate, BlobGesture.zoom, ...}`.
+- **Standardized Error Handling**:
+  - Standardized error callbacks: `onError: BlobErrorCallback` (`void Function(Object error, StackTrace stackTrace)`).
+  - Out-of-the-box fallback error view: `errorBuilder: BlobErrorView.builder` tear-off.
+- **`BlobController` Modernization**:
+  - Added imperative playback controls: `play()`, `pause()`, `toggle()`, `isPlaying`, and `resetView()`.
+  - Added `ValueListenable<BlobStats> get stats` on the controller for efficient direct listening without widget callbacks.
+- **Optional Extensions (`package:blob_flutter/extensions.dart`)**:
+  - Clean `BlobContextX` extension providing `context.isBlobReducedMotion` without polluting the global package namespace.
+
+### Migration Guide (v1.x → v2.0 API)
+
+| Old API / Parameter                                                                             | Modern Replacement                                                    | Rationale                                                |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `autoPauseOffscreen`, `autoPauseOnAppBackground`, `autoPauseOnRouteChange`, `autoPauseWhenIdle` | `playback: BlobPlayback(pauseWhen: {BlobPauseReason.offscreen, ...})` | Eliminates boolean trap; clean single-set representation |
+| `respectReducedMotion` on widget                                                                | `BlobPlayback(respectReducedMotion: true)`                            | Grouped with playback lifecycle                          |
+| `interactive: false` or `interaction.enabled: false`                                            | `BlobInteraction.none`                                                | Single source of truth                                   |
+| `rotate`, `zoom`, `hover`, `tilt` booleans                                                      | `gestures: {BlobGesture.rotate, BlobGesture.zoom, ...}`               | Clean gesture set configuration                          |
+| `radius` + `fitParent` + `fitFactor`                                                            | `size: BlobSize.fixed(150)` or `BlobSize.fit(factor: 0.85)`           | Removes hidden coupling between flags                    |
+| `rotationX`, `rotationY`                                                                        | `initialRotation: BlobRotation(x: 0.2, y: 0.4)`                       | Unified 3D orientation object                            |
+| `strength`, `reach`                                                                             | `sensitivity`, `hoverRadius`                                          | Descriptive physical naming                              |
+| `minZoom`, `maxZoom`                                                                            | `minScale`, `maxScale`                                                | Consistent with Flutter's `InteractiveViewer`            |
+| `particles`, `pointSize`                                                                        | `particleCount`, `particleSize`                                       | Clear noun + unit naming                                 |
+| `frequency`, `depth`                                                                            | `noiseFrequency`, `perspectiveCueing`                                 | Eliminates ambiguity with noise vs depth effects         |
+| `isRainbow: true`                                                                               | `BlobColors.rainbow()`                                                | Named constructor instead of flag switching behavior     |
+| `maxFps`                                                                                        | `maxFrameRate`                                                        | Clear, canonical naming                                  |
+| `errorBuilder: (ctx, err) => ...`                                                               | `errorBuilder: BlobErrorView.builder`                                 | Standard tear-off builder                                |
+| `onStats: (stats) => setState(...)`                                                             | `ValueListenableBuilder(valueListenable: controller.stats, ...)`      | Direct, efficient reactive listening                     |
+
 - **Requires Flutter 3.27 / Dart 3.6** or newer. The package already used `Color.withValues`, so older SDKs failed to compile it despite the previous constraint.
 - **Faster particle projection**: the per-particle loop no longer captures variables in closures, about 10% faster than 1.1.0 on desktop.
 - **Simpler, grouped configuration — `BlobStyle`**: one immutable value with five groups — `BlobShape`, `BlobMotion`, `BlobColors`, `BlobInteraction` and `BlobPerformance` — each `const`-friendly with `copyWith`, `lerp` and `==`. Presets: `BlobStyle.neon`, `.ocean`, `.calm`; `BlobInteraction.none/touch/full`; `BlobPerformance.balanced/battery/quality/auto`; `BlobColors.linear/radial/sweep/solid/rainbow`; `BlobShape.fill`; `BlobMotion.still`.
@@ -8,7 +53,7 @@
 - **`BlobController.update`**: batch several changes into one notification.
 - **`BlobController.animateTo`**: smooth transitions between styles with any `Curve`; `stopAnimation()` and `isAnimating` included.
 - **`BlobController.zoomTo`**: runtime zoom within the interaction limits.
-- **`BlobPerformance.auto`**: measures its own frame cost and steps down (interleaving, then 30 fps) on slow devices; `BlobPerformance.maxParticles` caps particles on every platform.
+- **`BlobPerformance.auto`**: measures its own frame cost and steps down (interleaving, then 30 fps) on slow devices.
 - **`BlobInteraction.none`** at runtime makes touches pass through, without rebuilding the widget.
 - **`BlobFlutter.onStats`**: periodic `BlobFrameStats` (fps, average compute time, particle count, worker usage, adaptive level).
 - **Fix**: Changing `colorAnimationSpeed`, `waveIntensity`, `isColorAnimated` or leaving rainbow mode through an external controller now updates the shader immediately.

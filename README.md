@@ -84,13 +84,24 @@ import 'package:blob_flutter/blob_flutter.dart';
 
 ### 3. Use
 
-The library has **three levels**. Start with the first and go further only when you need to.
+```dart
+const BlobFlutter();                                  // Simplest
+BlobFlutter(style: BlobStyle.calm);                   // Preset
+BlobFlutter(
+  style: const BlobStyle(
+    colors: BlobColors.linear([Color(0xFF00F5D4), Color(0xFF7B2CBF)]),
+  ),
+  semanticLabel: 'Glowing particle sphere',
+);
+```
 
-#### Level 1 — one line
+The library is organized into three flexible levels:
+
+#### Level 1 — Presets & One-Liners
 
 ```dart
-BlobFlutter()                         // sensible defaults
-BlobFlutter(style: BlobStyle.neon)    // presets: neon, ocean, calm
+const BlobFlutter()                      // Sensible defaults
+BlobFlutter(style: BlobStyle.neon)       // Presets: neon, ocean, calm
 ```
 
 #### Level 2 — describe what you want, group by group
@@ -99,13 +110,14 @@ A `BlobStyle` has five groups. Set only the ones you care about:
 
 ```dart
 BlobFlutter(
-  style: BlobStyle(
-    shape: BlobShape(particles: 4000, noise: BlobNoise.vortex),   // geometry
-    motion: BlobMotion(speed: 0.6, intensity: 1.2),               // animation
-    colors: BlobColors.linear([Colors.cyan, Colors.purple]),      // coloring
-    interaction: BlobInteraction.full,                            // gestures
-    performance: BlobPerformance.battery,                         // fps & fidelity
+  style: const BlobStyle(
+    shape: BlobShape(particleCount: 4000, noise: BlobNoise.vortex),   // geometry
+    motion: BlobMotion(speed: 0.6, intensity: 1.2),                  // animation
+    colors: BlobColors.linear([Colors.cyan, Colors.purple]),         // coloring
+    interaction: BlobInteraction.full,                               // gestures
+    performance: BlobPerformance.battery,                            // fps & fidelity
   ),
+  semanticLabel: 'Ambient particle animation',
 )
 ```
 
@@ -125,7 +137,7 @@ final blob = BlobController(style: BlobStyle.calm);
 BlobFlutter(controller: blob);
 
 blob.motion = blob.motion.copyWith(speed: 2.0);         // change one group
-blob.colors = BlobColors.linear([Colors.orange, Colors.pink]);
+blob.colors = const BlobColors.linear([Colors.orange, Colors.pink]);
 blob.performance = BlobPerformance.battery;
 
 await blob.animateTo(BlobStyle.neon);                   // smooth transition
@@ -135,7 +147,48 @@ blob.resume();
 blob.zoomTo(1.5);
 ```
 
-Every group is immutable, comparable with `==`, and has `copyWith` and `lerp`.
+Every group is immutable, comparable with `==` (value equality prevents redundant shader/buffer rebuilds across widget rebuilds), and supports `copyWith` and `lerp`.
+
+---
+
+## Accessibility & Semantics
+
+By default, blobs are treated as decorative visual backgrounds and excluded from the semantics tree with `ExcludeSemantics`. When displaying an interactive or informative blob, pass `semanticLabel`:
+
+```dart
+BlobFlutter(
+  semanticLabel: 'Interactive liquid particle blob',
+  style: const BlobStyle(colors: BlobColors.rainbow()),
+)
+```
+
+## Error Handling & Crash Reporting
+
+Fatal shader or computation errors are reported automatically via `FlutterError.reportError`, ensuring integrations with **Sentry**, **Firebase Crashlytics**, or custom error zones capture failures.
+
+To add custom UI alerts or application telemetry, supply `onError`:
+
+```dart
+BlobFlutter(
+  onError: (error, stackTrace) {
+    // Custom UI or custom telemetry:
+    showSnackBar('Rendering switched to CPU fallback mode');
+  },
+)
+```
+
+## Real-Time Performance & Metrics
+
+Track live frame-rates, particle counts, and worker status directly via the controller's reactive `stats` listenable (`ValueListenable<BlobStats>`):
+
+```dart
+ValueListenableBuilder<BlobStats>(
+  valueListenable: controller.stats,
+  builder: (context, stats, child) {
+    return Text('${stats.fps} FPS | ${stats.particleCount} particles');
+  },
+)
+```
 
 ---
 
@@ -414,7 +467,6 @@ blob.shape = blob.shape.copyWith(noise: star);
 | Property                            | Default         | Description                                                                                                                                    |
 | :---------------------------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
 | `maxFps`                            | `null`          | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display.                                                                        |
-| `maxParticles`                      | `null`          | Particle cap on every platform.                                                                                                                |
 | `interleave`                        | `false`         | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
 | `depthEffects`                      | `true`          | Allow `BlobShape.depth` (one sorting pass per frame).                                                                                          |
 | `webMaxParticles` / `webInterleave` | `3000` / `true` | Flutter Web safeguards.                                                                                                                        |
@@ -423,8 +475,8 @@ blob.shape = blob.shape.copyWith(noise: star);
 | Preset               | Settings                                                 |
 | :------------------- | :------------------------------------------------------- |
 | `balanced` (default) | Full frame rate and detail.                              |
-| `battery`            | 30 fps, ≤ 2500 particles, interleaved, no depth effects. |
-| `quality`            | Full detail, also on the web (≤ 6000 particles).         |
+| `battery`            | 30 fps, interleaved, no depth effects.                   |
+| `quality`            | Full detail, also on the web.                            |
 | `auto`               | `balanced`, stepping down when frames take too long.     |
 
 > [!TIP]
