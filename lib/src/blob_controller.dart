@@ -52,7 +52,7 @@ class BlobController extends ChangeNotifier {
   bool _enableDepthCueing = true;
   double _depthCueingFactor = 0.4;
   int? _maxFps;
-  int? _maxParticles;
+  BlobPerformanceOverride? _web;
   bool _adaptive = false;
   bool _interactive = true;
 
@@ -90,6 +90,20 @@ class BlobController extends ChangeNotifier {
 
   // ── Playback State ────────────────────────────────────────────────────────
   bool _isPaused = false;
+  final ValueNotifier<BlobStats> _statsNotifier =
+      ValueNotifier<BlobStats>(BlobStats.empty);
+
+  /// Listenable stream of real-time rendering statistics.
+  ValueListenable<BlobStats> get stats => _statsNotifier;
+
+  /// Whether any listeners are actively observing [stats].
+  bool get hasStatsListeners => _statsNotifier.hasListeners;
+
+  /// Internal hook for [BlobFlutter] to update the stats listenable.
+  @internal
+  void updateStats(BlobStats value) {
+    _statsNotifier.value = value;
+  }
 
   // ── Orientation / Rotation Angles ──────────────────────────────────────────
   double _baseRotationX = 0.0;
@@ -385,9 +399,9 @@ class BlobController extends ChangeNotifier {
         ),
         performance: BlobPerformance(
           maxFps: _maxFps,
-          maxParticles: _maxParticles,
           interleave: _isComplex,
           depthEffects: _enableDepthSort,
+          web: _web,
           webMaxParticles: _maxWebParticles,
           webInterleave: _webTemporalInterleaving,
           adaptive: _adaptive,
@@ -480,9 +494,9 @@ class BlobController extends ChangeNotifier {
 
     final performance = value.performance;
     _maxFps = performance.maxFps;
-    _maxParticles = performance.maxParticles;
     _isComplex = performance.interleave;
     _enableDepthSort = performance.depthEffects;
+    _web = performance.web;
     _maxWebParticles = performance.webMaxParticles;
     _webTemporalInterleaving = performance.webInterleave;
     _adaptive = performance.adaptive;
@@ -586,6 +600,7 @@ class BlobController extends ChangeNotifier {
     stopAnimation();
     _animationTicker?.dispose();
     _animationTicker = null;
+    _statsNotifier.dispose();
     super.dispose();
   }
 
@@ -606,8 +621,6 @@ class BlobController extends ChangeNotifier {
   /// if [maxWebParticles] is non-null. On Native platforms, returns [particleCount].
   int get effectiveParticleCount {
     int count = _particleCount;
-    final int? cap = _maxParticles;
-    if (cap != null) count = math.min(count, cap);
     if ((kIsWeb || debugOverrideIsWeb) &&
         _maxWebParticles != null &&
         _maxWebParticles! > 0) {
@@ -615,9 +628,6 @@ class BlobController extends ChangeNotifier {
     }
     return count;
   }
-
-  /// Particle limit on every platform ([BlobPerformance.maxParticles]).
-  int? get maxParticles => _maxParticles;
 
   /// Whether the blob steps down quality on slow devices
   /// ([BlobPerformance.adaptive]).
@@ -836,6 +846,14 @@ class BlobController extends ChangeNotifier {
   /// Whether the animation loop is currently paused.
   bool get isPaused => _isPaused;
 
+  /// Whether the animation loop is currently actively playing.
+  bool get isPlaying => !_isPaused;
+
+  /// Starts or resumes the animation loop.
+  void play() {
+    if (_isPaused) resume();
+  }
+
   /// Pauses the rendering and calculation loop, stopping the ticker completely
   /// and reducing CPU and battery consumption to zero.
   void pause() {
@@ -849,6 +867,16 @@ class BlobController extends ChangeNotifier {
     if (!_isPaused) return;
     _isPaused = false;
     notifyListeners();
+  }
+
+  /// Toggles between playing and paused states.
+  void toggle() => isPlaying ? pause() : play();
+
+  /// Resets scale, drag rotation, and center offset back to their initial base values.
+  void resetView() {
+    resetRotation();
+    resetScale();
+    resetCenterOffset();
   }
 
   /// Sets the paused state explicitly.
