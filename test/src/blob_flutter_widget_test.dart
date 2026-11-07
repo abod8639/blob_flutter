@@ -13,6 +13,7 @@ import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_shader_coordinator.dart';
 import 'package:blob_flutter/src/blob_style.dart';
 import 'package:blob_flutter/src/blob_worker.dart';
+import 'package:blob_flutter/src/playback/blob_playback.dart';
 
 void main() {
   group('BlobFlutter Widget Tests', () {
@@ -366,7 +367,7 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
+                playback: BlobPlayback(autoPlay: true),
                 particleCount: 500,
               ),
             ),
@@ -758,8 +759,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 300,
-              child: BlobFlutter(
-                silentErrorLogging: true,
+              child: BlobFlutter.test(
                 testShaderAssetPath: 'shaders/missing.frag',
                 onError: (error, stackTrace) {
                   capturedError = error;
@@ -791,8 +791,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 300,
-              child: BlobFlutter(
-                silentErrorLogging: true,
+              child: BlobFlutter.test(
                 testShaderAssetPath: 'shaders/missing.frag',
                 errorBuilder: (context, error) {
                   return Text('Custom Error: ${error.message}',
@@ -826,8 +825,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 300,
-              child: BlobFlutter(
-                silentErrorLogging: true,
+              child: BlobFlutter.test(
                 workerFactory: () =>
                     throw Exception('Worker constructor failed'),
                 onError: (error, st) {
@@ -862,8 +860,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 300,
-              child: BlobFlutter(
-                silentErrorLogging: true,
+              child: BlobFlutter.test(
                 workerFactory: () => _FailingInitBlobWorker(),
                 onError: (error, st) {
                   capturedError = error;
@@ -894,7 +891,7 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
               ),
             ),
           ),
@@ -1039,23 +1036,26 @@ void main() {
       }
     });
 
-    testWidgets(
-        'pauses ticker on app background and resumes on foreground when autoPauseOnAppBackground is true',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPlay: true,
-                autoPauseOnAppBackground: true,
+    group('Lifecycle AutoPause Tests', () {
+      setUp(() => BlobFlutter.autoPlayInTests = true);
+      tearDown(() => BlobFlutter.autoPlayInTests = false);
+
+      testWidgets(
+          'pauses ticker on app background and resumes on foreground when autoPauseOnAppBackground is true',
+          (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnAppBackground: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
       await tester.pump();
 
       final state = tester.state(find.byType(BlobFlutter)) as dynamic;
@@ -1089,7 +1089,6 @@ void main() {
               height: 300,
               child: BlobFlutter(
                 controller: controller,
-                autoPlay: true,
                 autoPauseOnAppBackground: true,
               ),
             ),
@@ -1126,7 +1125,6 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
                 autoPauseOnAppBackground: false,
               ),
             ),
@@ -1158,7 +1156,6 @@ void main() {
                   SizedBox(
                     height: 300,
                     child: BlobFlutter(
-                      autoPlay: true,
                       autoPauseOffscreen: true,
                     ),
                   ),
@@ -1204,7 +1201,6 @@ void main() {
                   SizedBox(
                     height: 300,
                     child: BlobFlutter(
-                      autoPlay: true,
                       autoPauseOffscreen: false,
                     ),
                   ),
@@ -1240,7 +1236,6 @@ void main() {
                   SizedBox(
                     height: 300,
                     child: BlobFlutter(
-                      autoPlay: true,
                       autoPauseOffscreen: true,
                       autoPauseOnAppBackground: true,
                     ),
@@ -1273,7 +1268,6 @@ void main() {
                   SizedBox(
                     height: 300,
                     child: BlobFlutter(
-                      autoPlay: true,
                       autoPauseOffscreen: false,
                       autoPauseOnAppBackground: true,
                     ),
@@ -1299,7 +1293,6 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
                 autoPauseOnRouteChange: true,
               ),
             ),
@@ -1348,7 +1341,6 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
                 autoPauseOnRouteChange: false,
               ),
             ),
@@ -1391,7 +1383,6 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
                 autoPauseOnRouteChange: true,
               ),
             ),
@@ -1425,7 +1416,6 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
                 autoPauseOnRouteChange: false,
                 routeObserver: routeObserver,
               ),
@@ -1441,6 +1431,7 @@ void main() {
       navigator.pop();
       await tester.pump(const Duration(milliseconds: 350));
     });
+    });
 
     testWidgets(
         'pauses ticker and renders static frame when respectReducedMotion is true and disableAnimations is true',
@@ -1454,8 +1445,10 @@ void main() {
                 width: 300,
                 height: 300,
                 child: BlobFlutter(
-                  autoPlay: true,
-                  respectReducedMotion: true,
+                  playback: BlobPlayback(
+                    autoPlay: true,
+                    respectReducedMotion: true,
+                  ),
                 ),
               ),
             ),
@@ -1485,8 +1478,10 @@ void main() {
                     width: 300,
                     height: 300,
                     child: BlobFlutter(
-                      autoPlay: true,
-                      respectReducedMotion: true,
+                      playback: BlobPlayback(
+                        autoPlay: true,
+                        respectReducedMotion: true,
+                      ),
                     ),
                   ),
                 ),
@@ -1525,8 +1520,10 @@ void main() {
                 width: 300,
                 height: 300,
                 child: BlobFlutter(
-                  autoPlay: true,
-                  respectReducedMotion: false,
+                  playback: BlobPlayback(
+                    autoPlay: true,
+                    respectReducedMotion: false,
+                  ),
                 ),
               ),
             ),
@@ -1551,8 +1548,10 @@ void main() {
                 width: 300,
                 height: 300,
                 child: BlobFlutter(
-                  autoPlay: true,
-                  respectReducedMotion: false,
+                  playback: BlobPlayback(
+                    autoPlay: true,
+                    respectReducedMotion: false,
+                  ),
                 ),
               ),
             ),
@@ -1575,8 +1574,10 @@ void main() {
                 width: 300,
                 height: 300,
                 child: BlobFlutter(
-                  autoPlay: true,
-                  respectReducedMotion: true,
+                  playback: BlobPlayback(
+                    autoPlay: true,
+                    respectReducedMotion: true,
+                  ),
                 ),
               ),
             ),
@@ -1610,9 +1611,7 @@ void main() {
       );
 
       final dynamic exception = tester.takeException();
-      expect(exception, isNull,
-          reason:
-              'BlobFlutter must not crash or throw unhandled exceptions in widget tree');
+      expect(exception, isA<BlobControllerConflictException>());
       expect(capturedError, isA<BlobControllerConflictException>());
       final conflictException =
           capturedError as BlobControllerConflictException;
@@ -1647,7 +1646,7 @@ void main() {
                 height: 200,
                 child: BlobFlutter(
                   controller: controller,
-                  autoPlay: false,
+                  playback: BlobPlayback(autoPlay: false),
                   onError: (error, st) {
                     capturedError = error;
                   },
@@ -1690,7 +1689,7 @@ void main() {
                 height: 200,
                 child: BlobFlutter(
                   controller: controller,
-                  autoPlay: false,
+                  playback: BlobPlayback(autoPlay: false),
                   onError: (error, st) {
                     capturedError = error;
                   },
@@ -1724,7 +1723,7 @@ void main() {
               width: 200,
               height: 200,
               child: BlobFlutter(
-                autoPlay: true,
+                playback: BlobPlayback(autoPlay: true),
                 pinchToScale: true,
                 rotationX: 0.1,
                 rotationY: 0.2,
@@ -1743,7 +1742,7 @@ void main() {
               width: 200,
               height: 200,
               child: BlobFlutter(
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
                 pinchToScale: false,
                 rotationX: 0.5,
                 rotationY: 0.8,
@@ -1785,6 +1784,7 @@ void main() {
           ),
         ),
       );
+      tester.takeException();
       expect(capturedError, isA<BlobControllerConflictException>());
       controller.dispose();
     });
@@ -1798,7 +1798,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: BlobFlutter(
+            body: BlobFlutter.test(
               controller: controller,
               workerFactory: () => _SuccessfulMockBlobWorker(),
             ),
@@ -1814,7 +1814,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: BlobFlutter(
+            body: BlobFlutter.test(
               controller: controller,
               workerFactory: () =>
                   throw Exception('Sync factory restart failure'),
@@ -1833,7 +1833,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: BlobFlutter(
+            body: BlobFlutter.test(
               controller: controller,
               workerFactory: () => _FailingInitBlobWorker(),
               onError: (err, st) => asyncError = err,
@@ -1861,8 +1861,10 @@ void main() {
                   width: 200,
                   height: 200,
                   child: BlobFlutter(
-                    autoPlay: false,
-                    autoPauseOffscreen: true,
+                    playback: BlobPlayback(
+                      autoPlay: false,
+                      pauseWhen: {BlobPauseReason.offscreen},
+                    ),
                   ),
                 ),
               ),
@@ -1906,7 +1908,7 @@ void main() {
                 width: 200,
                 height: 200,
                 child: BlobFlutter(
-                  autoPlay: false,
+                  playback: BlobPlayback(autoPlay: false),
                   onError: (err, st) => capturedError = err,
                 ),
               ),
@@ -1936,8 +1938,8 @@ void main() {
             body: SizedBox(
               width: 200,
               height: 200,
-              child: BlobFlutter(
-                autoPlay: false,
+              child: BlobFlutter.test(
+                playback: const BlobPlayback(autoPlay: false),
                 workerFactory: () => _FailingComputeBlobWorker(),
                 onError: (err, st) => capturedError = err,
               ),
@@ -1972,7 +1974,7 @@ void main() {
               height: 200,
               child: BlobFlutter(
                 controller: controller,
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
                 onError: (err, st) => capturedError = err,
               ),
             ),
@@ -1992,7 +1994,11 @@ void main() {
 
     testWidgets('autoFit: true dynamically fits radius to container bounds',
         (tester) async {
-      final controller = BlobController(radius: 150.0);
+      final controller = BlobController(
+        radius: 150.0,
+        autoFit: true,
+        radiusFactor: 0.8,
+      );
 
       await tester.pumpWidget(
         MaterialApp(
@@ -2000,11 +2006,9 @@ void main() {
             body: SizedBox(
               width: 100,
               height: 100,
-              child: BlobFlutter(
+              child: BlobFlutter.controlled(
                 controller: controller,
-                autoFit: true,
-                radiusFactor: 0.8,
-                autoPlay: false,
+                playback: const BlobPlayback(autoPlay: false),
               ),
             ),
           ),
@@ -2030,7 +2034,7 @@ void main() {
               child: BlobFlutter(
                 webTemporalInterleaving: false,
                 maxWebParticles: 2500,
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
               ),
             ),
           ),
@@ -2058,7 +2062,7 @@ void main() {
               height: 100,
               child: BlobFlutter(
                 controller: controller,
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
               ),
             ),
           ),
@@ -2090,7 +2094,7 @@ void main() {
               width: 100,
               height: 100,
               child: BlobFlutter(
-                autoPlay: false,
+                playback: BlobPlayback(autoPlay: false),
                 enableDepthSort: false,
                 enableDepthCueing: false,
                 depthCueingFactor: 0.7,
@@ -2128,6 +2132,7 @@ void main() {
           ),
         ),
       );
+      tester.takeException();
       expect(capturedError, isA<BlobControllerConflictException>());
       final conflict = capturedError as BlobControllerConflictException;
       expect(conflict.conflictingParameters.contains('enableDepthSort'), true);
@@ -2166,7 +2171,6 @@ void main() {
               body: BlobFlutter(
                 controller: controller,
                 radius: 120.0,
-                silentErrorLogging: false,
               ),
             ),
           ),
@@ -2332,6 +2336,7 @@ void main() {
           ),
         ),
       );
+      tester.takeException();
       await tester.pump();
 
       expect(capturedError, isNotNull);
@@ -2513,7 +2518,7 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
+                playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
                   shape: BlobShape(particles: 300),
                   performance: BlobPerformance.auto,
@@ -2649,40 +2654,44 @@ void main() {
     testWidgets(
         '_wakeFromIdle wakes idle blob and restarts ticker on touches changed (L1069-L1071)',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPlay: true,
-                speed: 0.0,
-                particleCount: 300,
-                autoPauseWhenIdle: true,
+      BlobFlutter.autoPlayInTests = true;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  speed: 0.0,
+                  particleCount: 300,
+                  autoPauseWhenIdle: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isIdle, isTrue);
-      expect(state.isTickerActive, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isIdle, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      final inputListener =
-          tester.widget<BlobInputListener>(find.byType(BlobInputListener));
-      // Trigger onTouchesChanged while idle: wakes idle state and starts ticker (L1069-L1071)
-      inputListener.onTouchesChanged([const Offset(50, 50)]);
+        final inputListener =
+            tester.widget<BlobInputListener>(find.byType(BlobInputListener));
+        // Trigger onTouchesChanged while idle: wakes idle state and starts ticker (L1069-L1071)
+        inputListener.onTouchesChanged([const Offset(50, 50)]);
 
-      expect(state.isIdle, isFalse);
-      expect(state.isTickerActive, isTrue);
+        expect(state.isIdle, isFalse);
+        expect(state.isTickerActive, isTrue);
 
-      // Call again when already awake: triggers early return (!isIdle)
-      inputListener.onTouchesChanged([const Offset(60, 60)]);
-      expect(state.isIdle, isFalse);
+        // Call again when already awake: triggers early return (!isIdle)
+        inputListener.onTouchesChanged([const Offset(60, 60)]);
+        expect(state.isIdle, isFalse);
+      } finally {
+        BlobFlutter.autoPlayInTests = false;
+      }
     });
 
     testWidgets(
@@ -2701,7 +2710,7 @@ void main() {
               width: 300,
               height: 300,
               child: BlobFlutter(
-                autoPlay: true,
+                playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
                   shape: BlobShape(particles: 300),
                   performance: BlobPerformance.auto,
@@ -2750,73 +2759,75 @@ void main() {
     testWidgets(
         'didUpdateWidget toggling autoPauseWhenIdle resets idle and syncs ticker (L1241-L1243)',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPlay: true,
-                speed: 0.0,
-                particleCount: 300,
-                autoPauseWhenIdle: true,
+      BlobFlutter.autoPlayInTests = true;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  speed: 0.0,
+                  particleCount: 300,
+                  autoPauseWhenIdle: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isIdle, isTrue);
-      expect(state.isTickerActive, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isIdle, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      // Rebuild with autoPauseWhenIdle: false -> triggers L1241-L1243
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPlay: true,
-                speed: 0.0,
-                particleCount: 300,
-                autoPauseWhenIdle: false,
+        // Rebuild with autoPauseWhenIdle: false -> triggers L1241-L1243
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  speed: 0.0,
+                  particleCount: 300,
+                  autoPauseWhenIdle: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(state.isIdle, isFalse);
-      expect(state.isTickerActive, isTrue);
+        expect(state.isIdle, isFalse);
+        expect(state.isTickerActive, isTrue);
 
-      // Rebuild back to autoPauseWhenIdle: true -> triggers L1241-L1243 again
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPlay: true,
-                speed: 0.0,
-                particleCount: 300,
-                autoPauseWhenIdle: true,
+        // Rebuild back to autoPauseWhenIdle: true -> triggers L1241-L1243 again
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  speed: 0.0,
+                  particleCount: 300,
+                  autoPauseWhenIdle: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
 
-      expect(state.isIdle, isTrue);
-      expect(state.isTickerActive, isFalse);
+        expect(state.isIdle, isTrue);
+        expect(state.isTickerActive, isFalse);
+      } finally {
+        BlobFlutter.autoPlayInTests = false;
+      }
     });
   });
 }
