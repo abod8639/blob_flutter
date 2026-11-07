@@ -6,6 +6,7 @@ import 'package:blob_flutter/src/blob_exception.dart';
 import 'package:blob_flutter/src/blob_flutter_widget.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_style.dart';
+import 'package:blob_flutter/src/playback/blob_playback.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +51,6 @@ const BlobStyle _rich = BlobStyle(
   ),
   performance: BlobPerformance(
     maxFps: 24,
-    maxParticles: 1000,
     interleave: true,
     depthEffects: false,
     webMaxParticles: 800,
@@ -388,14 +388,12 @@ void main() {
       final builder = DiagnosticPropertiesBuilder();
       const performance = BlobPerformance(
         maxFps: 30,
-        maxParticles: 2000,
         interleave: true,
         depthEffects: false,
         adaptive: true,
       );
       performance.debugFillProperties(builder);
       expect(builder.properties.any((p) => p.name == 'maxFps'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'maxParticles'), isTrue);
       expect(builder.properties.any((p) => p.name == 'interleave'), isTrue);
       expect(builder.properties.any((p) => p.name == 'depthEffects'), isTrue);
       expect(builder.properties.any((p) => p.name == 'adaptive'), isTrue);
@@ -514,38 +512,6 @@ void main() {
       expect(blob.noiseType, BlobNoiseType.spiky);
       expect(blob.customNoise, same(_customNoise));
       blob.dispose();
-    });
-
-    test('performance.maxParticles caps the simulated particles', () {
-      final blob = BlobController(
-        style: const BlobStyle(
-          shape: BlobShape(particles: 5000),
-          performance: BlobPerformance(maxParticles: 1500),
-        ),
-      );
-      expect(blob.particleCount, 5000);
-      expect(blob.maxParticles, 1500);
-      expect(blob.effectiveParticleCount, 1500);
-      blob.dispose();
-    });
-
-    test('BlobController.maxParticles getter delegates to _maxParticles (L587)',
-        () {
-      final blob = BlobController(
-        style: const BlobStyle(
-          performance: BlobPerformance(maxParticles: 1500),
-        ),
-      );
-      expect(blob.maxParticles, 1500);
-
-      blob.performance = const BlobPerformance(maxParticles: 3000);
-      expect(blob.maxParticles, 3000);
-
-      final defaultBlob = BlobController();
-      expect(defaultBlob.maxParticles, isNull);
-
-      blob.dispose();
-      defaultBlob.dispose();
     });
 
     test('zoomTo clamps to the interaction zoom limits', () {
@@ -687,6 +653,7 @@ void main() {
         style: BlobStyle.neon,
         onError: (e, _) => errors.add(e),
       )));
+      tester.takeException();
       expect(errors.single, isA<BlobControllerConflictException>());
       expect(errors.single.message, contains('style'));
       expect(blob.blendMode, BlendMode.srcOver);
@@ -730,7 +697,7 @@ void main() {
   testWidgets('onStats reports frame rate and compute time', (tester) async {
     final reports = <BlobFrameStats>[];
     await tester.pumpWidget(_host(BlobFlutter(
-      autoPlay: true,
+      playback: const BlobPlayback(autoPlay: true),
       style: const BlobStyle(
         shape: BlobShape(particles: 300, noise: BlobNoise.custom(_customNoise)),
       ),
@@ -751,7 +718,7 @@ void main() {
     Future<dynamic> run(WidgetTester tester, BlobPerformance performance,
         List<BlobFrameStats> reports) async {
       await tester.pumpWidget(_host(BlobFlutter(
-        autoPlay: true,
+        playback: const BlobPlayback(autoPlay: true),
         style: BlobStyle(
           shape: const BlobShape(
               particles: 300, noise: BlobNoise.custom(_customNoise)),
