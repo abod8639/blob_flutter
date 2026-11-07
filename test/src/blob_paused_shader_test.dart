@@ -1,6 +1,7 @@
 import 'package:blob_flutter/src/blob_flutter_widget.dart';
 import 'package:blob_flutter/src/blob_painter.dart';
 import 'package:blob_flutter/src/blob_shader_coordinator.dart';
+import 'package:blob_flutter/src/playback/blob_playback.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ void main() {
         child: SizedBox(
           width: 200,
           height: 200,
-          child: BlobFlutter(autoPlay: false),
+          child: BlobFlutter(playback: BlobPlayback(autoPlay: false)),
         ),
       ),
     ));
