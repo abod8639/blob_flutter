@@ -17,19 +17,16 @@ double _customNoise(
 
 const BlobStyle _rich = BlobStyle(
   shape: BlobShape(
-    particles: 1200,
-    radius: 90.0,
-    fitParent: true,
-    fitFactor: 0.7,
-    pointSize: 3.0,
+    size: BlobSize.fit(factor: 0.7),
+    particleCount: 1200,
+    particleSize: 3.0,
     noise: BlobNoise.custom(_customNoise),
-    frequency: 2.0,
-    depth: 0.8,
+    noiseFrequency: 2.0,
+    depthCueing: 0.8,
     cameraDistance: 3.0,
     alignment: Alignment.topLeft,
     offset: Offset(4, -6),
-    rotationX: 0.3,
-    rotationY: -0.2,
+    initialRotation: BlobRotation(x: 0.3, y: -0.2),
   ),
   motion: BlobMotion(speed: 2.0, intensity: 1.5, spin: 1.0, inertia: 0.8),
   colors: BlobColors(
@@ -87,13 +84,13 @@ void main() {
     test('lerp blends continuous values and switches discrete ones halfway',
         () {
       const a = BlobStyle(
-        shape: BlobShape(radius: 100, particles: 1000),
+        shape: BlobShape(size: BlobSize.fixed(100), particleCount: 1000),
         motion: BlobMotion(speed: 0),
         colors: BlobColors(
             gradient: LinearGradient(colors: [Colors.black, Colors.black])),
       );
       const b = BlobStyle(
-        shape: BlobShape(radius: 200, particles: 3000, noise: BlobNoise.spiky),
+        shape: BlobShape(size: BlobSize.fixed(200), particleCount: 3000, noise: BlobNoise.spiky),
         motion: BlobMotion(speed: 2),
         colors: BlobColors(
             gradient: LinearGradient(colors: [Colors.white, Colors.white])),
@@ -104,14 +101,14 @@ void main() {
       expect(BlobStyle.lerp(a, b, 1.0), same(b));
 
       final quarter = BlobStyle.lerp(a, b, 0.25);
-      expect(quarter.shape.radius, 125);
+      expect((quarter.shape.size as BlobSizeFixed).radius, 125);
       expect(quarter.motion.speed, 0.5);
-      expect(quarter.shape.particles, 1000);
+      expect(quarter.shape.particleCount, 1000);
       expect(quarter.shape.noise, BlobNoise.harmonic);
       expect(quarter.performance, BlobPerformance.balanced);
 
       final half = BlobStyle.lerp(a, b, 0.5);
-      expect(half.shape.particles, 3000);
+      expect(half.shape.particleCount, 3000);
       expect(half.shape.noise, BlobNoise.spiky);
       expect(half.performance, BlobPerformance.battery);
       expect(half.colors.gradient.colors.first.r, closeTo(0.5, 0.01));
@@ -153,21 +150,18 @@ void main() {
       expect(BlobPerformance.auto.adaptive, isTrue);
       expect(BlobStyle.calm.performance.maxFps, 30);
       expect(BlobStyle.neon.colors.blendMode, BlendMode.plus);
-      expect(const BlobShape.fill().fitParent, isTrue);
+      expect(const BlobShape.fill().size is BlobSizeFit, isTrue);
       expect(BlobMotion.still.speed, 0.0);
     });
 
     test('asserts on invalid values', () {
-      expect(() => BlobShape(particles: 0), throwsAssertionError);
-      expect(() => BlobShape(depth: 1.5), throwsAssertionError);
-      expect(() => BlobShape(fitFactor: 0.0), throwsAssertionError);
-      expect(() => BlobShape(fitFactor: -0.1), throwsAssertionError);
-      expect(() => BlobShape(fitFactor: 2.5), throwsAssertionError);
+      expect(() => BlobShape(particleCount: 0), throwsAssertionError);
+      expect(() => BlobShape(depthCueing: 1.5), throwsAssertionError);
       expect(() => BlobShape.fill(fitFactor: 0.0), throwsAssertionError);
       expect(() => BlobShape.fill(fitFactor: -0.1), throwsAssertionError);
       expect(() => BlobShape.fill(fitFactor: 2.5), throwsAssertionError);
-      expect(() => BlobShape.fill(particles: 0), throwsAssertionError);
-      expect(() => BlobShape.fill(pointSize: 0.0), throwsAssertionError);
+      expect(() => BlobShape.fill(particleCount: 0), throwsAssertionError);
+      expect(() => BlobShape.fill(particleSize: 0.0), throwsAssertionError);
       expect(() => BlobMotion(inertia: 2), throwsAssertionError);
       expect(() => BlobPerformance(maxFps: 0), throwsAssertionError);
       expect(
@@ -206,50 +200,46 @@ void main() {
     });
 
     test(
-        'BlobShape.fill constructor initializes fitParent and parameters (L313-L318)',
+        'BlobShape.fill constructor initializes fitFactor and parameters',
         () {
       const shape = BlobShape.fill(
         fitFactor: 0.9,
-        particles: 4000,
-        pointSize: 3.5,
+        particleCount: 4000,
+        particleSize: 3.5,
         noise: BlobNoise.spiky,
       );
-      expect(shape.fitParent, isTrue);
-      expect(shape.fitFactor, 0.9);
-      expect(shape.particles, 4000);
-      expect(shape.pointSize, 3.5);
+      expect(shape.size, const BlobSize.fit(factor: 0.9));
+      expect(shape.particleCount, 4000);
+      expect(shape.particleSize, 3.5);
       expect(shape.noise, BlobNoise.spiky);
 
       const defaultFill = BlobShape.fill();
-      expect(defaultFill.fitParent, isTrue);
-      expect(defaultFill.fitFactor, 0.85);
-      expect(defaultFill.particles, 5000);
-      expect(defaultFill.pointSize, 2.0);
+      expect(defaultFill.size, const BlobSize.fit(factor: 0.85));
+      expect(defaultFill.particleCount, 5000);
+      expect(defaultFill.particleSize, 2.0);
       expect(defaultFill.noise, BlobNoise.harmonic);
     });
 
     test('BlobShape.lerp returns identical instance when a == b (L362)', () {
-      const shape = BlobShape(radius: 120);
+      const shape = BlobShape(size: BlobSize.fixed(120));
       expect(BlobShape.lerp(shape, shape, 0.5), same(shape));
     });
 
-    test('BlobShape debugFillProperties contains shape properties (L415-L427)',
+    test('BlobShape debugFillProperties contains shape properties',
         () {
       final builder = DiagnosticPropertiesBuilder();
       const shape = BlobShape(
-        particles: 2500,
-        radius: 100,
-        fitParent: true,
-        pointSize: 3.0,
-        depth: 0.5,
+        size: BlobSize.fit(factor: 0.85),
+        particleCount: 2500,
+        particleSize: 3.0,
+        depthCueing: 0.5,
       );
       shape.debugFillProperties(builder);
-      expect(builder.properties.any((p) => p.name == 'particles'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'radius'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'fitParent'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'pointSize'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'size'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'particleCount'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'particleSize'), isTrue);
       expect(builder.properties.any((p) => p.name == 'noise'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'depth'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'depthCueing'), isTrue);
     });
 
     test(
@@ -440,7 +430,7 @@ void main() {
       blob.colors = BlobColors.linear([Colors.red, Colors.blue]);
       blob.interaction = BlobInteraction.full;
       blob.performance = BlobPerformance.battery;
-      blob.shape = blob.shape.copyWith(particles: 1234);
+      blob.shape = blob.shape.copyWith(particleCount: 1234);
       expect(notifications, 5);
       expect(blob.dragRotation, isTrue);
       expect(blob.maxFps, 30);
@@ -491,8 +481,8 @@ void main() {
 
     test('depth and flow keep their strength while switched off', () {
       final blob = BlobController(style: const BlobStyle());
-      blob.shape = blob.shape.copyWith(depth: 0.7);
-      blob.shape = blob.shape.copyWith(depth: 0.0);
+      blob.shape = blob.shape.copyWith(depthCueing: 0.7);
+      blob.shape = blob.shape.copyWith(depthCueing: 0.0);
       expect(blob.enableDepthCueing, isFalse);
       expect(blob.depthCueingFactor, 0.7);
 
@@ -533,7 +523,10 @@ void main() {
     testWidgets('interpolates over time and completes', (tester) async {
       final blob = BlobController(style: const BlobStyle());
       final target = blob.style.copyWith(
-        shape: blob.shape.copyWith(radius: 250.0, noise: BlobNoise.spiky),
+        shape: blob.shape.copyWith(
+          size: const BlobSize.fixed(250.0),
+          noise: BlobNoise.spiky,
+        ),
       );
       bool done = false;
       blob
@@ -605,7 +598,7 @@ void main() {
     testWidgets('configures the owned controller', (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
         style: BlobStyle(
-          shape: BlobShape(radius: 120.0, noise: BlobNoise.vortex),
+          shape: BlobShape(size: BlobSize.fixed(120.0), noise: BlobNoise.vortex),
         ),
       )));
       final blob = _ownedController(tester);
@@ -617,7 +610,7 @@ void main() {
     testWidgets('deprecated parameters override style fields', (tester) async {
       const widget = BlobFlutter(
         style: BlobStyle(
-          shape: BlobShape(radius: 120.0),
+          shape: BlobShape(size: BlobSize.fixed(120.0)),
           motion: BlobMotion(speed: 2.0),
         ),
         radius: 90.0,
@@ -625,15 +618,16 @@ void main() {
       await tester.pumpWidget(_host(widget));
       expect(_ownedController(tester).radius, 90.0);
       expect(_ownedController(tester).speed, 2.0);
-      expect(widget.effectiveStyle.shape.radius, 90.0);
+      expect((widget.effectiveStyle.shape.size as BlobSizeFixed).radius, 90.0);
       expect(widget.radius, 90.0);
     });
 
     testWidgets('updates apply only changed fields', (tester) async {
-      const base = BlobStyle(shape: BlobShape(radius: 120.0));
+      const base = BlobStyle(shape: BlobShape(size: BlobSize.fixed(120.0)));
       await tester.pumpWidget(_host(const BlobFlutter(style: base)));
       final blob = _ownedController(tester);
-      blob.shape = blob.shape.copyWith(rotationX: 1.0);
+      blob.shape =
+          blob.shape.copyWith(initialRotation: const BlobRotation(x: 1.0));
 
       await tester.pumpWidget(_host(BlobFlutter(
         style: base.copyWith(motion: const BlobMotion(speed: 2.0)),
@@ -699,7 +693,7 @@ void main() {
     await tester.pumpWidget(_host(BlobFlutter(
       playback: const BlobPlayback(autoPlay: true),
       style: const BlobStyle(
-        shape: BlobShape(particles: 300, noise: BlobNoise.custom(_customNoise)),
+        shape: BlobShape(particleCount: 300, noise: BlobNoise.custom(_customNoise)),
       ),
       onStats: reports.add,
     )));
@@ -721,7 +715,7 @@ void main() {
         playback: const BlobPlayback(autoPlay: true),
         style: BlobStyle(
           shape: const BlobShape(
-              particles: 300, noise: BlobNoise.custom(_customNoise)),
+              particleCount: 300, noise: BlobNoise.custom(_customNoise)),
           performance: performance,
         ),
         onStats: reports.add,
