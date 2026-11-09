@@ -293,9 +293,11 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
     @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
     @Deprecated(_kLegacyParamDeprecation) int? maxFps,
-  })  : testShaderAssetPath = null,
-        workerFactory = null,
-        _particleCount = particleCount,
+    @Deprecated('Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
+    this.testShaderAssetPath,
+    @Deprecated('Use BlobFlutter.test(workerFactory: ...) instead. Will be removed in 2.0.')
+    this.workerFactory,
+  })  : _particleCount = particleCount,
         _radius = radius,
         _pointSize = pointSize,
         _speed = speed,
