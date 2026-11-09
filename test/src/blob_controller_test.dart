@@ -583,8 +583,8 @@ void main() {
         style: const BlobStyle(
           shape: BlobShape.fill(
             fitFactor: 0.75,
-            particles: 3000,
-            pointSize: 2.5,
+            particleCount: 3000,
+            particleSize: 2.5,
           ),
         ),
       );
