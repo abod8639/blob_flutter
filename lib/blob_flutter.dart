@@ -5,7 +5,7 @@ export 'src/blob_controller.dart';
 export 'src/blob_flutter_widget.dart';
 export 'src/blob_math.dart' show BlobMath, BlobCustomNoiseFunction;
 export 'src/blob_noise_type.dart';
-export 'src/blob_worker.dart' show BlobWorker;
+export 'src/workers/blob_worker.dart' show BlobWorker;
 export 'src/errors/blob_error.dart';
 export 'src/playback/blob_playback.dart';
 export 'src/stats/blob_stats.dart';
