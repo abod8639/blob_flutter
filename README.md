@@ -419,18 +419,18 @@ blob.shape = blob.shape.copyWith(noise: star);
 
 ### `BlobShape`
 
-| Property                  | Default              | Description                                                                                                                      |
-| :------------------------ | :------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `particles`               | `5000`               | Number of particles.                                                                                                             |
-| `radius`                  | `150`                | Radius in logical pixels (ignored while `fitParent` is on).                                                                      |
-| `fitParent` / `fitFactor` | `false` / `0.85`     | Size the blob to its parent: `min(w, h) / 2 * fitFactor`.                                                                        |
-| `pointSize`               | `2`                  | Diameter of each particle.                                                                                                       |
-| `noise`                   | `BlobNoise.harmonic` | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                |
-| `frequency`               | `1`                  | Density of the noise ripples.                                                                                                    |
-| `depth`                   | `0.4`                | Far particles smaller (true camera perspective at `1`) and faded into the background (`0` turns it off and skips depth sorting). |
-| `cameraDistance`          | `2`                  | Perspective strength (smaller = stronger).                                                                                       |
-| `alignment` / `offset`    | center / zero        | Position inside the box.                                                                                                         |
-| `rotationX` / `rotationY` | `0`                  | Initial orientation in radians.                                                                                                  |
+| Property          | Default                   | Description                                                                                                                            |
+| :---------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`            | `BlobSize.fixed(150)`     | Fixed radius (`BlobSize.fixed(150)`) or dynamic sizing to parent container (`BlobSize.fit(factor: 0.85)`).                           |
+| `particleCount`   | `5000`                    | Number of particles.                                                                                                                   |
+| `particleSize`    | `2.0`                     | Diameter of each particle in logical pixels.                                                                                           |
+| `noise`           | `BlobNoise.harmonic`      | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                      |
+| `noiseFrequency`  | `1.0`                     | Density of the noise ripples.                                                                                                          |
+| `depthCueing`     | `0.4`                     | Perspective depth shading factor in `[0, 1]` (`0` renders flat 2D; `1` maximally exaggerates depth). Requires `BlobPerformance.depthCueing`. |
+| `cameraDistance`  | `2.0`                     | Perspective strength (smaller = stronger).                                                                                             |
+| `alignment`       | `Alignment.center`        | Position of the blob inside its bounding box.                                                                                         |
+| `offset`          | `Offset.zero`             | Pixel offset of the blob center.                                                                                                       |
+| `initialRotation` | `BlobRotation.zero`       | Initial orientation angles around X and Y axes in radians.                                                                             |
 
 ### `BlobMotion`
 
