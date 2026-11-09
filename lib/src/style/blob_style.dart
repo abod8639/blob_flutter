@@ -54,7 +54,6 @@ class BlobStyle with Diagnosticable {
   static const BlobStyle neon = BlobStyle(
     shape: BlobShape(
       particleSize: 1.6,
-      pointSize: 1.6,
       noise: BlobNoise.simplex,
     ),
     colors: BlobColors(
@@ -83,7 +82,6 @@ class BlobStyle with Diagnosticable {
   static const BlobStyle calm = BlobStyle(
     shape: BlobShape(
       particleCount: 2500,
-      particles: 2500,
     ),
     motion: BlobMotion(speed: 0.4, intensity: 0.6, spin: 0.2),
     colors: BlobColors(
