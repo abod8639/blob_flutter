@@ -2473,7 +2473,7 @@ void main() {
       final widgetWithStyle = BlobFlutter(
         style: BlobStyle(
           shape: BlobShape(
-            depth: 0.65,
+            depthCueing: 0.65,
             noise: BlobNoise.custom(customNoiseFn2),
           ),
           colors: const BlobColors(
@@ -2491,7 +2491,7 @@ void main() {
       // When depth == 0.0, flow == 0.0, no custom noise
       const widgetFlat = BlobFlutter(
         style: BlobStyle(
-          shape: BlobShape(depth: 0.0),
+          shape: BlobShape(depthCueing: 0.0),
           colors: BlobColors(flow: 0.0),
         ),
       );
@@ -2520,7 +2520,7 @@ void main() {
               child: BlobFlutter(
                 playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
-                  shape: BlobShape(particles: 300),
+                  shape: BlobShape(particleCount: 300),
                   performance: BlobPerformance.auto,
                 ),
                 onStats: reports.add,
@@ -2577,7 +2577,7 @@ void main() {
               child: BlobFlutter(
                 depthCueingFactor: 0.9,
                 style: const BlobStyle(
-                  shape: BlobShape(depth: 0.7),
+                  shape: BlobShape(depthCueing: 0.7),
                 ),
               ),
             ),
@@ -2590,7 +2590,7 @@ void main() {
       final controller = state.controller as BlobController;
       expect(controller.depthCueingFactor, 0.9);
 
-      // Rebuild with depthCueingFactor omitted (null) and base.shape.depth: 0.7 > 0.0
+      // Rebuild with depthCueingFactor omitted (null) and base.shape.depthCueing: 0.7 > 0.0
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -2599,7 +2599,7 @@ void main() {
               height: 300,
               child: BlobFlutter(
                 style: const BlobStyle(
-                  shape: BlobShape(depth: 0.7),
+                  shape: BlobShape(depthCueing: 0.7),
                 ),
               ),
             ),
@@ -2607,10 +2607,10 @@ void main() {
         ),
       );
       await tester.pump();
-      // Should fallback to base.shape.depth (0.7)
+      // Should fallback to base.shape.depthCueing (0.7)
       expect(controller.depthCueingFactor, 0.7);
 
-      // 2. Set depthCueingFactor explicitly with depth: 0.0
+      // 2. Set depthCueingFactor explicitly with depthCueing: 0.0
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -2620,7 +2620,7 @@ void main() {
               child: BlobFlutter(
                 depthCueingFactor: 0.8,
                 style: const BlobStyle(
-                  shape: BlobShape(depth: 0.0),
+                  shape: BlobShape(depthCueing: 0.0),
                 ),
               ),
             ),
@@ -2630,7 +2630,7 @@ void main() {
       await tester.pump();
       expect(controller.depthCueingFactor, 0.8);
 
-      // Rebuild with depthCueingFactor omitted (null) and base.shape.depth: 0.0
+      // Rebuild with depthCueingFactor omitted (null) and base.shape.depthCueing: 0.0
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -2639,7 +2639,7 @@ void main() {
               height: 300,
               child: BlobFlutter(
                 style: const BlobStyle(
-                  shape: BlobShape(depth: 0.0),
+                  shape: BlobShape(depthCueing: 0.0),
                 ),
               ),
             ),
@@ -2712,7 +2712,7 @@ void main() {
               child: BlobFlutter(
                 playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
-                  shape: BlobShape(particles: 300),
+                  shape: BlobShape(particleCount: 300),
                   performance: BlobPerformance.auto,
                 ),
               ),
