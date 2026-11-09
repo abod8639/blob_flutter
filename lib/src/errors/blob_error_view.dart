@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../blob_exception.dart';
+import 'blob_exception.dart';
 
 /// A standard, lightweight widget displayed when [BlobFlutter] encounters an unrecoverable failure.
 ///

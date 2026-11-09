@@ -1,7 +1,7 @@
 // The deprecated API is what this file tests.
 // ignore_for_file: deprecated_member_use_from_same_package
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:blob_flutter/src/blob_deprecation.dart';
+import 'package:blob_flutter/src/legacy/blob_deprecation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

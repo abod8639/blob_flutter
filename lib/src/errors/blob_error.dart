@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../blob_exception.dart';
+import 'blob_exception.dart';
 
-export '../blob_exception.dart';
+export 'blob_exception.dart';
 export 'blob_error_view.dart';
 
 /// Semantic alias for [BlobFlutterException].

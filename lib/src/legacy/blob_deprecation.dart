@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'blob_noise_type.dart';
+import '../blob_noise_type.dart';
 
 /// Debug-mode warnings for the per-property API that blob_flutter 2.0 removes.
 ///

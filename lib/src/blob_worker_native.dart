@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'blob_compute_params.dart';
-import 'blob_exception.dart';
+import 'errors/blob_exception.dart';
 import 'blob_math.dart';
 import 'blob_noise_type.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
-import 'blob_exception.dart';
+import 'errors/blob_exception.dart';
 
 /// Helper class for loading the fragment shader asset and pushing static and
 /// dynamic uniforms onto [ui.FragmentShader].

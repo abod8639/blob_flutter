@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'blob_controller.dart';
-import 'blob_exception.dart';
+import 'errors/blob_exception.dart';
 import 'blob_noise_type.dart';
 import 'blob_shader_helper.dart';
 

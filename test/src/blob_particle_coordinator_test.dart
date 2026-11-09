@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_compute_params.dart';
 import 'package:blob_flutter/src/blob_controller.dart';
-import 'package:blob_flutter/src/blob_exception.dart';
+import 'package:blob_flutter/src/errors/blob_exception.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_touch_manager.dart';
