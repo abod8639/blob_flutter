@@ -359,19 +359,18 @@ class BlobController extends ChangeNotifier {
   /// part of the style.
   BlobStyle get style => _styleCache ??= BlobStyle(
         shape: BlobShape(
-          particles: _particleCount,
-          radius: _radius,
-          fitParent: _autoFit,
-          fitFactor: _radiusFactor,
-          pointSize: _pointSize,
+          size: _autoFit
+              ? BlobSize.fit(factor: _radiusFactor)
+              : BlobSize.fixed(_radius),
+          particleCount: _particleCount,
+          particleSize: _pointSize,
           noise: BlobNoise.fromType(_noiseType, _customNoise),
-          frequency: _noiseFrequency,
-          depth: _enableDepthCueing ? _depthCueingFactor : 0.0,
+          noiseFrequency: _noiseFrequency,
+          depthCueing: _enableDepthCueing ? _depthCueingFactor : 0.0,
           cameraDistance: _viewDistance,
           alignment: _alignment,
           offset: _centerOffset,
-          rotationX: _baseRotationX,
-          rotationY: _baseRotationY,
+          initialRotation: BlobRotation(x: _baseRotationX, y: _baseRotationY),
         ),
         motion: BlobMotion(
           speed: _speed,
@@ -418,7 +417,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Geometry of the blob. Assigning replaces only this group:
-  /// `blob.shape = blob.shape.copyWith(particles: 3000)`.
+  /// `blob.shape = blob.shape.copyWith(particleCount: 3000)`.
   BlobShape get shape => style.shape;
   set shape(BlobShape value) => style = style.copyWith(shape: value);
 
@@ -448,23 +447,28 @@ class BlobController extends ChangeNotifier {
 
   void _assignStyle(BlobStyle value) {
     final shape = value.shape;
-    _particleCount = shape.particles;
-    _radius = shape.radius;
-    _autoFit = shape.fitParent;
-    _radiusFactor = shape.fitFactor;
-    _pointSize = shape.pointSize;
+    _particleCount = shape.particleCount;
+    switch (shape.size) {
+      case BlobSizeFixed(:final radius):
+        _autoFit = false;
+        _radius = radius;
+      case BlobSizeFit(:final factor):
+        _autoFit = true;
+        _radiusFactor = factor;
+    }
+    _pointSize = shape.particleSize;
     _noiseType = shape.noise.type;
     // A function kept for a later switch to custom noise survives styles that
     // use a built-in algorithm.
     if (shape.noise.function != null) _customNoise = shape.noise.function;
-    _noiseFrequency = shape.frequency;
-    _enableDepthCueing = shape.depth > 0.0;
-    if (shape.depth > 0.0) _depthCueingFactor = shape.depth;
+    _noiseFrequency = shape.noiseFrequency;
+    _enableDepthCueing = shape.depthCueing > 0.0;
+    if (shape.depthCueing > 0.0) _depthCueingFactor = shape.depthCueing;
     _viewDistance = shape.cameraDistance;
     _alignment = shape.alignment;
     _centerOffset = shape.offset;
-    _baseRotationX = shape.rotationX;
-    _baseRotationY = shape.rotationY;
+    _baseRotationX = shape.initialRotation.x;
+    _baseRotationY = shape.initialRotation.y;
 
     final motion = value.motion;
     _speed = motion.speed;
