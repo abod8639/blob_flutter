@@ -56,7 +56,7 @@ void main() {
           .dispose();
       BlobController(enableDepthCueing: true, depthCueingFactor: 0.7).dispose();
       expect(logs[0], contains('colors: BlobColors(flow: 0)'));
-      expect(logs[1], contains('shape: BlobShape(depth: 0.7)'));
+      expect(logs[1], contains('shape: BlobShape(depthCueing: 0.7)'));
     });
 
     test('the new API prints nothing', () {
@@ -139,7 +139,7 @@ void main() {
       expect(logs.single,
           contains('BlobFlutter(particleCount, isComplex) uses deprecated'));
       expect(logs.single, contains('override the matching values'));
-      expect(logs.single, contains('shape: BlobShape(particles: 2000)'));
+      expect(logs.single, contains('shape: BlobShape(particleCount: 2000)'));
       expect(logs.single,
           contains('performance: BlobPerformance(interleave: true)'));
     });
@@ -169,7 +169,7 @@ void main() {
       logs.clear();
       expect(widget.particleCount, 1200);
       expect(logs.single, contains('BlobFlutter.particleCount getter'));
-      expect(logs.single, contains('widget.effectiveStyle.shape.particles'));
+      expect(logs.single, contains('widget.effectiveStyle.shape.particleCount'));
     });
   });
 }
