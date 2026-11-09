@@ -1,6 +1,9 @@
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:flutter/material.dart';
 
+final RouteObserver<ModalRoute<void>> blobRouteObserver =
+    RouteObserver<ModalRoute<void>>();
+
 void main() => runApp(const BlobExampleApp());
 
 class BlobExampleApp extends StatelessWidget {
@@ -11,6 +14,7 @@ class BlobExampleApp extends StatelessWidget {
     return MaterialApp(
       title: 'Blob Flutter Demo',
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [blobRouteObserver],
       theme: ThemeData.dark(useMaterial3: true).copyWith(
         scaffoldBackgroundColor: const Color(0xFF0A0E17),
       ),
@@ -60,16 +64,31 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
   double _intensity = 1.0;
   bool _showSliders = false;
 
-  /// Latest rendering statistics, shown without rebuilding the page.
-  final ValueNotifier<BlobFrameStats?> _stats = ValueNotifier(null);
-
   @override
   void initState() {
     super.initState();
     _controller = BlobController(
       style: BlobStyle(
+        shape: const BlobShape(
+          size: BlobSize.fit(factor: 0.85),
+          particleCount: 5000,
+          particleSize: 2.0,
+          noise: BlobNoise.harmonic,
+          noiseFrequency: 1.0,
+          depthCueing: 0.4,
+        ),
+        motion: const BlobMotion(
+          speed: 1.0,
+          intensity: 1.0,
+          spin: 0.5,
+          inertia: 0.92,
+        ),
         colors: BlobColors.linear(_palettes[_selectedPalette]),
-        interaction: const BlobInteraction(hover: true),
+        interaction: BlobInteraction.full,
+        performance: const BlobPerformance(
+          allowDepthCueing: true,
+          adaptive: true,
+        ),
       ),
     );
   }
@@ -77,7 +96,6 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
   @override
   void dispose() {
     _controller.dispose();
-    _stats.dispose();
     super.dispose();
   }
 
@@ -101,7 +119,9 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
 
   void _toggleRainbow() {
     setState(() => _isRainbow = !_isRainbow);
-    _controller.colors = _controller.colors.copyWith(isRainbow: _isRainbow);
+    _controller.colors = _isRainbow
+        ? const BlobColors.rainbow()
+        : BlobColors.linear(_palettes[_selectedPalette]);
   }
 
   void _selectNoise(BlobNoise noise) {
@@ -125,11 +145,112 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // ── 3D Particle Blob Canvas ─────────────────────────────────────────
+
+
+
+          // ── 3D Particle Blob Canvas (Complete Declarative API Showcase) ────
           Positioned.fill(
             child: BlobFlutter(
-              controller: _controller,
-              onStats: (stats) => _stats.value = stats,
+              key: const ValueKey('blob_flutter_complete_showcase'),
+            // controller: _controller,
+
+              // // ── 1. Complete Visual & Behavioral Style Configuration ─────────
+              style: const BlobStyle(
+              //   // Shape & 3D Geometry
+                shape: BlobShape(
+                  size: BlobSize.fit(factor: 0.85), // or BlobSize.fixed(150.0)
+                  particleCount: 5000,
+                  particleSize: 2.0,
+                  noise: BlobNoise.harmonic, // or .simplex, .vortex, .cellular, .fractal, .spiky, .wave, .sphericalHarmonics, .custom(...)
+                  noiseFrequency: 1.0,
+                  depthCueing: 0.4,
+                  cameraDistance: 2.0,
+                  alignment: Alignment.center,
+                  offset: Offset.zero,
+                  initialRotation: BlobRotation(x: 0.0, y: 0.0),
+                ),
+
+                // Dynamics & Movement Physics
+                motion: BlobMotion(
+                  speed: 1.0,
+                  intensity: 1.0,
+                  spin: 0.5,
+                  inertia: 0.92,
+                ),
+
+                // Shader Coloration & Blend Modes
+                colors: BlobColors(
+                  gradient: LinearGradient(
+                    stops:[1.1,1.1] ,
+                    tileMode:TileMode.clamp ,
+                    transform: GradientRotation(0.1) ,
+                    colors: [Color(0xFF00F5D4), Color(0xFFFF00E5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  flow: 1.0,
+                  shimmer: 1.0,
+                  blendMode: BlendMode.srcOver, // or BlendMode.plus, BlendMode.screen
+                ),
+
+                // Touch, Gesture & Cursor Interactions
+                interaction: BlobInteraction(
+                  gestures: {
+                    BlobGesture.rotate,
+                    BlobGesture.zoom,
+                    BlobGesture.hover,
+                    BlobGesture.tilt,
+                  },
+                  sensitivity: 0.4,
+                  hoverRadius: 0.3,
+                  minScale: 0.1,
+                  maxScale: 10.0,
+                  hitTestBehavior: HitTestBehavior.translucent,
+                ),
+
+                // Performance & Platform Overrides
+                performance: BlobPerformance(
+                  maxFrameRate: 60,
+                  temporalInterleaving: false,
+                  allowDepthCueing: true,
+                  adaptive: true,
+                  web: BlobPerformanceOverride(
+                    maxFrameRate: 60,
+                    temporalInterleaving: true,
+                    allowDepthCueing: true,
+                    adaptive: true,
+                  ),
+                ),
+              ),
+
+              // ── 2. Playback Lifecycle & Automatic Pause Triggers ────────────
+              playback: BlobPlayback(
+                autoPlay: true,
+                pauseWhen: const {
+                  BlobPauseReason.offscreen,
+                  BlobPauseReason.appInBackground,
+                  BlobPauseReason.routeCovered,
+                  BlobPauseReason.idle,
+                },
+                respectReducedMotion: true,
+                routeObserver: blobRouteObserver,
+              ),
+
+              // ── 3. Accessibility & Semantics ────────────────────────────────
+              semanticLabel: 'Interactive 3D particle blob',
+
+              // ── 4. Telemetry & Performance Statistics ───────────────────────
+              onStats: (BlobStats stats) {
+                // Real-time telemetry: stats.fps, stats.averageComputeTime, stats.particleCount
+              },
+
+              // ── 5. Error Telemetry & Custom Fallback View ────────────────────
+              onError: (BlobFlutterException error, StackTrace stackTrace) {
+                debugPrint('Blob error telemetry: $error');
+              },
+              errorBuilder: (BuildContext context, BlobFlutterException error) {
+                return BlobErrorView(error: error);
+              },
             ),
           ),
 
@@ -161,10 +282,10 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    ValueListenableBuilder<BlobFrameStats?>(
-                      valueListenable: _stats,
+                    ValueListenableBuilder<BlobStats>(
+                      valueListenable: _controller.stats,
                       builder: (context, stats, _) => Text(
-                        stats == null
+                        stats.particleCount == 0
                             ? ' '
                             : '${stats.fps.toStringAsFixed(0)} fps • '
                                 '${(stats.averageComputeTime.inMicroseconds / 1000).toStringAsFixed(1)} ms • '
