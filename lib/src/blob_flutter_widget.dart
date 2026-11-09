@@ -56,7 +56,7 @@ const String _kLegacyGetterDeprecation =
 /// // 2. Describe exactly what you want, group by group.
 /// BlobFlutter(
 ///   style: BlobStyle(
-///     shape: BlobShape(particles: 4000, noise: BlobNoise.vortex),
+///     shape: BlobShape(particleCount: 4000, noise: BlobNoise.vortex),
 ///     motion: BlobMotion(speed: 0.6),
 ///     colors: BlobColors.linear([Colors.cyan, Colors.purple]),
 ///     interaction: BlobInteraction.full,
@@ -147,28 +147,42 @@ class BlobFlutter extends StatefulWidget {
     final colors = base.colors;
     final interaction = base.interaction;
     final performance = base.performance;
-    final bool cueing = _enableDepthCueing ?? shape.depth > 0.0;
+    final bool cueing = _enableDepthCueing ?? shape.depthCueing > 0.0;
     final double depthStrength =
-        _depthCueingFactor ?? (shape.depth > 0.0 ? shape.depth : 0.4);
+        _depthCueingFactor ?? (shape.depthCueing > 0.0 ? shape.depthCueing : 0.4);
     final bool colorAnimated = _isColorAnimated ?? colors.flow > 0.0;
     final double flowSpeed =
         _colorAnimationSpeed ?? (colors.flow > 0.0 ? colors.flow : 1.0);
+
+    final BlobSize size;
+    if (_autoFit == true) {
+      size = BlobSize.fit(factor: _radiusFactor ?? 0.85);
+    } else if (_radius != null) {
+      size = BlobSize.fixed(_radius);
+    } else if (_radiusFactor != null && shape.size is BlobSizeFit) {
+      size = BlobSize.fit(factor: _radiusFactor);
+    } else {
+      size = shape.size;
+    }
+
     return BlobStyle(
       shape: shape.copyWith(
-        particles: _particleCount,
-        radius: _radius,
-        fitParent: _autoFit,
-        fitFactor: _radiusFactor,
-        pointSize: _pointSize,
+        size: size,
+        particleCount: _particleCount,
+        particleSize: _pointSize,
         noise: _noiseType != null || _customNoise != null
             ? BlobNoise.fromType(
                 _noiseType ?? shape.noise.type,
                 _customNoise ?? shape.noise.function,
               )
             : null,
-        depth: cueing ? depthStrength : 0.0,
-        rotationX: _rotationX,
-        rotationY: _rotationY,
+        depthCueing: cueing ? depthStrength : 0.0,
+        initialRotation: (_rotationX != null || _rotationY != null)
+            ? BlobRotation(
+                x: _rotationX ?? shape.initialRotation.x,
+                y: _rotationY ?? shape.initialRotation.y,
+              )
+            : null,
       ),
       motion: motion.copyWith(speed: _speed),
       colors: colors.copyWith(
@@ -271,14 +285,20 @@ class BlobFlutter extends StatefulWidget {
   ///
   /// Default: `false`.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get autoFit => _legacyGetter('autoFit', effectiveStyle.shape.fitParent);
+  bool get autoFit =>
+      _legacyGetter('autoFit', effectiveStyle.shape.size is BlobSizeFit);
 
   /// Multiplier applied to half the minimum container dimension when [autoFit] is enabled.
   ///
   /// Default: 0.85 (leaves 15% breathing room for wave undulations and particle displacement).
   @Deprecated(_kLegacyGetterDeprecation)
-  double get radiusFactor =>
-      _legacyGetter('radiusFactor', effectiveStyle.shape.fitFactor);
+  double get radiusFactor => _legacyGetter(
+      'radiusFactor',
+      _radiusFactor ??
+          switch (effectiveStyle.shape.size) {
+            BlobSizeFit(:final factor) => factor,
+            _ => 0.85,
+          });
 
   /// Whether temporal interleaving is enabled on Flutter Web to alternate particle updates
   /// across successive frames for smooth 60 FPS performance on single-threaded JavaScript.
@@ -319,15 +339,15 @@ class BlobFlutter extends StatefulWidget {
   /// When `true` (default), distant particles appear smaller and nearer particles appear larger.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get enableDepthCueing =>
-      _legacyGetter('enableDepthCueing', effectiveStyle.shape.depth > 0.0);
+      _legacyGetter('enableDepthCueing', effectiveStyle.shape.depthCueing > 0.0);
 
   /// Intensity of depth-cueing perspective scaling. Range: `[0.0, 1.0]`. Default: 0.4.
   @Deprecated(_kLegacyGetterDeprecation)
   double get depthCueingFactor => _legacyGetter(
       'depthCueingFactor',
       _depthCueingFactor ??
-          (effectiveStyle.shape.depth > 0.0
-              ? effectiveStyle.shape.depth
+          (effectiveStyle.shape.depthCueing > 0.0
+              ? effectiveStyle.shape.depthCueing
               : 0.4));
 
   /// Upper bound on animation frames computed per second.
@@ -341,16 +361,21 @@ class BlobFlutter extends StatefulWidget {
   /// Total number of particles. Default: 5000.
   @Deprecated(_kLegacyGetterDeprecation)
   int get particleCount =>
-      _legacyGetter('particleCount', effectiveStyle.shape.particles);
+      _legacyGetter('particleCount', effectiveStyle.shape.particleCount);
 
   /// Base unscaled radius of the 3D particle sphere or planar surface in logical pixels.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get radius => _legacyGetter('radius', effectiveStyle.shape.radius);
+  double get radius => _legacyGetter(
+      'radius',
+      switch (effectiveStyle.shape.size) {
+        BlobSizeFixed(:final radius) => radius,
+        _ => 150.0,
+      });
 
   /// Visual diameter of each rendered particle point in logical pixels.
   @Deprecated(_kLegacyGetterDeprecation)
   double get pointSize =>
-      _legacyGetter('pointSize', effectiveStyle.shape.pointSize);
+      _legacyGetter('pointSize', effectiveStyle.shape.particleSize);
 
   /// Optional external [BlobController] to inspect and dynamically modify blob
   /// properties (radius, rotation, speed, noise type, colors, dispersion) at runtime.
@@ -427,12 +452,12 @@ class BlobFlutter extends StatefulWidget {
   /// Initial persistent 3D orientation angle around the horizontal X-axis (pitch/tilt) in radians.
   @Deprecated(_kLegacyGetterDeprecation)
   double get rotationX =>
-      _legacyGetter('rotationX', effectiveStyle.shape.rotationX);
+      _legacyGetter('rotationX', effectiveStyle.shape.initialRotation.x);
 
   /// Initial persistent 3D orientation angle around the vertical Y-axis (yaw/turn) in radians.
   @Deprecated(_kLegacyGetterDeprecation)
   double get rotationY =>
-      _legacyGetter('rotationY', effectiveStyle.shape.rotationY);
+      _legacyGetter('rotationY', effectiveStyle.shape.initialRotation.y);
 
   /// The procedural mathematical deformation algorithm used to sculpt the particle mesh.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -1134,11 +1159,17 @@ class _ParticleBlobState extends State<BlobFlutter>
     final BlobController c = _controller;
     final BlobStyle base = w.style ?? const BlobStyle();
     if (old._particleCount != w._particleCount) {
-      c.setParticleCount(w._particleCount ?? base.shape.particles);
+      c.setParticleCount(w._particleCount ?? base.shape.particleCount);
     }
-    if (old._radius != w._radius) c.setRadius(w._radius ?? base.shape.radius);
+    if (old._radius != w._radius) {
+      c.setRadius(w._radius ??
+          switch (base.shape.size) {
+            BlobSizeFixed(:final radius) => radius,
+            _ => 150.0,
+          });
+    }
     if (old._pointSize != w._pointSize) {
-      c.setPointSize(w._pointSize ?? base.shape.pointSize);
+      c.setPointSize(w._pointSize ?? base.shape.particleSize);
     }
     if (old._speed != w._speed) c.setSpeed(w._speed ?? base.motion.speed);
     if (old._tapScaleFactor != w._tapScaleFactor) {
@@ -1171,10 +1202,10 @@ class _ParticleBlobState extends State<BlobFlutter>
       c.setPinchToScale(w._pinchToScale ?? base.interaction.zoom);
     }
     if (old._rotationX != w._rotationX) {
-      c.setRotationX(w._rotationX ?? base.shape.rotationX);
+      c.setRotationX(w._rotationX ?? base.shape.initialRotation.x);
     }
     if (old._rotationY != w._rotationY) {
-      c.setRotationY(w._rotationY ?? base.shape.rotationY);
+      c.setRotationY(w._rotationY ?? base.shape.initialRotation.y);
     }
     if (old._noiseType != w._noiseType) {
       c.setNoiseType(w._noiseType ?? base.shape.noise.type);
@@ -1184,10 +1215,14 @@ class _ParticleBlobState extends State<BlobFlutter>
           switchToCustom: false);
     }
     if (old._autoFit != w._autoFit) {
-      c.setAutoFit(w._autoFit ?? base.shape.fitParent);
+      c.setAutoFit(w._autoFit ?? (base.shape.size is BlobSizeFit));
     }
     if (old._radiusFactor != w._radiusFactor) {
-      c.setRadiusFactor(w._radiusFactor ?? base.shape.fitFactor);
+      c.setRadiusFactor(w._radiusFactor ??
+          switch (base.shape.size) {
+            BlobSizeFit(:final factor) => factor,
+            _ => 0.85,
+          });
     }
     if (old._webTemporalInterleaving != w._webTemporalInterleaving) {
       c.setWebTemporalInterleaving(
@@ -1204,11 +1239,12 @@ class _ParticleBlobState extends State<BlobFlutter>
       c.setEnableDepthSort(w._enableDepthSort ?? base.performance.depthEffects);
     }
     if (old._enableDepthCueing != w._enableDepthCueing) {
-      c.setEnableDepthCueing(w._enableDepthCueing ?? base.shape.depth > 0.0);
+      c.setEnableDepthCueing(
+          w._enableDepthCueing ?? base.shape.depthCueing > 0.0);
     }
     if (old._depthCueingFactor != w._depthCueingFactor) {
       c.setDepthCueingFactor(w._depthCueingFactor ??
-          (base.shape.depth > 0.0 ? base.shape.depth : 0.4));
+          (base.shape.depthCueing > 0.0 ? base.shape.depthCueing : 0.4));
     }
     if (old._blendMode != w._blendMode) {
       c.setBlendMode(w._blendMode ?? base.colors.blendMode);
