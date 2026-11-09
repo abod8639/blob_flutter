@@ -464,7 +464,7 @@ void main() {
       final controller = BlobController(
         style: const BlobStyle(
           motion: BlobMotion(speed: 0.0),
-          shape: BlobShape(particles: 300),
+          shape: BlobShape(particleCount: 300),
         ),
       );
       await tester.pumpWidget(_host(BlobFlutter.controlled(controller: controller)));
