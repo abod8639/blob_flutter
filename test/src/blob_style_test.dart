@@ -1,12 +1,7 @@
 // Exercises the deprecated per-property API on purpose to check compatibility.
 // ignore_for_file: deprecated_member_use_from_same_package
 
-import 'package:blob_flutter/src/blob_controller.dart';
-import 'package:blob_flutter/src/blob_exception.dart';
-import 'package:blob_flutter/src/blob_flutter_widget.dart';
-import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/blob_style.dart';
-import 'package:blob_flutter/src/playback/blob_playback.dart';
+import 'package:blob_flutter/blob_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
