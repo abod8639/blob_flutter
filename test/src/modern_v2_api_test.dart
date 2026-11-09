@@ -357,12 +357,9 @@ void main() {
       );
     });
 
-    test('BlobShape depthCueing and deprecated aliases', () {
+    test('BlobShape depthCueing', () {
       const shape = BlobShape(depthCueing: 0.6);
       expect(shape.depthCueing, 0.6);
-      // Deprecated aliases delegate to depthCueing
-      expect(shape.perspectiveCueing, 0.6);
-      expect(shape.depth, 0.6);
     });
 
     testWidgets('BlobFlutter asserts when mixing playback and flat parameters', (tester) async {
@@ -399,8 +396,8 @@ void main() {
       expect(() => BlobShape(cameraDistance: 0.0), throwsA(isA<AssertionError>()));
       expect(() => BlobShape(depthCueing: -0.1), throwsA(isA<AssertionError>()));
       expect(() => BlobShape(depthCueing: 1.1), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape(fitFactor: 0.0), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape(fitFactor: 2.1), throwsA(isA<AssertionError>()));
+      expect(() => BlobShape.fill(fitFactor: 0.0), throwsA(isA<AssertionError>()));
+      expect(() => BlobShape.fill(fitFactor: 2.1), throwsA(isA<AssertionError>()));
     });
 
     test('BlobMotion assertions on invalid bounds', () {
