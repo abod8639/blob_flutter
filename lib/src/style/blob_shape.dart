@@ -12,23 +12,25 @@ double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
 
 /// Specifies how the blob's radius is determined: a fixed pixel radius or dynamic fitting.
 @immutable
-abstract final class BlobSize {
+sealed class BlobSize {
   const BlobSize();
 
   /// A fixed logical pixel radius.
-  const factory BlobSize.fixed(double radius) = _BlobSizeFixed;
+  const factory BlobSize.fixed(double radius) = BlobSizeFixed;
 
   /// A dynamic radius that scales proportionally to the parent container bounds.
-  const factory BlobSize.fit({double factor}) = _BlobSizeFit;
+  const factory BlobSize.fit({double factor}) = BlobSizeFit;
 
   /// Resolves the actual radius in logical pixels given the container's layout [containerSize].
   double resolve(Size containerSize);
 }
 
-final class _BlobSizeFixed extends BlobSize {
+/// A fixed radius sizing strategy for [BlobShape].
+final class BlobSizeFixed extends BlobSize {
+  /// The fixed radius in logical pixels.
   final double radius;
 
-  const _BlobSizeFixed(this.radius)
+  const BlobSizeFixed(this.radius)
       : assert(radius > 0.0, "BlobSize.fixed: 'radius' must be > 0.");
 
   @override
@@ -37,7 +39,7 @@ final class _BlobSizeFixed extends BlobSize {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is _BlobSizeFixed && other.radius == radius;
+      other is BlobSizeFixed && other.radius == radius;
 
   @override
   int get hashCode => radius.hashCode;
@@ -46,10 +48,12 @@ final class _BlobSizeFixed extends BlobSize {
   String toString() => 'BlobSize.fixed($radius)';
 }
 
-final class _BlobSizeFit extends BlobSize {
+/// A dynamic container-fitting sizing strategy for [BlobShape].
+final class BlobSizeFit extends BlobSize {
+  /// Scale factor applied to half of the container's shortest side.
   final double factor;
 
-  const _BlobSizeFit({this.factor = 0.85})
+  const BlobSizeFit({this.factor = 0.85})
       : assert(factor > 0.0 && factor <= 2.0,
             "BlobSize.fit: 'factor' must be in (0, 2].");
 
@@ -62,7 +66,7 @@ final class _BlobSizeFit extends BlobSize {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is _BlobSizeFit && other.factor == factor;
+      identical(this, other) || other is BlobSizeFit && other.factor == factor;
 
   @override
   int get hashCode => factor.hashCode;
@@ -196,56 +200,23 @@ class BlobNoise {
 @immutable
 class BlobShape with Diagnosticable {
   final BlobSize _size;
-  final int _particleCount;
-  final double _particleSize;
+  final double? _fitFactor;
+
+  /// Sizing strategy: fixed logical pixels or fitting to the parent box.
+  BlobSize get size =>
+      _fitFactor != null ? BlobSize.fit(factor: _fitFactor) : _size;
+
+  /// Number of particles. Default: 5000.
+  final int particleCount;
+
+  /// Diameter of each particle in logical pixels. Default: 2.0.
+  final double particleSize;
 
   /// Deformation algorithm. Default: [BlobNoise.harmonic].
   final BlobNoise noise;
 
-  final double _noiseFrequency;
-  final double _perspectiveCueing;
-
-  /// Perspective camera distance; smaller values exaggerate depth. Default: 2.0.
-  final double cameraDistance;
-
-  /// Position of the blob inside its bounding box. Default: center.
-  final Alignment alignment;
-
-  /// Pixel offset of the blob center. Default: [Offset.zero].
-  final Offset offset;
-
-  final BlobRotation _initialRotation;
-
-  // ── Legacy storage fields for const backward compatibility ─────────────────
-  final double? _legacyRadius;
-  final bool? _legacyFitParent;
-  final double? _legacyFitFactor;
-  final int? _legacyParticles;
-  final double? _legacyPointSize;
-  final double? _legacyFrequency;
-  final double? _legacyDepth;
-  final double? _legacyRotationX;
-  final double? _legacyRotationY;
-
-  /// Sizing strategy: fixed logical pixels or fitting to the parent box.
-  BlobSize get size {
-    if (_legacyFitParent == true) {
-      return BlobSize.fit(factor: _legacyFitFactor ?? 0.85);
-    }
-    if (_legacyRadius != null || _legacyFitParent == false) {
-      return BlobSize.fixed(_legacyRadius ?? 150.0);
-    }
-    return _size;
-  }
-
-  /// Number of particles. Default: 5000.
-  int get particleCount => _legacyParticles ?? _particleCount;
-
-  /// Diameter of each particle in logical pixels. Default: 2.0.
-  double get particleSize => _legacyPointSize ?? _particleSize;
-
   /// Density of the noise ripples. Default: 1.0.
-  double get noiseFrequency => _legacyFrequency ?? _noiseFrequency;
+  final double noiseFrequency;
 
   /// Perspective depth cueing factor in `[0, 1]`. Default: 0.4.
   ///
@@ -256,139 +227,71 @@ class BlobShape with Diagnosticable {
   /// [BlobPerformance.depthCueing] is enabled (`true`). If [BlobPerformance.depthCueing]
   /// is `false` (such as in `BlobPerformance.battery`), depth calculations are completely
   /// bypassed on the GPU for maximum efficiency, and this property has no visible effect.
-  double get depthCueing => _legacyDepth ?? _perspectiveCueing;
+  final double depthCueing;
 
-  /// Deprecated alias for [depthCueing].
-  @Deprecated('Use depthCueing instead. Will be removed in 2.0.')
-  double get perspectiveCueing => depthCueing;
+  /// Perspective camera distance; smaller values exaggerate depth. Default: 2.0.
+  final double cameraDistance;
 
-  /// Deprecated alias for [depthCueing].
-  @Deprecated('Use depthCueing instead. Will be removed in 2.0.')
-  double get depth => depthCueing;
+  /// Position of the blob inside its bounding box. Default: center.
+  final Alignment alignment;
+
+  /// Pixel offset of the blob center. Default: [Offset.zero].
+  final Offset offset;
 
   /// Initial orientation angles around X and Y axes.
-  BlobRotation get initialRotation {
-    if (_legacyRotationX != null || _legacyRotationY != null) {
-      return BlobRotation(
-        x: _legacyRotationX ?? _initialRotation.x,
-        y: _legacyRotationY ?? _initialRotation.y,
-      );
-    }
-    return _initialRotation;
-  }
-
-  // ── Backward Compatibility Getters ──────────────────────────────────────────
-
-  /// Deprecated alias for [particleCount].
-  @Deprecated('Use particleCount instead. Will be removed in 2.0.')
-  int get particles => particleCount;
-
-  /// Deprecated alias for the fixed radius, or fallback when fitting.
-  @Deprecated('Use size instead. Will be removed in 2.0.')
-  double get radius =>
-      _legacyRadius ??
-      (size is _BlobSizeFixed ? (size as _BlobSizeFixed).radius : 150.0);
-
-  /// Deprecated alias indicating whether size is [BlobSize.fit].
-  @Deprecated('Use size instead. Will be removed in 2.0.')
-  bool get fitParent => _legacyFitParent ?? (size is _BlobSizeFit);
-
-  /// Deprecated alias for the fit factor.
-  @Deprecated('Use size instead. Will be removed in 2.0.')
-  double get fitFactor =>
-      _legacyFitFactor ??
-      (size is _BlobSizeFit ? (size as _BlobSizeFit).factor : 0.85);
-
-  /// Deprecated alias for [particleSize].
-  @Deprecated('Use particleSize instead. Will be removed in 2.0.')
-  double get pointSize => particleSize;
-
-  /// Deprecated alias for [noiseFrequency].
-  @Deprecated('Use noiseFrequency instead. Will be removed in 2.0.')
-  double get frequency => noiseFrequency;
-
-  /// Deprecated alias for [initialRotation.x].
-  @Deprecated('Use initialRotation.x instead. Will be removed in 2.0.')
-  double get rotationX => initialRotation.x;
-
-  /// Deprecated alias for [initialRotation.y].
-  @Deprecated('Use initialRotation.y instead. Will be removed in 2.0.')
-  double get rotationY => initialRotation.y;
+  final BlobRotation initialRotation;
 
   /// Creates a shape.
   const BlobShape({
     BlobSize size = const BlobSize.fixed(150.0),
-    int particleCount = 5000,
-    double particleSize = 2.0,
+    this.particleCount = 5000,
+    this.particleSize = 2.0,
     this.noise = BlobNoise.harmonic,
-    double noiseFrequency = 1.0,
-    double depthCueing = 0.4,
+    this.noiseFrequency = 1.0,
+    this.depthCueing = 0.4,
     this.cameraDistance = 2.0,
     this.alignment = Alignment.center,
     this.offset = Offset.zero,
-    BlobRotation initialRotation = BlobRotation.zero,
-    // Deprecated legacy aliases:
-    @Deprecated('Use particleCount instead.') int? particles,
-    @Deprecated('Use size: BlobSize.fixed(radius) instead.') double? radius,
-    @Deprecated('Use size: BlobSize.fit() instead.') bool? fitParent,
-    @Deprecated('Use size: BlobSize.fit(factor: ...) instead.')
-    double? fitFactor,
-    @Deprecated('Use particleSize instead.') double? pointSize,
-    @Deprecated('Use noiseFrequency instead.') double? frequency,
-    @Deprecated('Use depthCueing instead.') double? perspectiveCueing,
-    @Deprecated('Use depthCueing instead.') double? depth,
-    @Deprecated('Use initialRotation instead.') double? rotationX,
-    @Deprecated('Use initialRotation instead.') double? rotationY,
+    this.initialRotation = BlobRotation.zero,
   })  : _size = size,
-        _particleCount = particleCount,
-        _particleSize = particleSize,
-        _noiseFrequency = noiseFrequency,
-        _perspectiveCueing = depthCueing,
-        _initialRotation = initialRotation,
-        _legacyRadius = radius,
-        _legacyFitParent = fitParent,
-        _legacyFitFactor = fitFactor,
-        _legacyParticles = particles,
-        _legacyPointSize = pointSize,
-        _legacyFrequency = frequency,
-        _legacyDepth = depth ?? perspectiveCueing,
-        _legacyRotationX = rotationX,
-        _legacyRotationY = rotationY,
-        assert((particles ?? particleCount) > 0,
+        _fitFactor = null,
+        assert(particleCount > 0,
             "BlobShape: 'particleCount' must be > 0."),
-        assert(radius == null || radius > 0.0,
-            "BlobShape: 'radius' must be > 0."),
-        assert(fitFactor == null || (fitFactor > 0.0 && fitFactor <= 2.0),
-            "BlobShape: 'fitFactor' must be in (0, 2]."),
-        assert((pointSize ?? particleSize) > 0.0,
+        assert(particleSize > 0.0,
             "BlobShape: 'particleSize' must be > 0."),
-        assert((frequency ?? noiseFrequency) >= 0.0 &&
-                (frequency ?? noiseFrequency) <= 10.0,
+        assert(noiseFrequency >= 0.0 && noiseFrequency <= 10.0,
             "BlobShape: 'noiseFrequency' must be in [0.0, 10.0]."),
-        assert(
-            (depth ?? perspectiveCueing ?? depthCueing) >= 0.0 &&
-                (depth ?? perspectiveCueing ?? depthCueing) <= 1.0,
+        assert(depthCueing >= 0.0 && depthCueing <= 1.0,
             "BlobShape: 'depthCueing' must be in [0, 1]."),
-        assert(
-            cameraDistance > 0.0, "BlobShape: 'cameraDistance' must be > 0.");
+        assert(cameraDistance > 0.0,
+            "BlobShape: 'cameraDistance' must be > 0.");
 
   /// A shape that dynamically fits its container bounds.
   const BlobShape.fill({
     double fitFactor = 0.85,
-    int particleCount = 5000,
-    double particleSize = 2.0,
-    BlobNoise noise = BlobNoise.harmonic,
-    @Deprecated('Use particleCount instead. Will be removed in 2.0.')
-    int? particles,
-    @Deprecated('Use particleSize instead. Will be removed in 2.0.')
-    double? pointSize,
-  }) : this(
-          fitParent: true,
-          fitFactor: fitFactor,
-          particleCount: particles ?? particleCount,
-          particleSize: pointSize ?? particleSize,
-          noise: noise,
-        );
+    this.particleCount = 5000,
+    this.particleSize = 2.0,
+    this.noise = BlobNoise.harmonic,
+    this.noiseFrequency = 1.0,
+    this.depthCueing = 0.4,
+    this.cameraDistance = 2.0,
+    this.alignment = Alignment.center,
+    this.offset = Offset.zero,
+    this.initialRotation = BlobRotation.zero,
+  })  : _size = const BlobSize.fit(),
+        _fitFactor = fitFactor,
+        assert(fitFactor > 0.0 && fitFactor <= 2.0,
+            "BlobShape.fill: 'fitFactor' must be in (0, 2]."),
+        assert(particleCount > 0,
+            "BlobShape: 'particleCount' must be > 0."),
+        assert(particleSize > 0.0,
+            "BlobShape: 'particleSize' must be > 0."),
+        assert(noiseFrequency >= 0.0 && noiseFrequency <= 10.0,
+            "BlobShape: 'noiseFrequency' must be in [0.0, 10.0]."),
+        assert(depthCueing >= 0.0 && depthCueing <= 1.0,
+            "BlobShape: 'depthCueing' must be in [0, 1]."),
+        assert(cameraDistance > 0.0,
+            "BlobShape: 'cameraDistance' must be > 0.");
 
   /// Creates a copy with the given fields replaced.
   BlobShape copyWith({
@@ -402,62 +305,18 @@ class BlobShape with Diagnosticable {
     Alignment? alignment,
     Offset? offset,
     BlobRotation? initialRotation,
-    // Legacy overrides:
-    @Deprecated('Use depthCueing instead.') double? perspectiveCueing,
-    int? particles,
-    double? radius,
-    bool? fitParent,
-    double? fitFactor,
-    double? pointSize,
-    double? frequency,
-    double? depth,
-    double? rotationX,
-    double? rotationY,
   }) {
-    BlobSize? effectiveSize = size;
-    if (effectiveSize == null) {
-      if (fitParent == true) {
-        effectiveSize = BlobSize.fit(
-            factor: fitFactor ??
-                (this.size is _BlobSizeFit
-                    ? (this.size as _BlobSizeFit).factor
-                    : 0.85));
-      } else if (fitParent == false || radius != null) {
-        effectiveSize = BlobSize.fixed(radius ?? this.radius);
-      } else if (fitFactor != null) {
-        effectiveSize = BlobSize.fit(factor: fitFactor);
-      }
-    }
-
-    BlobRotation? effectiveRotation = initialRotation;
-    if (effectiveRotation == null && (rotationX != null || rotationY != null)) {
-      effectiveRotation = BlobRotation(
-        x: rotationX ?? this.initialRotation.x,
-        y: rotationY ?? this.initialRotation.y,
-      );
-    }
-
     return BlobShape(
-      size: effectiveSize ?? this.size,
-      particleCount: particleCount ?? particles ?? this.particleCount,
-      particleSize: particleSize ?? pointSize ?? this.particleSize,
+      size: size ?? this.size,
+      particleCount: particleCount ?? this.particleCount,
+      particleSize: particleSize ?? this.particleSize,
       noise: noise ?? this.noise,
-      noiseFrequency: noiseFrequency ?? frequency ?? this.noiseFrequency,
-      depthCueing:
-          depthCueing ?? depth ?? perspectiveCueing ?? this.depthCueing,
+      noiseFrequency: noiseFrequency ?? this.noiseFrequency,
+      depthCueing: depthCueing ?? this.depthCueing,
       cameraDistance: cameraDistance ?? this.cameraDistance,
       alignment: alignment ?? this.alignment,
       offset: offset ?? this.offset,
-      initialRotation: effectiveRotation ?? this.initialRotation,
-      particles: particles ?? _legacyParticles,
-      radius: radius ?? _legacyRadius,
-      fitParent: fitParent ?? _legacyFitParent,
-      fitFactor: fitFactor ?? _legacyFitFactor,
-      pointSize: pointSize ?? _legacyPointSize,
-      frequency: frequency ?? _legacyFrequency,
-      depth: depth ?? _legacyDepth,
-      rotationX: rotationX ?? _legacyRotationX,
-      rotationY: rotationY ?? _legacyRotationY,
+      initialRotation: initialRotation ?? this.initialRotation,
     );
   }
 
@@ -466,15 +325,15 @@ class BlobShape with Diagnosticable {
     if (identical(a, b)) return a;
 
     final BlobSize lerpedSize;
-    if (a.size is _BlobSizeFixed && b.size is _BlobSizeFixed) {
+    if (a.size is BlobSizeFixed && b.size is BlobSizeFixed) {
       lerpedSize = BlobSize.fixed(
-        _lerp((a.size as _BlobSizeFixed).radius,
-            (b.size as _BlobSizeFixed).radius, t),
+        _lerp((a.size as BlobSizeFixed).radius,
+            (b.size as BlobSizeFixed).radius, t),
       );
-    } else if (a.size is _BlobSizeFit && b.size is _BlobSizeFit) {
+    } else if (a.size is BlobSizeFit && b.size is BlobSizeFit) {
       lerpedSize = BlobSize.fit(
-        factor: _lerp((a.size as _BlobSizeFit).factor,
-            (b.size as _BlobSizeFit).factor, t),
+        factor: _lerp((a.size as BlobSizeFit).factor,
+            (b.size as BlobSizeFit).factor, t),
       );
     } else {
       lerpedSize = _pick(a.size, b.size, t);
@@ -486,7 +345,7 @@ class BlobShape with Diagnosticable {
       particleSize: _lerp(a.particleSize, b.particleSize, t),
       noise: _pick(a.noise, b.noise, t),
       noiseFrequency: _lerp(a.noiseFrequency, b.noiseFrequency, t),
-      perspectiveCueing: _lerp(a.perspectiveCueing, b.perspectiveCueing, t),
+      depthCueing: _lerp(a.depthCueing, b.depthCueing, t),
       cameraDistance: _lerp(a.cameraDistance, b.cameraDistance, t),
       alignment: Alignment.lerp(a.alignment, b.alignment, t)!,
       offset: Offset.lerp(a.offset, b.offset, t)!,
@@ -503,7 +362,7 @@ class BlobShape with Diagnosticable {
           other.particleSize == particleSize &&
           other.noise == noise &&
           other.noiseFrequency == noiseFrequency &&
-          other.perspectiveCueing == perspectiveCueing &&
+          other.depthCueing == depthCueing &&
           other.cameraDistance == cameraDistance &&
           other.alignment == alignment &&
           other.offset == offset &&
@@ -516,7 +375,7 @@ class BlobShape with Diagnosticable {
         particleSize,
         noise,
         noiseFrequency,
-        perspectiveCueing,
+        depthCueing,
         cameraDistance,
         alignment,
         offset,
@@ -532,13 +391,8 @@ class BlobShape with Diagnosticable {
       ..add(DoubleProperty('particleSize', particleSize))
       ..add(DiagnosticsProperty<BlobNoise>('noise', noise))
       ..add(DoubleProperty('noiseFrequency', noiseFrequency))
-      ..add(DoubleProperty('perspectiveCueing', perspectiveCueing))
+      ..add(DoubleProperty('depthCueing', depthCueing))
       ..add(DoubleProperty('cameraDistance', cameraDistance))
-      ..add(DiagnosticsProperty<BlobRotation>('initialRotation', initialRotation))
-      ..add(IntProperty('particles', particles))
-      ..add(DoubleProperty('radius', radius))
-      ..add(FlagProperty('fitParent', value: fitParent, ifTrue: 'fitParent'))
-      ..add(DoubleProperty('pointSize', pointSize))
-      ..add(DoubleProperty('depth', depth));
+      ..add(DiagnosticsProperty<BlobRotation>('initialRotation', initialRotation));
   }
 }
