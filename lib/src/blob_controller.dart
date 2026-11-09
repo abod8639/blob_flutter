@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'blob_audio.dart';
-import 'blob_deprecation.dart';
+import 'legacy/blob_deprecation.dart';
 
 part 'legacy/blob_controller_legacy.dart';
 
