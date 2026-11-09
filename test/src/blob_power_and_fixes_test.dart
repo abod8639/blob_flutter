@@ -1,17 +1,12 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:blob_flutter/src/blob_controller.dart';
-import 'package:blob_flutter/src/blob_flutter_widget.dart';
-import 'package:blob_flutter/src/blob_math.dart';
-import 'package:blob_flutter/src/blob_noise_type.dart';
 import 'package:blob_flutter/src/blob_painter.dart';
-import 'package:blob_flutter/src/blob_style.dart';
 import 'package:blob_flutter/src/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/blob_touch_manager.dart';
 import 'package:blob_flutter/src/blob_visibility_manager.dart';
-import 'package:blob_flutter/src/playback/blob_playback.dart';
 import 'package:blob_flutter/src/blob_worker_native.dart' as native;
 import 'package:blob_flutter/src/blob_worker_web.dart' as web;
 import 'package:flutter/material.dart';
