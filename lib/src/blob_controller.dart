@@ -287,13 +287,18 @@ class BlobController extends ChangeNotifier {
           spin: _autoRotationSpeed,
           inertia: _dampingFactor,
         ),
-        colors: BlobColors(
-          gradient: _gradient ?? BlobColors.defaultGradient,
-          flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
-          shimmer: _waveIntensity,
-          isRainbow: _isRainbowMode,
-          blendMode: _blendMode,
-        ),
+        colors: _isRainbowMode
+            ? BlobColors.rainbow(
+                flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
+                shimmer: _waveIntensity,
+                blendMode: _blendMode,
+              )
+            : BlobColors(
+                gradient: _gradient ?? BlobColors.defaultGradient,
+                flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
+                shimmer: _waveIntensity,
+                blendMode: _blendMode,
+              ),
         interaction: BlobInteraction(
           enabled: _interactive,
           rotate: _dragRotation,
