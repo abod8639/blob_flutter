@@ -71,7 +71,6 @@ BlobStyle _computeEffectiveStyle(
       maxFps: widget._maxFps,
       interleave: widget._isComplex,
       allowDepthCueing: widget._enableDepthSort,
-      webMaxParticles: widget._maxWebParticles,
       webInterleave: widget._webTemporalInterleaving,
     ),
   );
@@ -100,7 +99,6 @@ bool _hasLegacyWidgetParameters(BlobFlutter widget) =>
     widget._autoFit != null ||
     widget._radiusFactor != null ||
     widget._webTemporalInterleaving != null ||
-    widget._maxWebParticles != null ||
     widget._isComplex != null ||
     widget._enableDepthSort != null ||
     widget._enableDepthCueing != null ||
@@ -131,7 +129,6 @@ Map<String, Object?> _buildLegacyWidgetParametersMap(BlobFlutter widget) => {
       'autoFit': widget._autoFit,
       'radiusFactor': widget._radiusFactor,
       'webTemporalInterleaving': widget._webTemporalInterleaving,
-      'maxWebParticles': widget._maxWebParticles,
       'isComplex': widget._isComplex,
       'enableDepthSort': widget._enableDepthSort,
       'enableDepthCueing': widget._enableDepthCueing,
@@ -202,11 +199,6 @@ extension BlobFlutterLegacy on BlobFlutter {
   @Deprecated(_kLegacyGetterDeprecation)
   bool get webTemporalInterleaving => BlobFlutter._legacyGetter(
       'webTemporalInterleaving', effectiveStyle.performance.webInterleave);
-
-  /// Maximum particle cap automatically enforced when running on Flutter Web.
-  @Deprecated(_kLegacyGetterDeprecation)
-  int? get maxWebParticles => BlobFlutter._legacyGetter(
-      'maxWebParticles', effectiveStyle.performance.webMaxParticles);
 
   /// Whether temporal interleaving / striding across frames is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
