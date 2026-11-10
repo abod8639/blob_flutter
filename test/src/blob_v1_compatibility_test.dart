@@ -32,7 +32,6 @@ void main() {
             interactive: true,
             isColorAnimated: true,
             isComplex: false,
-            maxWebParticles: 3000,
             onError: (error, stack) {},
             pinchToScale: false,
             radius: 100.0,
