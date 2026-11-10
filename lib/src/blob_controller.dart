@@ -13,9 +13,6 @@ part 'legacy/blob_controller_legacy.dart';
 const String _kLegacyParam =
     'Pass `style: BlobStyle(...)` instead. Will be removed in 2.0.';
 
-/// Marks a `maxWebParticles` argument that was not passed (null means "no cap").
-const int _kUnsetInt = -1;
-
 /// Drives a [BlobFlutter] from code: its style, playback, zoom and audio.
 ///
 /// The configuration is an immutable [BlobStyle] that can be read, replaced
@@ -46,7 +43,6 @@ class BlobController extends ChangeNotifier {
   bool _autoFit = false;
   double _radiusFactor = 0.85;
   bool _webTemporalInterleaving = true;
-  int? _maxWebParticles = 3000;
   bool _isComplex = false;
   bool _enableDepthSort = true;
   bool _enableDepthCueing = true;
@@ -168,7 +164,6 @@ class BlobController extends ChangeNotifier {
     @Deprecated(_kLegacyParam) bool? enableDepthCueing,
     @Deprecated(_kLegacyParam) double? depthCueingFactor,
     @Deprecated(_kLegacyParam) int? maxFps,
-    @Deprecated(_kLegacyParam) int? maxWebParticles = _kUnsetInt,
   }) {
     _validateAndReportLegacyControllerParams(
       style: style,
@@ -211,7 +206,6 @@ class BlobController extends ChangeNotifier {
       enableDepthCueing: enableDepthCueing,
       depthCueingFactor: depthCueingFactor,
       maxFps: maxFps,
-      maxWebParticles: maxWebParticles,
     );
 
     _assignStyle(style ?? _defaultStyle);
@@ -254,7 +248,6 @@ class BlobController extends ChangeNotifier {
       enableDepthCueing: enableDepthCueing,
       depthCueingFactor: depthCueingFactor,
       maxFps: maxFps,
-      maxWebParticles: maxWebParticles,
     );
     _isPaused = isPaused;
     _scale = scale;
@@ -317,7 +310,6 @@ class BlobController extends ChangeNotifier {
           interleave: _isComplex,
           depthEffects: _enableDepthSort,
           web: _web,
-          webMaxParticles: _maxWebParticles,
           webInterleave: _webTemporalInterleaving,
           adaptive: _adaptive,
         ),
@@ -417,7 +409,6 @@ class BlobController extends ChangeNotifier {
     _isComplex = performance.interleave;
     _enableDepthSort = performance.depthEffects;
     _web = performance.web;
-    _maxWebParticles = performance.webMaxParticles;
     _webTemporalInterleaving = performance.webInterleave;
     _adaptive = performance.adaptive;
   }
