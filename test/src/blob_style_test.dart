@@ -45,7 +45,6 @@ const BlobStyle _rich = BlobStyle(
     maxFps: 24,
     interleave: true,
     depthEffects: false,
-    webMaxParticles: 800,
     webInterleave: false,
     adaptive: true,
   ),
@@ -141,7 +140,6 @@ void main() {
 
       expect(BlobPerformance.battery.maxFps, 30);
       expect(BlobPerformance.battery.depthEffects, isFalse);
-      expect(BlobPerformance.quality.webMaxParticles, 6000);
       expect(BlobPerformance.auto.adaptive, isTrue);
       expect(BlobStyle.calm.performance.maxFps, 30);
       expect(BlobStyle.neon.colors.blendMode, BlendMode.plus);
