@@ -22,7 +22,7 @@ _Powered by procedural noise algorithms, multi-threaded Isolate computation, and
 [![Pub Version](https://img.shields.io/pub/v/blob_flutter?style=&logo=dart&color=blue)](https://pub.dev/packages/blob_flutter)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Try%20Online-purple?style=&logo=googlechrome&logoColor=white)](https://blob-flutter-3d.web.app/)
 
-[Live Demo](https://blob-flutter-3d.web.app/) • [Features](#features) • [What's New](#whats-new) • [Quick Start](#quick-start) • [Algorithms](#procedural-noise-algorithms) • [Controller](#controller-usage) • [Error Handling](#error-handling) • [Architecture](#architecture--performance)
+[Live Demo](https://blob-flutter-3d.web.app/) • [Features](#features) • [What's New](#whats-new) • [Quick Start](#quick-start) • [Algorithms](#procedural-noise-algorithms) • [Controller](#controller-usage) • [Audio Reactivity](#audio-reactivity) • [Error Handling](#error-handling) • [Architecture](#architecture--performance)
 
 </div>
 
@@ -253,31 +253,112 @@ BlobFlutter(
 
 With `BlobPerformance.auto` the blob uses the same measurements to step down by itself (interleaved frames, then 30 fps) when a device cannot keep up.
 
-### Audio reactivity
+### Audio Reactivity
 
-The blob does not analyse audio itself; feed it the levels from your player or FFT (`0.0` = silence, `1.0` = loud) once per frame, and a pulse on each beat:
+Turn the 3D particle blob into a dynamic music visualizer, game audio reactor, or sound-reactive voice assistant. The internal audio engine deforms the 3D surface in real-time based on frequency bands (bass, mid, treble) and beat drop pulses.
+
+#### 1. Frequency Bands & Visual Effects
+
+Feed normalized levels (`0.0` = silence, `1.0` = loud, up to `2.0` for heavy punch) from your audio player, microphone stream, or FFT visualizer:
+
+| Input / Method | Physical Effect on the 3D Blob |
+| :--- | :--- |
+| `setAudioLevels(bass: ...)` | **Bass**: Swells and expands the entire 3D body with low-frequency momentum. |
+| `setAudioLevels(mid: ...)` | **Mid**: Generates dynamic body ripples corresponding to vocals and instruments. |
+| `setAudioLevels(treble: ...)` | **Treble**: Produces an energetic, fine surface shimmer on high frequencies. |
+| `audioPulse(strength)` | **Beat Drop / Percussion**: Fires an expanding shockwave ripple across the surface (up to 4 simultaneous waves, fading naturally over ~1.4s). |
+| `clearAudio()` | **Reset**: Clears all sound-driven deformations and returns smoothly to the base noise state. |
+
+> [!TIP]
+> **Zero Overhead When Inactive:** When no audio is playing (`isAudioActive == false`), the audio subsystem allocates zero bytes and uses zero additional CPU cycles.
+
+---
+
+#### 2. Complete Integration Example
+
+Connect a `BlobController` to `BlobFlutter.controlled` and update audio levels as your audio stream plays:
 
 ```dart
-// Every frame, with smoothed band levels (fast attack, ~150 ms release).
-blob.setAudioLevels(bass: bands.low, mid: bands.mid, treble: bands.high);
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:blob_flutter/blob_flutter.dart';
 
-// On a beat or onset.
-if (beat) blob.audioPulse(beatStrength); // 0.0 – 2.0
+class AudioVisualizerPage extends StatefulWidget {
+  const AudioVisualizerPage({super.key});
 
-// When playback stops.
-blob.clearAudio();
+  @override
+  State<AudioVisualizerPage> createState() => _AudioVisualizerPageState();
+}
+
+class _AudioVisualizerPageState extends State<AudioVisualizerPage> {
+  late final BlobController _controller;
+  Timer? _audioTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // 1. Initialize the controller with your desired visual style
+    _controller = BlobController(
+      style: BlobStyle.neon.copyWith(
+        motion: const BlobMotion(speed: 0.5),
+      ),
+    );
+
+    // 2. Start feeding audio frequency levels (e.g. from an audio player / mic stream)
+    _startAudioFeed();
+  }
+
+  void _startAudioFeed() {
+    // In production, listen to your audio stream or microphone FFT data.
+    // Here we periodically update the frequency bands:
+    _audioTimer = Timer.periodic(const Duration(milliseconds: 30), (timer) {
+      if (!mounted) return;
+
+      _controller.setAudioLevels(
+        bass: 0.8,    // Low-end punch (swells body)
+        mid: 0.4,     // Vocal/instrument body ripples
+        treble: 0.2,  // High-end surface shimmer
+      );
+    });
+  }
+
+  void _onBeatDetected() {
+    // 3. Fire an expanding shockwave ripple on drum kicks or beat drops
+    _controller.audioPulse(1.5); // Strength from 0.0 to 2.0
+  }
+
+  @override
+  void dispose() {
+    _audioTimer?.cancel();
+    _controller.clearAudio();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: BlobFlutter.controlled(
+          controller: _controller,
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _onBeatDetected,
+        tooltip: 'Trigger Beat Pulse',
+        child: const Icon(Icons.music_note),
+      ),
+    );
+  }
+}
 ```
 
-Each band moves the surface the way a vibrating membrane does, at its own scale:
+#### 3. Best Practices for Audio Visualization
 
-| Input          | On the blob                                                                                                                    |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| `bass`         | The body swells, with a broad bulge drifting slowly around it.                                                                 |
-| `mid`          | Medium ripples.                                                                                                                |
-| `treble`       | A fine, fast shimmer.                                                                                                          |
-| `audioPulse()` | A ripple starts at the point facing the camera and travels across the body, fading within about a second (up to four at once). |
-
-The deformation is added on top of the noise and rotates with the blob. It runs on its own clock, so speed, rotation and size stay as configured, and loud passages can never fold the surface through the centre. A blob with `speed: 0` keeps animating while sound is active.
+1. **Input Smoothing**: For natural organic motion without harsh spikes, apply exponential smoothing (fast attack: ~40ms, gradual release: ~150ms) to your raw FFT bands before passing them to `setAudioLevels()`.
+2. **Beat Onsets**: Call `audioPulse(1.0)` whenever your beat detector spots a transient peak or kick drum. The engine automatically handles multiple overlapping ripples.
+3. **Standstill Visualizer**: Setting `motion: BlobMotion(speed: 0.0)` creates a stationary 3D blob that *only* comes to life and animates when sound or voice is active.
 
 > [!NOTE]
 > **Upgrading from earlier versions:** the per-property parameters (`BlobFlutter(radius: ..., noiseType: ...)`) and controller setters (`setSpeed`, `setGradient`, …) still work but are **deprecated** and will be removed in 2.0. Your IDE shows the replacement for each one, e.g. `controller.setSpeed(2)` → `controller.motion = controller.motion.copyWith(speed: 2)`.
@@ -448,8 +529,9 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `gradient`  | blue → purple | Linear, radial or sweep gradient (up to 8 colors) wrapped around the 3D surface. |
 | `flow`      | `1`           | Speed of the color flow; `0` keeps colors static.                                |
 | `shimmer`   | `1`           | Liquid shimmer strength.                                                         |
-| `isRainbow` | `false`       | Cycle through the rainbow instead of `gradient`.                                 |
 | `blendMode` | `srcOver`     | `BlendMode.plus` / `screen` for neon glows.                                      |
+
+Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spectrum.
 
 ### `BlobInteraction`
 
@@ -469,7 +551,7 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `maxFps`                            | `null`          | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display.                                                                        |
 | `interleave`                        | `false`         | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
 | `depthEffects`                      | `true`          | Allow `BlobShape.depth` (one sorting pass per frame).                                                                                          |
-| `webMaxParticles` / `webInterleave` | `3000` / `true` | Flutter Web safeguards.                                                                                                                        |
+| `webInterleave`                     | `true`          | Flutter Web safeguards (temporal interleaving on web).                                                         |
 | `adaptive`                          | `false`         | Step down automatically on slow devices (`BlobPerformance.auto`).                                                                              |
 
 | Preset               | Settings                                                 |

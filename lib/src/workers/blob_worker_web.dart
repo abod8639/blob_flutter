@@ -67,6 +67,9 @@ class BlobWorker {
       _particleBins = Uint8List(p.count);
       _frameIndex = 0;
     }
+    if (_sphere.length ~/ 3 != p.count) {
+      _sphere = BlobMath.generateFibonacciSphere(p.count);
+    }
 
     final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
     int startIndex = 0;

@@ -57,7 +57,7 @@ void main() {
       final sphere = BlobMath.generateFibonacciSphere(initialCount);
       await worker.init(sphere, initialCount);
 
-      const newCount = 20;
+      const newCount = 60;
       final params = ProjectParamsFlat(
         count: newCount,
         radius: 100.0,
