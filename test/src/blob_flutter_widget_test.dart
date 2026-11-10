@@ -2018,7 +2018,7 @@ void main() {
     });
 
     testWidgets(
-        'BlobFlutter initializes and updates webTemporalInterleaving and maxWebParticles',
+        'BlobFlutter initializes and updates webTemporalInterleaving',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -2028,7 +2028,6 @@ void main() {
               height: 100,
               child: BlobFlutter(
                 webTemporalInterleaving: false,
-                maxWebParticles: 2500,
                 playback: BlobPlayback(autoPlay: false),
               ),
             ),
@@ -2041,7 +2040,6 @@ void main() {
       expect(blobFinder, findsOneWidget);
       final blobWidget = tester.widget<BlobFlutter>(blobFinder);
       expect(blobWidget.webTemporalInterleaving, isFalse);
-      expect(blobWidget.maxWebParticles, 2500);
     });
 
     testWidgets(
@@ -2203,7 +2201,7 @@ void main() {
     });
 
     testWidgets(
-        'didUpdateWidget updates autoFit, radiusFactor, webTemporalInterleaving, maxWebParticles, isComplex, depth properties, and customNoise (L780-L801, L816)',
+        'didUpdateWidget updates autoFit, radiusFactor, webTemporalInterleaving, isComplex, depth properties, and customNoise (L780-L801, L816)',
         (tester) async {
       double customNoiseA(
               double px, double py, double pz, double f, double t, double b) =>
@@ -2222,7 +2220,6 @@ void main() {
                 autoFit: false,
                 radiusFactor: 0.5,
                 webTemporalInterleaving: false,
-                maxWebParticles: 1500,
                 isComplex: false,
                 enableDepthSort: true,
                 enableDepthCueing: true,
@@ -2242,7 +2239,6 @@ void main() {
       expect(controller.autoFit, isFalse);
       expect(controller.radiusFactor, 0.5);
       expect(controller.webTemporalInterleaving, isFalse);
-      expect(controller.maxWebParticles, 1500);
       expect(controller.isComplex, isFalse);
       expect(controller.enableDepthSort, isTrue);
       expect(controller.enableDepthCueing, isTrue);
@@ -2260,7 +2256,6 @@ void main() {
                 autoFit: true,
                 radiusFactor: 0.9,
                 webTemporalInterleaving: true,
-                maxWebParticles: 2500,
                 isComplex: true,
                 enableDepthSort: false,
                 enableDepthCueing: false,
@@ -2276,7 +2271,6 @@ void main() {
       expect(controller.autoFit, isTrue);
       expect(controller.radiusFactor, 0.9);
       expect(controller.webTemporalInterleaving, isTrue);
-      expect(controller.maxWebParticles, 2500);
       expect(controller.isComplex, isTrue);
       expect(controller.enableDepthSort, isFalse);
       expect(controller.enableDepthCueing, isFalse);
@@ -2400,7 +2394,6 @@ void main() {
         autoFit: false,
         radiusFactor: 0.75,
         webTemporalInterleaving: false,
-        maxWebParticles: 2000,
         isComplex: true,
         enableDepthSort: false,
         enableDepthCueing: true,
@@ -2430,7 +2423,6 @@ void main() {
       expect(widget.autoFit, isFalse);
       expect(widget.radiusFactor, 0.75);
       expect(widget.webTemporalInterleaving, isFalse);
-      expect(widget.maxWebParticles, 2000);
       expect(widget.isComplex, isTrue);
       expect(widget.enableDepthSort, isFalse);
       expect(widget.enableDepthCueing, isTrue);
