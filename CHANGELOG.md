@@ -82,7 +82,7 @@ Modernization and API refinement inspired by leading Flutter animation and graph
 - **True 3D Object-Space Shaders (`uColor3D`)**: Gradients rotate dynamically with the 3D geometry in world space instead of remaining flat in 2D screen space.
 - **$O(N)$ Linear Depth Sorting & Depth-Cueing (`enableDepthSort`, `enableDepthCueing`)**: Zero-allocation 64-bin Bucket Sort in isolate ensures proper back-to-front rendering order (Painter's algorithm) with atmospheric depth scaling.
 - **Responsive Auto-Fit (`autoFit`, `radiusFactor`)**: Automatically resizes the blob radius to dynamically fit parent container dimensions and screen orientation changes.
-- **Flutter Web Optimization (`isComplex`, `webTemporalInterleaving`)**: Alternates calculation frames (striding) to slash per-frame CPU math on single-threaded JavaScript, with configurable particle limits (`maxWebParticles`).
+- **Flutter Web Optimization (`isComplex`, `webTemporalInterleaving`)**: Alternates calculation frames (striding) to slash per-frame CPU math on single-threaded JavaScript.
 - **Zero-Battery Multi-Tier Lifecycle (`autoPauseOffscreen`, `autoPauseOnAppBackground`, `autoPauseOnRouteChange`)**: Automatically halts tickers and isolate calculations (0% CPU/GPU) when offscreen, minimized, or when navigating to another route.
 
 ## 1.0.0
