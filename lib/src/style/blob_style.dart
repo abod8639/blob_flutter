@@ -83,7 +83,7 @@ class BlobStyle with Diagnosticable {
     shape: BlobShape(
       particleCount: 2500,
     ),
-    motion: BlobMotion(speed: 0.4, intensity: 0.6, spin: 0.2),
+    motion: BlobMotion(speed: 0.6, intensity: 0.6, spin: 0.2),
     colors: BlobColors(
       gradient: LinearGradient(colors: [Color(0xFF7B2CBF), Color(0xFF4ECDC4)]),
       flow: 0.5,
