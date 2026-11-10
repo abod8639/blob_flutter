@@ -180,7 +180,6 @@ class BlobDeprecation {
     'maxFps': ('performance', 'maxFps', 'value'),
     'isComplex': ('performance', 'interleave', 'value'),
     'enableDepthSort': ('performance', 'depthEffects', 'value'),
-    'maxWebParticles': ('performance', 'webMaxParticles', 'value'),
     'webTemporalInterleaving': ('performance', 'webInterleave', 'value'),
   };
 
