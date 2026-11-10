@@ -281,8 +281,6 @@ class _ParticleBlobState extends State<BlobFlutter>
           autoFit: widget._autoFit,
           radiusFactor: widget._radiusFactor,
           webTemporalInterleaving: widget._webTemporalInterleaving,
-          maxWebParticles:
-              widget._maxWebParticles ?? base.performance.webMaxParticles,
           isComplex: widget._isComplex,
           enableDepthSort: widget._enableDepthSort,
           enableDepthCueing: widget._enableDepthCueing,
@@ -367,10 +365,6 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (old._webTemporalInterleaving != w._webTemporalInterleaving) {
       c.setWebTemporalInterleaving(
           w._webTemporalInterleaving ?? base.performance.webInterleave);
-    }
-    if (old._maxWebParticles != w._maxWebParticles) {
-      c.setMaxWebParticles(
-          w._maxWebParticles ?? base.performance.webMaxParticles);
     }
     if (old._isComplex != w._isComplex) {
       c.setIsComplex(w._isComplex ?? base.performance.interleave);
