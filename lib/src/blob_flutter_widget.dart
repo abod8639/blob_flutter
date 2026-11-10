@@ -114,7 +114,6 @@ class BlobFlutter extends StatefulWidget {
   final bool? _autoFit;
   final double? _radiusFactor;
   final bool? _webTemporalInterleaving;
-  final int? _maxWebParticles;
   final bool? _isComplex;
   final bool? _enableDepthSort;
   final bool? _enableDepthCueing;
@@ -286,7 +285,6 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
     @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
     @Deprecated(_kLegacyParamDeprecation) bool? webTemporalInterleaving,
-    @Deprecated(_kLegacyParamDeprecation) int? maxWebParticles,
     @Deprecated(_kLegacyParamDeprecation) bool? isComplex,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthSort,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthCueing,
@@ -318,7 +316,6 @@ class BlobFlutter extends StatefulWidget {
         _autoFit = autoFit,
         _radiusFactor = radiusFactor,
         _webTemporalInterleaving = webTemporalInterleaving,
-        _maxWebParticles = maxWebParticles,
         _isComplex = isComplex,
         _enableDepthSort = enableDepthSort,
         _enableDepthCueing = enableDepthCueing,
@@ -341,11 +338,6 @@ class BlobFlutter extends StatefulWidget {
           maxFps == null || maxFps > 0,
           "BlobFlutter: 'maxFps' must be positive or null (received $maxFps). "
           'Example fix: BlobFlutter(maxFps: 30).',
-        ),
-        assert(
-          maxWebParticles == null || maxWebParticles > 0,
-          "BlobFlutter: 'maxWebParticles' must be positive or null (received $maxWebParticles). "
-          'Example fix: BlobFlutter(maxWebParticles: 3000).',
         ),
         assert(
           radiusFactor == null || (radiusFactor > 0.0 && radiusFactor <= 2.0),
@@ -443,7 +435,6 @@ class BlobFlutter extends StatefulWidget {
         _autoFit = null,
         _radiusFactor = null,
         _webTemporalInterleaving = null,
-        _maxWebParticles = null,
         _isComplex = null,
         _enableDepthSort = null,
         _enableDepthCueing = null,
@@ -495,7 +486,6 @@ class BlobFlutter extends StatefulWidget {
         _autoFit = null,
         _radiusFactor = null,
         _webTemporalInterleaving = null,
-        _maxWebParticles = null,
         _isComplex = null,
         _enableDepthSort = null,
         _enableDepthCueing = null,
@@ -532,7 +522,6 @@ class BlobFlutter extends StatefulWidget {
     if (w._autoFit != null) list.add('autoFit');
     if (w._radiusFactor != null) list.add('radiusFactor');
     if (w._webTemporalInterleaving != null) list.add('webTemporalInterleaving');
-    if (w._maxWebParticles != null) list.add('maxWebParticles');
     if (w._isComplex != null) list.add('isComplex');
     if (w._enableDepthSort != null) list.add('enableDepthSort');
     if (w._enableDepthCueing != null) list.add('enableDepthCueing');
