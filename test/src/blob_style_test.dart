@@ -24,11 +24,9 @@ const BlobStyle _rich = BlobStyle(
     initialRotation: BlobRotation(x: 0.3, y: -0.2),
   ),
   motion: BlobMotion(speed: 2.0, intensity: 1.5, spin: 1.0, inertia: 0.8),
-  colors: BlobColors(
-    gradient: RadialGradient(colors: [Colors.red, Colors.green]),
+  colors: BlobColors.rainbow(
     flow: 2.0,
     shimmer: 0.5,
-    isRainbow: true,
     blendMode: BlendMode.plus,
   ),
   interaction: BlobInteraction(
@@ -275,10 +273,9 @@ void main() {
     test('BlobColors debugFillProperties contains color properties (L643-L652)',
         () {
       final builder = DiagnosticPropertiesBuilder();
-      const colors = BlobColors(
+      const colors = BlobColors.rainbow(
         flow: 1.0,
         shimmer: 0.5,
-        isRainbow: true,
         blendMode: BlendMode.plus,
       );
       colors.debugFillProperties(builder);
