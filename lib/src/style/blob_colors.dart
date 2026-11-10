@@ -54,13 +54,12 @@ class BlobColors with Diagnosticable {
     this.flow = 1.0,
     this.shimmer = 1.0,
     this.blendMode = BlendMode.srcOver,
-    @Deprecated('Use BlobColors.rainbow() instead. Will be removed in 2.0.')
-    this.isRainbow = false,
   })  : _customGradient = gradient,
         _linearColors = null,
         _linearBegin = null,
         _linearEnd = null,
         _solidColor = null,
+        isRainbow = false,
         assert(flow >= 0.0 && flow <= 5.0,
             "BlobColors: 'flow' must be in [0, 5]."),
         assert(shimmer >= 0.0 && shimmer <= 5.0,
@@ -145,14 +144,19 @@ class BlobColors with Diagnosticable {
     Gradient? gradient,
     double? flow,
     double? shimmer,
-    bool? isRainbow,
     BlendMode? blendMode,
   }) {
+    if (isRainbow && gradient == null) {
+      return BlobColors.rainbow(
+        flow: flow ?? this.flow,
+        shimmer: shimmer ?? this.shimmer,
+        blendMode: blendMode ?? this.blendMode,
+      );
+    }
     return BlobColors(
       gradient: gradient ?? this.gradient,
       flow: flow ?? this.flow,
       shimmer: shimmer ?? this.shimmer,
-      isRainbow: isRainbow ?? this.isRainbow,
       blendMode: blendMode ?? this.blendMode,
     );
   }
@@ -160,11 +164,18 @@ class BlobColors with Diagnosticable {
   /// Interpolates between two color descriptions (gradients cross-fade).
   static BlobColors lerp(BlobColors a, BlobColors b, double t) {
     if (identical(a, b)) return a;
+    final bool rainbow = _pick(a.isRainbow, b.isRainbow, t);
+    if (rainbow) {
+      return BlobColors.rainbow(
+        flow: _lerp(a.flow, b.flow, t),
+        shimmer: _lerp(a.shimmer, b.shimmer, t),
+        blendMode: _pick(a.blendMode, b.blendMode, t),
+      );
+    }
     return BlobColors(
       gradient: Gradient.lerp(a.gradient, b.gradient, t) ?? b.gradient,
       flow: _lerp(a.flow, b.flow, t),
       shimmer: _lerp(a.shimmer, b.shimmer, t),
-      isRainbow: _pick(a.isRainbow, b.isRainbow, t),
       blendMode: _pick(a.blendMode, b.blendMode, t),
     );
   }
