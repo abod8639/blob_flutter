@@ -43,7 +43,6 @@ void _validateAndReportLegacyControllerParams({
   required bool? enableDepthCueing,
   required double? depthCueingFactor,
   required int? maxFps,
-  required int? maxWebParticles,
 }) {
   assert(
     maxFps == null || maxFps > 0,
@@ -114,12 +113,6 @@ void _validateAndReportLegacyControllerParams({
     waveIntensity == null || waveIntensity >= 0.0,
     "BlobController: 'waveIntensity' must be non-negative (received $waveIntensity).",
   );
-  assert(
-    maxWebParticles == null ||
-        maxWebParticles == _kUnsetInt ||
-        maxWebParticles > 0,
-    "BlobController: 'maxWebParticles' must be positive or null (received $maxWebParticles).",
-  );
   final double effectiveMin =
       minScale ?? (style ?? BlobController._defaultStyle).interaction.minZoom;
   final double effectiveMax =
@@ -168,8 +161,6 @@ void _validateAndReportLegacyControllerParams({
       'enableDepthCueing': enableDepthCueing,
       'depthCueingFactor': depthCueingFactor,
       'maxFps': maxFps,
-      'maxWebParticles':
-          maxWebParticles == _kUnsetInt ? null : maxWebParticles,
     },
     hasStyle: style != null,
   );
@@ -212,7 +203,6 @@ void _applyLegacyConstructorOverrides(
   required bool? enableDepthCueing,
   required double? depthCueingFactor,
   required int? maxFps,
-  required int? maxWebParticles,
 }) {
   if (radius != null) controller._radius = radius;
   if (pointSize != null) controller._pointSize = pointSize;
@@ -251,7 +241,6 @@ void _applyLegacyConstructorOverrides(
   if (enableDepthCueing != null) controller._enableDepthCueing = enableDepthCueing;
   if (depthCueingFactor != null) controller._depthCueingFactor = depthCueingFactor;
   if (maxFps != null) controller._maxFps = maxFps;
-  if (maxWebParticles != _kUnsetInt) controller._maxWebParticles = maxWebParticles;
 }
 
 /// Backwards compatibility extensions on [BlobController] providing the
@@ -274,17 +263,9 @@ extension BlobControllerLegacy on BlobController {
   @Deprecated('Use style.shape.particleCount instead. Will be removed in 2.0.')
   int get particleCount => _particleCount;
 
-  /// Effective particle count taking into account web budget constraints.
-  @Deprecated('Use effectiveParticleCount on controller instead.')
-  int get effectiveParticleCount {
-    int count = _particleCount;
-    if ((kIsWeb || BlobController.debugOverrideIsWeb) &&
-        _maxWebParticles != null &&
-        _maxWebParticles! > 0) {
-      count = math.min(count, _maxWebParticles!);
-    }
-    return count;
-  }
+  /// Effective particle count.
+  @Deprecated('Use particleCount instead.')
+  int get effectiveParticleCount => _particleCount;
 
   /// Whether the blob steps down quality on slow devices.
   @Deprecated('Use style.performance.adaptive instead. Will be removed in 2.0.')
@@ -297,10 +278,6 @@ extension BlobControllerLegacy on BlobController {
   /// Whether temporal interleaving is enabled on Flutter Web.
   @Deprecated('Use style.performance.web instead. Will be removed in 2.0.')
   bool get webTemporalInterleaving => _webTemporalInterleaving;
-
-  /// Maximum particle cap automatically enforced when running on Flutter Web.
-  @Deprecated('Use style.performance.web instead. Will be removed in 2.0.')
-  int? get maxWebParticles => _maxWebParticles;
 
   /// Whether temporal interleaving / striding across frames is enabled.
   @Deprecated('Use style.performance.temporalInterleaving instead. Will be removed in 2.0.')
@@ -536,22 +513,6 @@ extension BlobControllerLegacy on BlobController {
     BlobDeprecation.method('setWebTemporalInterleaving');
     if (_webTemporalInterleaving != value) {
       _webTemporalInterleaving = value;
-      notifyListeners();
-    }
-  }
-
-  /// Sets the maximum particle cap for Flutter Web.
-  @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
-  void setMaxWebParticles(int? value) {
-    BlobDeprecation.method('setMaxWebParticles');
-    assert(
-      value == null || value > 0,
-      "BlobController: 'maxWebParticles' must be positive or null (received $value). "
-      'Example fix: controller.setMaxWebParticles(3000).',
-    );
-    if (_maxWebParticles != value) {
-      _maxWebParticles = value;
       notifyListeners();
     }
   }
