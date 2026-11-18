@@ -2,7 +2,7 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/src/legacy/blob_deprecation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
         noiseType: BlobNoiseType.vortex,
         pinchToScale: false,
         hover: true,
-        gradient: const LinearGradient(colors: [Colors.red, Colors.blue]),
+        gradient: const LinearGradient(colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
       ).dispose();
 
       expect(logs, hasLength(1));
@@ -125,7 +125,8 @@ void main() {
   });
 
   group('BlobFlutter', () {
-    Widget host(Widget child) => MaterialApp(home: Center(child: child));
+    Widget host(Widget child) =>
+        Directionality(textDirection: TextDirection.ltr, child: Center(child: child));
 
     testWidgets(
         'deprecated parameters are reported once, not re-reported '
