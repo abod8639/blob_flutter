@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/blob_flutter.dart';
 
@@ -58,9 +58,10 @@ void main() {
     testWidgets('exports BlobFlutter widget which renders correctly',
         (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
               width: 200,
               height: 200,
               child: BlobFlutter(
