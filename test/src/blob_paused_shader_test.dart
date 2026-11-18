@@ -1,9 +1,7 @@
-import 'package:blob_flutter/src/blob_flutter_widget.dart';
-import 'package:blob_flutter/src/blob_painter.dart';
-import 'package:blob_flutter/src/blob_shader_coordinator.dart';
-import 'package:blob_flutter/src/playback/blob_playback.dart';
+import 'package:blob_flutter/blob_flutter.dart';
+import 'package:blob_flutter/src/rendering/blob_painter.dart';
+import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

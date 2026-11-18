@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_controller.dart';
+import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
 import 'package:blob_flutter/src/errors/blob_exception.dart';
-import 'package:blob_flutter/src/blob_shader_coordinator.dart';
 
 void main() {
   group('BlobShaderCoordinator Tests', () {

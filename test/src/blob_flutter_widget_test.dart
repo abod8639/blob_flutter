@@ -1,14 +1,13 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 import 'dart:typed_data';
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
+import 'package:blob_flutter/src/interaction/blob_input_listener.dart';
+import 'package:blob_flutter/src/rendering/blob_painter.dart';
+import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
+import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_input_listener.dart';
-import 'package:blob_flutter/src/blob_painter.dart';
-import 'package:blob_flutter/src/blob_particle_coordinator.dart';
-import 'package:blob_flutter/src/blob_shader_coordinator.dart';
-
 
 void main() {
   group('BlobFlutter Widget Tests', () {

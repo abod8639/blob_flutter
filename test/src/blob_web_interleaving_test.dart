@@ -1,9 +1,7 @@
 import 'dart:typed_data';
+import 'package:blob_flutter/blob_flutter.dart';
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:blob_flutter/src/blob_math.dart';
-import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/blob_worker_web.dart';
 
 void main() {
   group('Blob Web Temporal Interleaving Tests', () {

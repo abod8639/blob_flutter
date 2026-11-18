@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:blob_flutter/blob_flutter.dart' as web;
 import 'package:blob_flutter/src/blob_audio.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
 import 'package:blob_flutter/src/blob_controller.dart';
 import 'package:blob_flutter/src/blob_math.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/blob_worker_web.dart' as web;
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Audio buffer with the given levels and pulses (age, strength, origin).

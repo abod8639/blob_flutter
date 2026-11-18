@@ -1,15 +1,11 @@
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'package:blob_flutter/blob_flutter.dart';
+import 'package:blob_flutter/src/interaction/blob_touch_manager.dart';
+import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:blob_flutter/src/blob_controller.dart';
-import 'package:blob_flutter/src/errors/blob_exception.dart';
-import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/blob_particle_coordinator.dart';
-import 'package:blob_flutter/src/blob_touch_manager.dart';
-import 'package:blob_flutter/src/blob_worker_native.dart';
-
 class MockBlobWorker implements BlobWorker {
   void Function(BlobWorkerException error)? registeredOnError;
   bool _isReady = false;

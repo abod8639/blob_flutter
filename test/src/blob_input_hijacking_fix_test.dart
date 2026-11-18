@@ -1,7 +1,7 @@
+import 'package:blob_flutter/src/interaction/blob_input_listener.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:blob_flutter/src/blob_input_listener.dart';
 
 void main() {
   group('Gesture Arena Hijacking & Touch Pass-Through Tests', () {

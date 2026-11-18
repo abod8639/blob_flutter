@@ -1,12 +1,9 @@
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'package:blob_flutter/blob_flutter.dart';
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:blob_flutter/src/errors/blob_exception.dart';
-import 'package:blob_flutter/src/blob_math.dart';
-import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/blob_worker_native.dart';
 
 void main() {
   group('BlobWorker Native Isolate Tests', () {

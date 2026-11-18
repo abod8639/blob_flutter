@@ -2,13 +2,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:blob_flutter/src/blob_painter.dart';
-import 'package:blob_flutter/src/blob_particle_coordinator.dart';
-import 'package:blob_flutter/src/blob_touch_manager.dart';
-import 'package:blob_flutter/src/blob_visibility_manager.dart';
-import 'package:blob_flutter/src/blob_worker_native.dart' as native;
-import 'package:blob_flutter/src/blob_worker_web.dart' as web;
+import 'package:blob_flutter/blob_flutter.dart' as native;
+import 'package:blob_flutter/src/interaction/blob_touch_manager.dart';
+import 'package:blob_flutter/src/interaction/blob_visibility_manager.dart';
+import 'package:blob_flutter/src/rendering/blob_painter.dart';
+import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
+import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -192,7 +191,7 @@ void main() {
           () async {
         const count = 64;
         final sphere = BlobMath.generateFibonacciSphere(count);
-        final worker = web.BlobWorker();
+        final worker = native.BlobWorker();
         await worker.init(sphere, count);
 
         ProjectParamsFlat at(double rotY, {bool sort = false}) => _params(
@@ -218,7 +217,7 @@ void main() {
 
     test('web worker honors webTemporalInterleaving', () async {
       const count = 40;
-      final worker = web.BlobWorker();
+      final worker = native.BlobWorker();
       await worker.init(BlobMath.generateFibonacciSphere(count), count);
 
       final sphere = BlobMath.generateFibonacciSphere(count);

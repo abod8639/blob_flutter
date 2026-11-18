@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
+import 'package:blob_flutter/src/rendering/blob_shader_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_shader_helper.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

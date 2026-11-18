@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:blob_flutter/src/rendering/blob_painter.dart';
+import 'package:blob_flutter/src/rendering/blob_shader_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blob_flutter/src/blob_painter.dart';
-import 'package:blob_flutter/src/blob_shader_helper.dart';
 
 class _MockCanvas extends Fake implements Canvas {
   int drawRawPointsCallCount = 0;
