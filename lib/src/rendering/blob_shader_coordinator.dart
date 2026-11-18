@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 import '../blob_controller.dart';
 import '../blob_noise_type.dart';
@@ -79,7 +80,7 @@ class BlobShaderCoordinator {
     final g = getEffectiveGradient(controller, widgetGradient);
     return g.colors.isNotEmpty
         ? g.colors
-        : const [Colors.blueAccent, Colors.purpleAccent];
+        : const [Color(0xFF448AFF), Color(0xFFE040FB)];
   }
 
   /// Resolves the fallback gradient used when fragment shaders are unsupported or failing.
@@ -99,7 +100,7 @@ class BlobShaderCoordinator {
       return LinearGradient(colors: [g.colors.first, g.colors.first]);
     }
     return const LinearGradient(
-      colors: [Colors.blueAccent, Colors.purpleAccent],
+      colors: [Color(0xFF448AFF), Color(0xFFE040FB)],
     );
   }
 
@@ -110,7 +111,7 @@ class BlobShaderCoordinator {
     double time,
   ) {
     final colors = getEffectiveColors(controller, widgetGradient, time);
-    return colors.isNotEmpty ? colors.first : Colors.pinkAccent;
+    return colors.isNotEmpty ? colors.first : const Color(0xFFFF4081);
   }
 
   /// Pushes static and dynamic uniforms to the GPU fragment shader.
