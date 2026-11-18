@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
@@ -11,7 +11,7 @@ double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
 class BlobColors with Diagnosticable {
   /// The gradient used when none is specified.
   static const Gradient defaultGradient = LinearGradient(
-    colors: [Colors.blueAccent, Colors.purpleAccent],
+    colors: [Color(0xFF448AFF), Color(0xFFE040FB)],
   );
 
   final Gradient? _customGradient;
@@ -29,7 +29,7 @@ class BlobColors with Diagnosticable {
       return LinearGradient(colors: [solidColor, solidColor]);
     }
     return LinearGradient(
-      colors: _linearColors ?? const [Colors.blueAccent, Colors.purpleAccent],
+      colors: _linearColors ?? const [Color(0xFF448AFF), Color(0xFFE040FB)],
       begin: _linearBegin ?? Alignment.topLeft,
       end: _linearEnd ?? Alignment.bottomRight,
     );
