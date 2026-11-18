@@ -1,7 +1,9 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../errors/blob_exception.dart';
+// ignore: unused_import
+import 'blob_color_compat.dart';
 
 /// Helper class for loading the fragment shader asset and pushing static and
 /// dynamic uniforms onto [ui.FragmentShader].
@@ -205,10 +207,10 @@ class BlobShaderHelper {
     for (int i = 0; i < 8; i++) {
       final c = i < count ? effectiveColors[i] : lastColor;
       final int baseIdx = 3 + i * 4;
-      setFloat(baseIdx, c.red / 255.0);
-      setFloat(baseIdx + 1, c.green / 255.0);
-      setFloat(baseIdx + 2, c.blue / 255.0);
-      setFloat(baseIdx + 3, c.opacity);
+      setFloat(baseIdx, c.r);
+      setFloat(baseIdx + 1, c.g);
+      setFloat(baseIdx + 2, c.b);
+      setFloat(baseIdx + 3, c.a);
     }
 
     // 42: uColorCount
