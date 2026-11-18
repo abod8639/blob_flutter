@@ -1,7 +1,10 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+
+// ignore: unused_import
+import 'blob_color_compat.dart';
 
 /// High-performance painter that draws all blob particles in a single draw call
 /// using [Canvas.drawRawPoints].
@@ -111,7 +114,7 @@ class BlobPainter extends CustomPainter {
       final int remainder = totalPoints % sliceCount;
       final ui.Shader? activeShader = _paint.shader;
       final Color baseColor = _paint.color;
-      final double baseAlpha = activeShader == null ? baseColor.opacity : 1.0;
+      final double baseAlpha = activeShader == null ? baseColor.a : 1.0;
 
       for (int s = 0; s < sliceCount; s++) {
         final int startPt =
@@ -185,7 +188,7 @@ class BlobPainter extends CustomPainter {
   static Color _depthColor(Color base, ui.Shader? shader, double alpha) {
     final double clampedAlpha = alpha.clamp(0.0, 1.0);
     return shader == null
-        ? base.withOpacity(clampedAlpha)
+        ? base.withAlpha((clampedAlpha * 255.0).round().clamp(0, 255))
         : Color.fromRGBO(0, 0, 0, clampedAlpha);
   }
 
