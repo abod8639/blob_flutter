@@ -9,7 +9,7 @@ import 'package:blob_flutter/src/blob_touch_manager.dart';
 import 'package:blob_flutter/src/blob_visibility_manager.dart';
 import 'package:blob_flutter/src/blob_worker_native.dart' as native;
 import 'package:blob_flutter/src/blob_worker_web.dart' as web;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _customNoise(

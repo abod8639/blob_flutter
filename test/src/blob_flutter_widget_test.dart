@@ -2,7 +2,7 @@
 import 'dart:typed_data';
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/src/blob_compute_params.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_input_listener.dart';
 import 'package:blob_flutter/src/blob_painter.dart';

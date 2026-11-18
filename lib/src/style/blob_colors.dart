@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
