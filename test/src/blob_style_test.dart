@@ -3,7 +3,7 @@
 
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _customNoise(
@@ -103,7 +103,7 @@ void main() {
       expect(half.shape.particleCount, 3000);
       expect(half.shape.noise, BlobNoise.spiky);
       expect(half.performance, BlobPerformance.battery);
-      expect(half.colors.gradient.colors.first.r, closeTo(0.5, 0.01));
+      expect(half.colors.gradient.colors.first.red / 255.0, closeTo(0.5, 0.01));
     });
 
     test('BlobNoise built-ins, custom functions and fromType', () {

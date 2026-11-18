@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:blob_flutter/src/rendering/blob_painter.dart';
 import 'package:blob_flutter/src/rendering/blob_shader_helper.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MockCanvas extends Fake implements Canvas {
@@ -487,8 +487,8 @@ void main() {
         // Core pass alpha follows depth; the aura is a fifth of it.
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
         expect(
-            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
-        expect(canvas.recordedColors[auraIndex].a,
+            canvas.recordedColors[coreIndex].opacity, closeTo(expectedAlpha, 0.01));
+        expect(canvas.recordedColors[auraIndex].opacity,
             closeTo(expectedAlpha * 0.2, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
@@ -548,10 +548,10 @@ void main() {
         final int coreIndex = s * 2 + 1;
 
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[auraIndex].a,
+        expect(canvas.recordedColors[auraIndex].opacity,
             closeTo(expectedAlpha * 0.2, 0.01));
         expect(
-            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
+            canvas.recordedColors[coreIndex].opacity, closeTo(expectedAlpha, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
         expect(
@@ -561,7 +561,7 @@ void main() {
       }
 
       // Core alpha rises from the farthest slice to the nearest one.
-      expect(canvas.recordedColors[1].a < canvas.recordedColors[7].a, true);
+      expect(canvas.recordedColors[1].opacity < canvas.recordedColors[7].opacity, true);
     });
 
     test(
@@ -604,7 +604,7 @@ void main() {
 
       for (int s = 0; s < 4; s++) {
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[s].a, closeTo(expectedAlpha, 0.01));
+        expect(canvas.recordedColors[s].opacity, closeTo(expectedAlpha, 0.01));
       }
     });
 
@@ -699,8 +699,8 @@ void main() {
         for (int i = 1; i < 8; i++) {
           expect(canvas.recordedStrokeWidths[i],
               greaterThan(canvas.recordedStrokeWidths[i - 1]));
-          expect(canvas.recordedColors[i].a,
-              greaterThan(canvas.recordedColors[i - 1].a));
+          expect(canvas.recordedColors[i].opacity,
+              greaterThan(canvas.recordedColors[i - 1].opacity));
         }
       });
 

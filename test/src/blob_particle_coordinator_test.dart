@@ -4,7 +4,7 @@ import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/src/interaction/blob_touch_manager.dart';
 import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/workers/blob_compute_params.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 class MockBlobWorker implements BlobWorker {
   void Function(BlobWorkerException error)? registeredOnError;

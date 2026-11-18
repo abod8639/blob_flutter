@@ -14,7 +14,7 @@ import 'dart:typed_data';
 import 'dart:ui' show FramePhase, FrameTiming, PlatformDispatcher;
 
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'bench.dart';

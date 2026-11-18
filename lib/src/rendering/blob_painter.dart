@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// High-performance painter that draws all blob particles in a single draw call
 /// using [Canvas.drawRawPoints].
@@ -111,7 +111,7 @@ class BlobPainter extends CustomPainter {
       final int remainder = totalPoints % sliceCount;
       final ui.Shader? activeShader = _paint.shader;
       final Color baseColor = _paint.color;
-      final double baseAlpha = activeShader == null ? baseColor.a : 1.0;
+      final double baseAlpha = activeShader == null ? baseColor.opacity : 1.0;
 
       for (int s = 0; s < sliceCount; s++) {
         final int startPt =
@@ -183,9 +183,10 @@ class BlobPainter extends CustomPainter {
 
   /// With a shader only the paint alpha matters; the fallback keeps its color.
   static Color _depthColor(Color base, ui.Shader? shader, double alpha) {
+    final double clampedAlpha = alpha.clamp(0.0, 1.0);
     return shader == null
-        ? base.withValues(alpha: alpha)
-        : Color.fromRGBO(0, 0, 0, alpha);
+        ? base.withOpacity(clampedAlpha)
+        : Color.fromRGBO(0, 0, 0, clampedAlpha);
   }
 
   /// Only request repaint when the frame generation counter has changed,

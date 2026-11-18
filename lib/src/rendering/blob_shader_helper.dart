@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../errors/blob_exception.dart';
 
@@ -205,10 +205,10 @@ class BlobShaderHelper {
     for (int i = 0; i < 8; i++) {
       final c = i < count ? effectiveColors[i] : lastColor;
       final int baseIdx = 3 + i * 4;
-      setFloat(baseIdx, c.r);
-      setFloat(baseIdx + 1, c.g);
-      setFloat(baseIdx + 2, c.b);
-      setFloat(baseIdx + 3, c.a);
+      setFloat(baseIdx, c.red / 255.0);
+      setFloat(baseIdx + 1, c.green / 255.0);
+      setFloat(baseIdx + 2, c.blue / 255.0);
+      setFloat(baseIdx + 3, c.opacity);
     }
 
     // 42: uColorCount

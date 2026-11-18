@@ -184,8 +184,8 @@ class BlobWorker {
   /// [TransferableTypedData] (zero-copy).
   static void _workerEntry(List<Object?> args) async {
     final mainPort = args[0] as SendPort;
-    final sphere = args[1] as Float32List;
-    final count = args[2] as int;
+    Float32List sphere = args[1] as Float32List;
+    int count = args[2] as int;
 
     // Send our port back to the main isolate (handshake).
     final rx = ReceivePort();
@@ -217,6 +217,13 @@ class BlobWorker {
 
       final p = ProjectParamsFlat.fromMessage(paramsList);
 
+      if (p.count != count) {
+        count = p.count;
+        if (sphere.length ~/ 3 != count) {
+          sphere = BlobMath.generateFibonacciSphere(count);
+        }
+      }
+
       // Reuse recycled buffer if available and matches dimensions, otherwise allocate.
       Float32List output;
       if (recycledTransferable != null) {
@@ -236,7 +243,7 @@ class BlobWorker {
         frameIndex = 0;
       }
 
-      final bool shouldInterleave = p.isComplex;
+      final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
       int startIndex = 0;
       int stride = 1;
 

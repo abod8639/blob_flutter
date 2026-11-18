@@ -22,16 +22,22 @@ class BlobPerformanceOverride with Diagnosticable {
   /// Whether adaptive scaling is enabled on Web, or null to inherit.
   final bool? adaptive;
 
+  /// Maximum particles allowed on Web, or null to inherit.
+  final int? maxParticles;
+
   const BlobPerformanceOverride({
     this.maxFrameRate,
     this.temporalInterleaving,
     bool? allowDepthCueing,
     this.adaptive,
+    this.maxParticles,
     @Deprecated('Use allowDepthCueing instead. Will be removed in 2.0.')
     bool? depthCueing,
   })  : allowDepthCueing = allowDepthCueing ?? depthCueing,
         assert(maxFrameRate == null || maxFrameRate > 0,
-            "BlobPerformanceOverride: 'maxFrameRate' must be positive or null.");
+            "BlobPerformanceOverride: 'maxFrameRate' must be positive or null."),
+        assert(maxParticles == null || maxParticles > 0,
+            "BlobPerformanceOverride: 'maxParticles' must be positive or null.");
 
   @override
   bool operator ==(Object other) =>
@@ -40,6 +46,7 @@ class BlobPerformanceOverride with Diagnosticable {
           other.maxFrameRate == maxFrameRate &&
           other.temporalInterleaving == temporalInterleaving &&
           other.allowDepthCueing == allowDepthCueing &&
+          other.maxParticles == maxParticles &&
           other.adaptive == adaptive;
 
   @override
@@ -48,6 +55,7 @@ class BlobPerformanceOverride with Diagnosticable {
         temporalInterleaving,
         allowDepthCueing,
         adaptive,
+        maxParticles,
       );
 
   /// Creates a copy with the given overrides replaced.
@@ -56,6 +64,7 @@ class BlobPerformanceOverride with Diagnosticable {
     bool? temporalInterleaving,
     bool? allowDepthCueing,
     bool? adaptive,
+    int? maxParticles,
     @Deprecated('Use allowDepthCueing instead. Will be removed in 2.0.')
     bool? depthCueing,
   }) {
@@ -64,6 +73,7 @@ class BlobPerformanceOverride with Diagnosticable {
       temporalInterleaving: temporalInterleaving ?? this.temporalInterleaving,
       allowDepthCueing: allowDepthCueing ?? depthCueing ?? this.allowDepthCueing,
       adaptive: adaptive ?? this.adaptive,
+      maxParticles: maxParticles ?? this.maxParticles,
     );
   }
 
@@ -73,6 +83,7 @@ class BlobPerformanceOverride with Diagnosticable {
       '${maxFrameRate != null ? 'maxFrameRate: $maxFrameRate, ' : ''}'
       '${temporalInterleaving != null ? 'temporalInterleaving: $temporalInterleaving, ' : ''}'
       '${allowDepthCueing != null ? 'allowDepthCueing: $allowDepthCueing, ' : ''}'
+      '${maxParticles != null ? 'maxParticles: $maxParticles, ' : ''}'
       '${adaptive != null ? 'adaptive: $adaptive' : ''}'
       ')';
 
@@ -87,6 +98,7 @@ class BlobPerformanceOverride with Diagnosticable {
           ifFalse: 'continuous'))
       ..add(FlagProperty('allowDepthCueing',
           value: allowDepthCueing, ifFalse: 'no depth cueing'))
+      ..add(IntProperty('maxParticles', maxParticles, ifNull: 'inherit'))
       ..add(FlagProperty('adaptive', value: adaptive, ifTrue: 'adaptive'));
   }
 }
@@ -113,6 +125,7 @@ class BlobPerformance with Diagnosticable {
   final int? _legacyMaxFps;
   final bool? _legacyInterleave;
   final bool? _legacyDepthEffects;
+  final int? _legacyWebMaxParticles;
   final bool? _legacyWebInterleave;
 
   /// Maximum frames computed per second, or `null` to follow the active display refresh rate.
@@ -148,6 +161,7 @@ class BlobPerformance with Diagnosticable {
           override.temporalInterleaving ?? temporalInterleaving,
       allowDepthCueing: override.allowDepthCueing ?? allowDepthCueing,
       adaptive: override.adaptive ?? adaptive,
+      webMaxParticles: override.maxParticles ?? webMaxParticles,
     );
   }
 
@@ -164,6 +178,10 @@ class BlobPerformance with Diagnosticable {
   /// Deprecated alias for [allowDepthCueing].
   @Deprecated('Use allowDepthCueing instead. Will be removed in 2.0.')
   bool get depthEffects => allowDepthCueing;
+
+  /// Particle limit on Flutter Web (single-threaded), or `null` for none.
+  @Deprecated('Use BlobPerformance.web particle clamping instead. Will be removed in 2.0.')
+  int? get webMaxParticles => web?.maxParticles ?? _legacyWebMaxParticles;
 
   /// Whether [temporalInterleaving] is always forced on Flutter Web.
   @Deprecated('Use web?.temporalInterleaving instead. Will be removed in 2.0.')
@@ -182,6 +200,8 @@ class BlobPerformance with Diagnosticable {
     @Deprecated('Use maxFrameRate instead.') int? maxFps,
     @Deprecated('Use temporalInterleaving instead.') bool? interleave,
     @Deprecated('Use allowDepthCueing instead.') bool? depthEffects,
+    @Deprecated('Use BlobPerformance.web particle clamping instead.')
+    int? webMaxParticles,
     @Deprecated('Use web: BlobPerformance(temporalInterleaving: ...) instead.')
     bool? webInterleave,
   })  : _maxFrameRate = maxFrameRate,
@@ -190,11 +210,14 @@ class BlobPerformance with Diagnosticable {
         _legacyMaxFps = maxFps,
         _legacyInterleave = interleave,
         _legacyDepthEffects = depthEffects,
+        _legacyWebMaxParticles = webMaxParticles,
         _legacyWebInterleave = webInterleave,
         assert(maxFrameRate == null || maxFrameRate > 0,
             "BlobPerformance: 'maxFrameRate' must be positive or null."),
         assert(maxFps == null || maxFps > 0,
-            "BlobPerformance: 'maxFps' must be positive or null.");
+            "BlobPerformance: 'maxFps' must be positive or null."),
+        assert(webMaxParticles == null || webMaxParticles > 0,
+            "BlobPerformance: 'webMaxParticles' must be positive or null.");
 
   /// Creates a web-tailored performance configuration.
   BlobPerformance.web({
@@ -202,18 +225,29 @@ class BlobPerformance with Diagnosticable {
     bool temporalInterleaving = true,
     bool allowDepthCueing = true,
     bool adaptive = false,
+    int? maxParticles = 3000,
     @Deprecated('Use allowDepthCueing instead.') bool? depthCueing,
   }) : this(
           maxFrameRate: maxFrameRate,
           temporalInterleaving: temporalInterleaving,
           allowDepthCueing: depthCueing ?? allowDepthCueing,
           adaptive: adaptive,
+          webMaxParticles: maxParticles,
+          web: BlobPerformanceOverride(
+            maxFrameRate: maxFrameRate,
+            temporalInterleaving: temporalInterleaving,
+            allowDepthCueing: depthCueing ?? allowDepthCueing,
+            adaptive: adaptive,
+            maxParticles: maxParticles,
+          ),
         );
 
   /// Full frame rate and detail; web interleaved by default (inheriting particle limit unless overridden).
   static const BlobPerformance balanced = BlobPerformance(
+    webMaxParticles: 3000,
     web: BlobPerformanceOverride(
       temporalInterleaving: true,
+      maxParticles: 3000,
     ),
   );
 
@@ -225,20 +259,29 @@ class BlobPerformance with Diagnosticable {
     maxFps: 30,
     interleave: true,
     depthEffects: false,
+    webMaxParticles: 2000,
+    web: BlobPerformanceOverride(
+      temporalInterleaving: true,
+      maxParticles: 2000,
+    ),
   );
 
   /// Highest fidelity, including on the web.
   static const BlobPerformance quality = BlobPerformance(
+    webMaxParticles: 6000,
     web: BlobPerformanceOverride(
       temporalInterleaving: false,
+      maxParticles: 6000,
     ),
   );
 
   /// Like [balanced], but automatically steps down fidelity when frame budgets are exceeded.
   static const BlobPerformance auto = BlobPerformance(
     adaptive: true,
+    webMaxParticles: 3000,
     web: BlobPerformanceOverride(
       temporalInterleaving: true,
+      maxParticles: 3000,
     ),
   );
 
@@ -254,6 +297,7 @@ class BlobPerformance with Diagnosticable {
     @Deprecated('Use allowDepthCueing instead.') bool? depthEffects,
     int? maxFps,
     bool? interleave,
+    int? webMaxParticles,
     bool? webInterleave,
   }) {
     return BlobPerformance(
@@ -263,13 +307,19 @@ class BlobPerformance with Diagnosticable {
       allowDepthCueing:
           allowDepthCueing ?? depthCueing ?? depthEffects ?? this.allowDepthCueing,
       web: web ??
-          (webInterleave != null
-              ? BlobPerformanceOverride(
-                  temporalInterleaving: webInterleave,
-                )
+          ((webInterleave != null || webMaxParticles != null)
+              ? (this.web?.copyWith(
+                        temporalInterleaving: webInterleave,
+                        maxParticles: webMaxParticles,
+                      ) ??
+                  BlobPerformanceOverride(
+                    temporalInterleaving: webInterleave,
+                    maxParticles: webMaxParticles,
+                  ))
               : this.web),
       adaptive: adaptive ?? this.adaptive,
-      webInterleave: webInterleave ?? _legacyWebInterleave,
+      webMaxParticles: webMaxParticles ?? this.webMaxParticles,
+      webInterleave: webInterleave ?? this.webInterleave,
     );
   }
   @override
@@ -280,6 +330,7 @@ class BlobPerformance with Diagnosticable {
           other.temporalInterleaving == temporalInterleaving &&
           other.allowDepthCueing == allowDepthCueing &&
           other.web == web &&
+          other.webMaxParticles == webMaxParticles &&
           other.webInterleave == webInterleave &&
           other.adaptive == adaptive;
 
@@ -289,6 +340,7 @@ class BlobPerformance with Diagnosticable {
         temporalInterleaving,
         allowDepthCueing,
         web,
+        webMaxParticles,
         webInterleave,
         adaptive,
       );
@@ -305,6 +357,7 @@ class BlobPerformance with Diagnosticable {
       ..add(FlagProperty('adaptive', value: adaptive, ifTrue: 'adaptive'))
       ..add(IntProperty('maxFps', maxFps, ifNull: 'display rate'))
       ..add(FlagProperty('interleave', value: interleave, ifTrue: 'interleave'))
+      ..add(IntProperty('webMaxParticles', webMaxParticles, ifNull: 'none'))
       ..add(FlagProperty('depthEffects',
           value: depthEffects, ifFalse: 'no depth effects'));
   }

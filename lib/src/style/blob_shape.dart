@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../blob_math.dart';
 import '../blob_noise_type.dart';
@@ -203,8 +203,10 @@ class BlobShape with Diagnosticable {
   final double? _fitFactor;
 
   /// Sizing strategy: fixed logical pixels or fitting to the parent box.
-  BlobSize get size =>
-      _fitFactor != null ? BlobSize.fit(factor: _fitFactor) : _size;
+  BlobSize get size {
+    final fitFactor = _fitFactor;
+    return fitFactor != null ? BlobSize.fit(factor: fitFactor) : _size;
+  }
 
   /// Number of particles. Default: 5000.
   final int particleCount;

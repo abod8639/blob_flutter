@@ -1,6 +1,7 @@
 import 'dart:typed_data';
-import 'package:blob_flutter/blob_flutter.dart';
+import 'package:blob_flutter/blob_flutter.dart' hide BlobWorker;
 import 'package:blob_flutter/src/workers/blob_compute_params.dart';
+import 'package:blob_flutter/src/workers/blob_worker_web.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

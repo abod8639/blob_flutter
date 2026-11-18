@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'interaction/blob_input_listener.dart';
 import 'interaction/blob_touch_manager.dart';
@@ -114,6 +114,7 @@ class BlobFlutter extends StatefulWidget {
   final bool? _autoFit;
   final double? _radiusFactor;
   final bool? _webTemporalInterleaving;
+  final int? _maxWebParticles;
   final bool? _isComplex;
   final bool? _enableDepthSort;
   final bool? _enableDepthCueing;
@@ -190,20 +191,9 @@ class BlobFlutter extends StatefulWidget {
   @visibleForTesting
   final BlobWorkerFactory? workerFactory;
 
-  /// Whether to automatically pause the animation ticker and computation
-  /// when the widget scrolls offscreen or is outside the visible screen viewport.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-  final bool? autoPauseOffscreen;
-
-  /// Whether to automatically pause the animation ticker and computation
-  /// when the application is in the background, minimized, or inactive.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-  final bool? autoPauseOnAppBackground;
-
-  /// Whether to automatically pause the animation ticker and computation
-  /// when the current navigation route is covered, navigated away from, or inactive.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-  final bool? autoPauseOnRouteChange;
+  final bool? _autoPauseOffscreen;
+  final bool? _autoPauseOnAppBackground;
+  final bool? _autoPauseOnRouteChange;
 
   /// Optional [RouteObserver] to subscribe to for navigation events.
   @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
@@ -214,22 +204,17 @@ class BlobFlutter extends StatefulWidget {
   @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
   final bool? autoPauseWhenIdle;
 
-  /// Whether the blob responds to touch, drag, and mouse interactions.
-  @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
-  final bool? interactive;
-
-  /// How pointer events should be hit-tested by the blob container.
-  @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
-  final HitTestBehavior? hitTestBehavior;
+  final bool? _interactive;
+  final HitTestBehavior? _hitTestBehavior;
 
   final BlobPlayback? _playback;
 
   /// Effective playback and lifecycle configuration.
   BlobPlayback get playback => _resolveEffectivePlayback(
         _playback,
-        autoPauseOffscreen,
-        autoPauseOnAppBackground,
-        autoPauseOnRouteChange,
+        _autoPauseOffscreen,
+        _autoPauseOnAppBackground,
+        _autoPauseOnRouteChange,
         autoPauseWhenIdle,
         _autoPlay,
         routeObserver,
@@ -261,19 +246,19 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? hoverRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? pinchToScale,
     @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
-    this.interactive,
+    bool? interactive,
     @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
-    this.hitTestBehavior,
+    HitTestBehavior? hitTestBehavior,
     @Deprecated(_kLegacyParamDeprecation) double? rotationX,
     @Deprecated(_kLegacyParamDeprecation) double? rotationY,
     @Deprecated(_kLegacyParamDeprecation) BlobNoiseType? noiseType,
     @Deprecated(_kLegacyParamDeprecation) BlobCustomNoiseFunction? customNoise,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-    this.autoPauseOffscreen,
+    bool? autoPauseOffscreen,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-    this.autoPauseOnAppBackground,
+    bool? autoPauseOnAppBackground,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
-    this.autoPauseOnRouteChange,
+    bool? autoPauseOnRouteChange,
     @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
     this.routeObserver,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
@@ -285,6 +270,7 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
     @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
     @Deprecated(_kLegacyParamDeprecation) bool? webTemporalInterleaving,
+    @Deprecated(_kLegacyParamDeprecation) int? maxWebParticles,
     @Deprecated(_kLegacyParamDeprecation) bool? isComplex,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthSort,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthCueing,
@@ -309,13 +295,19 @@ class BlobFlutter extends StatefulWidget {
         _dragRotation = dragRotation,
         _hoverRotation = hoverRotation,
         _pinchToScale = pinchToScale,
+        _interactive = interactive,
+        _hitTestBehavior = hitTestBehavior,
         _rotationX = rotationX,
         _rotationY = rotationY,
         _noiseType = noiseType,
         _customNoise = customNoise,
+        _autoPauseOffscreen = autoPauseOffscreen,
+        _autoPauseOnAppBackground = autoPauseOnAppBackground,
+        _autoPauseOnRouteChange = autoPauseOnRouteChange,
         _autoFit = autoFit,
         _radiusFactor = radiusFactor,
         _webTemporalInterleaving = webTemporalInterleaving,
+        _maxWebParticles = maxWebParticles,
         _isComplex = isComplex,
         _enableDepthSort = enableDepthSort,
         _enableDepthCueing = enableDepthCueing,
@@ -338,6 +330,11 @@ class BlobFlutter extends StatefulWidget {
           maxFps == null || maxFps > 0,
           "BlobFlutter: 'maxFps' must be positive or null (received $maxFps). "
           'Example fix: BlobFlutter(maxFps: 30).',
+        ),
+        assert(
+          maxWebParticles == null || maxWebParticles > 0,
+          "BlobFlutter: 'maxWebParticles' must be positive or null (received $maxWebParticles). "
+          'Example fix: BlobFlutter(maxWebParticles: 3000).',
         ),
         assert(
           radiusFactor == null || (radiusFactor > 0.0 && radiusFactor <= 2.0),
@@ -421,20 +418,21 @@ class BlobFlutter extends StatefulWidget {
         _dragRotation = null,
         _hoverRotation = null,
         _pinchToScale = null,
-        interactive = null,
-        hitTestBehavior = null,
+        _interactive = null,
+        _hitTestBehavior = null,
         _rotationX = null,
         _rotationY = null,
         _noiseType = null,
         _customNoise = null,
-        autoPauseOffscreen = null,
-        autoPauseOnAppBackground = null,
-        autoPauseOnRouteChange = null,
+        _autoPauseOffscreen = null,
+        _autoPauseOnAppBackground = null,
+        _autoPauseOnRouteChange = null,
         routeObserver = null,
         autoPauseWhenIdle = null,
         _autoFit = null,
         _radiusFactor = null,
         _webTemporalInterleaving = null,
+        _maxWebParticles = null,
         _isComplex = null,
         _enableDepthSort = null,
         _enableDepthCueing = null,
@@ -472,20 +470,21 @@ class BlobFlutter extends StatefulWidget {
         _dragRotation = null,
         _hoverRotation = null,
         _pinchToScale = null,
-        interactive = null,
-        hitTestBehavior = null,
+        _interactive = null,
+        _hitTestBehavior = null,
         _rotationX = null,
         _rotationY = null,
         _noiseType = null,
         _customNoise = null,
-        autoPauseOffscreen = null,
-        autoPauseOnAppBackground = null,
-        autoPauseOnRouteChange = null,
+        _autoPauseOffscreen = null,
+        _autoPauseOnAppBackground = null,
+        _autoPauseOnRouteChange = null,
         routeObserver = null,
         autoPauseWhenIdle = null,
         _autoFit = null,
         _radiusFactor = null,
         _webTemporalInterleaving = null,
+        _maxWebParticles = null,
         _isComplex = null,
         _enableDepthSort = null,
         _enableDepthCueing = null,
@@ -522,6 +521,7 @@ class BlobFlutter extends StatefulWidget {
     if (w._autoFit != null) list.add('autoFit');
     if (w._radiusFactor != null) list.add('radiusFactor');
     if (w._webTemporalInterleaving != null) list.add('webTemporalInterleaving');
+    if (w._maxWebParticles != null) list.add('maxWebParticles');
     if (w._isComplex != null) list.add('isComplex');
     if (w._enableDepthSort != null) list.add('enableDepthSort');
     if (w._enableDepthCueing != null) list.add('enableDepthCueing');
@@ -530,6 +530,245 @@ class BlobFlutter extends StatefulWidget {
     if (w._maxFps != null) list.add('maxFps');
     return list;
   }
+
+  // ── Legacy Getters (1.1.0 backward compatibility) ──────────────────────────
+
+  /// Whether the blob automatically resizes its radius to fit parent bounds.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get autoFit => BlobFlutter._legacyGetter(
+      'autoFit', _autoFit ?? (effectiveStyle.shape.size is BlobSizeFit));
+
+  /// Multiplier applied to half the minimum container dimension when autoFit is enabled.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get radiusFactor {
+    final rf = _radiusFactor;
+    final size = effectiveStyle.shape.size;
+    final double factor;
+    if (rf != null) {
+      factor = rf;
+    } else if (size is BlobSizeFit) {
+      factor = size.factor;
+    } else {
+      factor = 0.85;
+    }
+    return BlobFlutter._legacyGetter('radiusFactor', factor);
+  }
+
+  /// Whether temporal interleaving is enabled on Flutter Web.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get webTemporalInterleaving => BlobFlutter._legacyGetter(
+      'webTemporalInterleaving',
+      _webTemporalInterleaving ?? effectiveStyle.performance.webInterleave);
+
+  /// Clamping limit applied to particle count on Flutter Web to protect performance.
+  @Deprecated(_kLegacyGetterDeprecation)
+  int get maxWebParticles => BlobFlutter._legacyGetter(
+      'maxWebParticles',
+      _maxWebParticles ??
+          controller?.performance.webMaxParticles ??
+          effectiveStyle.performance.webMaxParticles ??
+          3000);
+
+  /// Whether temporal interleaving / striding across frames is enabled.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get isComplex => BlobFlutter._legacyGetter(
+      'isComplex', _isComplex ?? effectiveStyle.performance.interleave);
+
+  /// Whether depth sorting is enabled.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get enableDepthSort => BlobFlutter._legacyGetter(
+      'enableDepthSort',
+      _enableDepthSort ?? effectiveStyle.performance.depthEffects);
+
+  /// Whether depth-cueing is enabled.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get enableDepthCueing => BlobFlutter._legacyGetter(
+      'enableDepthCueing',
+      _enableDepthCueing ?? (effectiveStyle.shape.depthCueing > 0.0));
+
+  /// Intensity of depth-cueing perspective scaling.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get depthCueingFactor {
+    final dcf = _depthCueingFactor;
+    final double cueing;
+    if (dcf != null) {
+      cueing = dcf;
+    } else {
+      final dc = effectiveStyle.shape.depthCueing;
+      cueing = dc > 0.0 ? dc : 0.4;
+    }
+    return BlobFlutter._legacyGetter('depthCueingFactor', cueing);
+  }
+
+  /// Upper bound on animation frames computed per second.
+  @Deprecated(_kLegacyGetterDeprecation)
+  int? get maxFps => BlobFlutter._legacyGetter(
+      'maxFps', _maxFps ?? effectiveStyle.performance.maxFps);
+
+  /// Total number of particles.
+  @Deprecated(_kLegacyGetterDeprecation)
+  int get particleCount => BlobFlutter._legacyGetter(
+      'particleCount', _particleCount ?? effectiveStyle.shape.particleCount);
+
+  /// Base unscaled radius of the 3D particle sphere.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get radius {
+    final r = _radius;
+    final double rad;
+    if (r != null) {
+      rad = r;
+    } else {
+      final size = effectiveStyle.shape.size;
+      if (size is BlobSizeFixed) {
+        rad = size.radius;
+      } else {
+        rad = 150.0;
+      }
+    }
+    return BlobFlutter._legacyGetter('radius', rad);
+  }
+
+  /// Visual diameter of each rendered particle point in logical pixels.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get pointSize => BlobFlutter._legacyGetter(
+      'pointSize', _pointSize ?? effectiveStyle.shape.particleSize);
+
+  /// Impulse intensity multiplier applied to particle dispersion upon touch/tap.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get tapScaleFactor => BlobFlutter._legacyGetter(
+      'tapScaleFactor',
+      _tapScaleFactor ?? effectiveStyle.interaction.strength);
+
+  /// Area of influence multiplier for interactive pointer touches.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get touchRadiusFactor => BlobFlutter._legacyGetter(
+      'touchRadiusFactor',
+      _touchRadiusFactor ?? effectiveStyle.interaction.reach);
+
+  /// The color gradient applied to particles via the GPU fragment shader.
+  @Deprecated(_kLegacyGetterDeprecation)
+  Gradient get gradient => BlobFlutter._legacyGetter(
+      'gradient', _gradient ?? effectiveStyle.colors.gradient);
+
+  /// The canvas blend mode applied when drawing particle points.
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlendMode get blendMode => BlobFlutter._legacyGetter(
+      'blendMode', _blendMode ?? effectiveStyle.colors.blendMode);
+
+  /// Playback speed multiplier for procedural noise deformations.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get speed => BlobFlutter._legacyGetter(
+      'speed', _speed ?? effectiveStyle.motion.speed);
+
+  /// Whether the shader gradient dynamically flows across particles over time.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get isColorAnimated => BlobFlutter._legacyGetter(
+      'isColorAnimated',
+      _isColorAnimated ?? (effectiveStyle.colors.flow > 0.0));
+
+  /// Speed multiplier for the GPU color gradient flow animation.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get colorAnimationSpeed {
+    final cas = _colorAnimationSpeed;
+    final double flowSpeed;
+    if (cas != null) {
+      flowSpeed = cas;
+    } else {
+      final flow = effectiveStyle.colors.flow;
+      flowSpeed = flow > 0.0 ? flow : 1.0;
+    }
+    return BlobFlutter._legacyGetter('colorAnimationSpeed', flowSpeed);
+  }
+
+  /// Intensity of wave distortion applied to the color shader.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get waveIntensity => BlobFlutter._legacyGetter(
+      'waveIntensity', _waveIntensity ?? effectiveStyle.colors.shimmer);
+
+  /// Whether particles disperse and react to mouse cursor hovering.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get hover => BlobFlutter._legacyGetter(
+      'hover', _hover ?? effectiveStyle.interaction.hover);
+
+  /// Whether mouse/touch drag gestures rotate the 3D object.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get dragRotation => BlobFlutter._legacyGetter(
+      'dragRotation', _dragRotation ?? effectiveStyle.interaction.rotate);
+
+  /// Whether moving the mouse cursor applies subtle 3D tilt.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get hoverRotation => BlobFlutter._legacyGetter(
+      'hoverRotation', _hoverRotation ?? effectiveStyle.interaction.tilt);
+
+  /// Whether multi-touch pinch-to-scale zooming is enabled.
+  @Deprecated(_kLegacyGetterDeprecation)
+  bool get pinchToScale => BlobFlutter._legacyGetter(
+      'pinchToScale', _pinchToScale ?? effectiveStyle.interaction.zoom);
+
+  /// Initial orientation angle around the X-axis in radians.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get rotationX => BlobFlutter._legacyGetter(
+      'rotationX', _rotationX ?? effectiveStyle.shape.initialRotation.x);
+
+  /// Initial orientation angle around the Y-axis in radians.
+  @Deprecated(_kLegacyGetterDeprecation)
+  double get rotationY => BlobFlutter._legacyGetter(
+      'rotationY', _rotationY ?? effectiveStyle.shape.initialRotation.y);
+
+  /// The procedural mathematical deformation algorithm used.
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlobNoiseType get noiseType => BlobFlutter._legacyGetter(
+      'noiseType', _noiseType ?? effectiveStyle.shape.noise.type);
+
+  /// User-defined procedural noise algorithm.
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlobCustomNoiseFunction? get customNoise => BlobFlutter._legacyGetter(
+      'customNoise', _customNoise ?? effectiveStyle.shape.noise.function);
+
+  /// Whether the blob responds to touch, drag, and mouse interactions.
+  @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+  bool get interactive => BlobFlutter._legacyGetter(
+      'interactive',
+      _interactive ??
+          controller?.style.interaction.enabled ??
+          effectiveStyle.interaction.enabled);
+
+  /// How pointer events should be hit-tested by the blob container.
+  @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+  HitTestBehavior get hitTestBehavior => BlobFlutter._legacyGetter(
+      'hitTestBehavior',
+      _hitTestBehavior ??
+          controller?.style.interaction.hitTestBehavior ??
+          effectiveStyle.interaction.hitTestBehavior);
+
+  /// Whether to automatically pause the animation ticker and computation
+  /// when the widget scrolls offscreen or is outside the visible screen viewport.
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  bool get autoPauseOffscreen => BlobFlutter._legacyGetter(
+      'autoPauseOffscreen',
+      _autoPauseOffscreen ??
+          playback.pauseWhen.contains(BlobPauseReason.offscreen));
+
+  /// Whether to automatically pause the animation ticker and computation
+  /// when the application is in the background, minimized, or inactive.
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  bool get autoPauseOnAppBackground => BlobFlutter._legacyGetter(
+      'autoPauseOnAppBackground',
+      _autoPauseOnAppBackground ??
+          playback.pauseWhen.contains(BlobPauseReason.appInBackground));
+
+  /// Whether to automatically pause the animation ticker and computation
+  /// when the current navigation route is covered, navigated away from, or inactive.
+  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  bool get autoPauseOnRouteChange => BlobFlutter._legacyGetter(
+      'autoPauseOnRouteChange',
+      _autoPauseOnRouteChange ??
+          playback.pauseWhen.contains(BlobPauseReason.routeCovered));
+
+  /// Whether the animation loop starts playing automatically.
+  @Deprecated('Use BlobPlayback.autoPlay instead. Will be removed in 2.0.')
+  bool? get autoPlay => BlobFlutter._legacyGetter(
+      'autoPlay', _autoPlay ?? _playback?.autoPlay);
 
   @override
   State<BlobFlutter> createState() => _ParticleBlobState();

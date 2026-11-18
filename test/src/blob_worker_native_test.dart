@@ -423,5 +423,59 @@ void main() {
 
       worker.dispose();
     });
+
+    test('reallocates memory buffers cleanly when p.count changes in isolate',
+        () async {
+      final worker = BlobWorker();
+      const initialCount = 40;
+      final sphere = BlobMath.generateFibonacciSphere(initialCount);
+      await worker.init(sphere, initialCount);
+
+      ProjectParamsFlat makeParams(int count) => ProjectParamsFlat(
+            count: count,
+            radius: 100.0,
+            scale: 1.0,
+            centerOffsetX: 0.0,
+            centerOffsetY: 0.0,
+            blobiness: 1.0,
+            dispersion: 0.0,
+            rotationX: 0.0,
+            rotationY: 0.0,
+            time: 1.0,
+            viewportWidth: 400.0,
+            viewportHeight: 400.0,
+            encodedTouches: Float32List(0),
+            autoRotationSpeed: 0.5,
+            noiseFrequency: 1.0,
+            viewDistance: 2.0,
+            noiseTypeIndex: BlobNoiseType.harmonic.index,
+            touchRadiusFactor: 1.0,
+            enableDepthSort: true,
+          );
+
+      // Frame 1: initial count
+      final result1 = await worker.compute(makeParams(initialCount));
+      expect(result1, isNotNull);
+      expect(result1!.length, initialCount * 2);
+
+      // Frame 2: count increases (from 40 to 80) with recycled buffer of mismatched size
+      const increasedCount = 80;
+      final result2 = await worker.compute(makeParams(increasedCount), result1);
+      expect(result2, isNotNull);
+      expect(result2!.length, increasedCount * 2);
+
+      // Frame 3: count decreases (from 80 to 20) with recycled buffer of larger size
+      const decreasedCount = 20;
+      final result3 = await worker.compute(makeParams(decreasedCount), result2);
+      expect(result3, isNotNull);
+      expect(result3!.length, decreasedCount * 2);
+
+      // Frame 4: count stays at 20 with recycled buffer of matching size
+      final result4 = await worker.compute(makeParams(decreasedCount), result3);
+      expect(result4, isNotNull);
+      expect(result4!.length, decreasedCount * 2);
+
+      worker.dispose();
+    });
   });
 }

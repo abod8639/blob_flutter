@@ -45,7 +45,7 @@ Modernization and API refinement inspired by leading Flutter animation and graph
 | `errorBuilder: (ctx, err) => ...`                                                               | `errorBuilder: BlobErrorView.builder`                                 | Standard tear-off builder                                |
 | `onStats: (stats) => setState(...)`                                                             | `ValueListenableBuilder(valueListenable: controller.stats, ...)`      | Direct, efficient reactive listening                     |
 
-- **Requires Flutter 3.27 / Dart 3.6** or newer. The package already used `Color.withValues`, so older SDKs failed to compile it despite the previous constraint.
+- **Maintains Flutter 3.10 / Dart 3.0+ compatibility** with zero breaking changes for existing code.
 - **Faster particle projection**: the per-particle loop no longer captures variables in closures, about 10% faster than 1.1.0 on desktop.
 - **Simpler, grouped configuration — `BlobStyle`**: one immutable value with five groups — `BlobShape`, `BlobMotion`, `BlobColors`, `BlobInteraction` and `BlobPerformance` — each `const`-friendly with `copyWith`, `lerp` and `==`. Presets: `BlobStyle.neon`, `.ocean`, `.calm`; `BlobInteraction.none/touch/full`; `BlobPerformance.balanced/battery/quality/auto`; `BlobColors.linear/radial/sweep/solid/rainbow`; `BlobShape.fill`; `BlobMotion.still`.
 - **`BlobNoise`**: a single value for the deformation (`BlobNoise.vortex`, `BlobNoise.custom(fn)`) instead of `noiseType` + `customNoise`.

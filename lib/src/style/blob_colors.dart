@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
@@ -206,9 +206,10 @@ class BlobColors with Diagnosticable {
     if (_solidColor != null) {
       return Object.hash(_solidColor, blendMode);
     }
-    if (_linearColors != null) {
+    final linearColors = _linearColors;
+    if (linearColors != null) {
       return Object.hash(
-        Object.hashAll(_linearColors),
+        Object.hashAll(linearColors),
         _linearBegin,
         _linearEnd,
         flow,

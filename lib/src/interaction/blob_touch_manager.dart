@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Manages global-to-local touch coordinate transformations and message
 /// encoding for background worker communication, caching results to avoid
