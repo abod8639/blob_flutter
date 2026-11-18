@@ -1,10 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_controller.dart';
 import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
 import 'package:blob_flutter/src/errors/blob_exception.dart';
 
 void main() {
+  const colorRed = Color(0xFFF44336);
+  const colorBlue = Color(0xFF2196F3);
+  const colorBlueAccent = Color(0xFF448AFF);
+  const colorPurpleAccent = Color(0xFFE040FB);
+  const colorGreen = Color(0xFF4CAF50);
+  const colorYellow = Color(0xFFFFEB3B);
+  const colorOrange = Color(0xFFFF9800);
+  const colorTeal = Color(0xFF009688);
+
   group('BlobShaderCoordinator Tests', () {
     test(
         'getEffectiveFallbackGradient handles 1 color, 0 colors, and rainbow (L90)',
@@ -13,15 +22,15 @@ void main() {
       final controller = BlobController();
 
       // Test with 1 color gradient (L90)
-      const singleColorGradient = LinearGradient(colors: [Colors.red]);
+      const singleColorGradient = LinearGradient(colors: [colorRed]);
       final fallback1 = coordinator.getEffectiveFallbackGradient(
         controller,
         singleColorGradient,
         0.0,
       );
       expect(fallback1.colors.length, 2);
-      expect(fallback1.colors[0], Colors.red);
-      expect(fallback1.colors[1], Colors.red);
+      expect(fallback1.colors[0], colorRed);
+      expect(fallback1.colors[1], colorRed);
 
       // Test with 0 colors (empty gradient fallback)
       const emptyGradient = LinearGradient(colors: []);
@@ -31,12 +40,12 @@ void main() {
         0.0,
       );
       expect(fallbackEmpty.colors.length, 2);
-      expect(fallbackEmpty.colors[0], Colors.blueAccent);
-      expect(fallbackEmpty.colors[1], Colors.purpleAccent);
+      expect(fallbackEmpty.colors[0], colorBlueAccent);
+      expect(fallbackEmpty.colors[1], colorPurpleAccent);
 
       // Test with 2+ colors
       const twoColorGradient =
-          LinearGradient(colors: [Colors.green, Colors.yellow]);
+          LinearGradient(colors: [colorGreen, colorYellow]);
       final fallback2 = coordinator.getEffectiveFallbackGradient(
         controller,
         twoColorGradient,
@@ -58,16 +67,16 @@ void main() {
       final coordinator = BlobShaderCoordinator();
       final controller = BlobController();
 
-      const gradient = LinearGradient(colors: [Colors.orange, Colors.teal]);
+      const gradient = LinearGradient(colors: [colorOrange, colorTeal]);
       expect(
         coordinator.getFallbackColor(controller, gradient, 0.0),
-        Colors.orange,
+        colorOrange,
       );
 
       const emptyGradient = LinearGradient(colors: []);
       expect(
         coordinator.getFallbackColor(controller, emptyGradient, 0.0),
-        Colors.blueAccent,
+        colorBlueAccent,
       );
     });
 
@@ -95,7 +104,7 @@ void main() {
         coordinator.updateDynamicUniforms(
           controller: controller,
           widgetGradient:
-              const LinearGradient(colors: [Colors.red, Colors.blue]),
+              const LinearGradient(colors: [colorRed, colorBlue]),
           cachedSize: const Size(200, 200),
           time: 1.0,
           onError: (err) {
@@ -131,7 +140,7 @@ void main() {
         coordinator.updateDynamicUniforms(
           controller: controller,
           widgetGradient:
-              const LinearGradient(colors: [Colors.red, Colors.blue]),
+              const LinearGradient(colors: [colorRed, colorBlue]),
           cachedSize: const Size(200, 200),
           time: 1.0,
           onError: (err) {
