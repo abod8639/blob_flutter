@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 
 import '../blob_math.dart';
 import '../blob_noise_type.dart';
@@ -257,16 +257,14 @@ class BlobShape with Diagnosticable {
     this.initialRotation = BlobRotation.zero,
   })  : _size = size,
         _fitFactor = null,
-        assert(particleCount > 0,
-            "BlobShape: 'particleCount' must be > 0."),
-        assert(particleSize > 0.0,
-            "BlobShape: 'particleSize' must be > 0."),
+        assert(particleCount > 0, "BlobShape: 'particleCount' must be > 0."),
+        assert(particleSize > 0.0, "BlobShape: 'particleSize' must be > 0."),
         assert(noiseFrequency >= 0.0 && noiseFrequency <= 10.0,
             "BlobShape: 'noiseFrequency' must be in [0.0, 10.0]."),
         assert(depthCueing >= 0.0 && depthCueing <= 1.0,
             "BlobShape: 'depthCueing' must be in [0, 1]."),
-        assert(cameraDistance > 0.0,
-            "BlobShape: 'cameraDistance' must be > 0.");
+        assert(
+            cameraDistance > 0.0, "BlobShape: 'cameraDistance' must be > 0.");
 
   /// A shape that dynamically fits its container bounds.
   const BlobShape.fill({
@@ -284,16 +282,14 @@ class BlobShape with Diagnosticable {
         _fitFactor = fitFactor,
         assert(fitFactor > 0.0 && fitFactor <= 2.0,
             "BlobShape.fill: 'fitFactor' must be in (0, 2]."),
-        assert(particleCount > 0,
-            "BlobShape: 'particleCount' must be > 0."),
-        assert(particleSize > 0.0,
-            "BlobShape: 'particleSize' must be > 0."),
+        assert(particleCount > 0, "BlobShape: 'particleCount' must be > 0."),
+        assert(particleSize > 0.0, "BlobShape: 'particleSize' must be > 0."),
         assert(noiseFrequency >= 0.0 && noiseFrequency <= 10.0,
             "BlobShape: 'noiseFrequency' must be in [0.0, 10.0]."),
         assert(depthCueing >= 0.0 && depthCueing <= 1.0,
             "BlobShape: 'depthCueing' must be in [0, 1]."),
-        assert(cameraDistance > 0.0,
-            "BlobShape: 'cameraDistance' must be > 0.");
+        assert(
+            cameraDistance > 0.0, "BlobShape: 'cameraDistance' must be > 0.");
 
   /// Creates a copy with the given fields replaced.
   BlobShape copyWith({
@@ -334,8 +330,8 @@ class BlobShape with Diagnosticable {
       );
     } else if (a.size is BlobSizeFit && b.size is BlobSizeFit) {
       lerpedSize = BlobSize.fit(
-        factor: _lerp((a.size as BlobSizeFit).factor,
-            (b.size as BlobSizeFit).factor, t),
+        factor: _lerp(
+            (a.size as BlobSizeFit).factor, (b.size as BlobSizeFit).factor, t),
       );
     } else {
       lerpedSize = _pick(a.size, b.size, t);
@@ -351,7 +347,8 @@ class BlobShape with Diagnosticable {
       cameraDistance: _lerp(a.cameraDistance, b.cameraDistance, t),
       alignment: Alignment.lerp(a.alignment, b.alignment, t)!,
       offset: Offset.lerp(a.offset, b.offset, t)!,
-      initialRotation: BlobRotation.lerp(a.initialRotation, b.initialRotation, t),
+      initialRotation:
+          BlobRotation.lerp(a.initialRotation, b.initialRotation, t),
     );
   }
 
@@ -395,6 +392,7 @@ class BlobShape with Diagnosticable {
       ..add(DoubleProperty('noiseFrequency', noiseFrequency))
       ..add(DoubleProperty('depthCueing', depthCueing))
       ..add(DoubleProperty('cameraDistance', cameraDistance))
-      ..add(DiagnosticsProperty<BlobRotation>('initialRotation', initialRotation));
+      ..add(DiagnosticsProperty<BlobRotation>(
+          'initialRotation', initialRotation));
   }
 }
