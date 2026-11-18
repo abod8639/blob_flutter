@@ -1,6 +1,6 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,7 +32,7 @@ void main() {
         dragRotation: true,
         hoverRotation: true,
         noiseType: BlobNoiseType.vortex,
-        gradient: const RadialGradient(colors: [Colors.red, Colors.blue]),
+        gradient: const RadialGradient(colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
       );
 
       expect(controller.radius, 180.0);
@@ -133,7 +133,7 @@ void main() {
       controller.setIsColorAnimated(false);
       expect(controller.isColorAnimated, false);
 
-      const grad = SweepGradient(colors: [Colors.green, Colors.yellow]);
+      const grad = SweepGradient(colors: [Color(0xFF4CAF50), Color(0xFFFFEB3B)]);
       controller.setGradient(grad);
       expect(controller.gradient, grad);
 
