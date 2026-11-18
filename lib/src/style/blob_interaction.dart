@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
@@ -81,22 +81,27 @@ class BlobInteraction with Diagnosticable {
 
   /// Whether pointer interaction is enabled.
   @Deprecated('Use BlobInteraction.none instead. Will be removed in 2.0.')
-  bool get enabled => _legacyEnabled ?? (gestures.isNotEmpty || sensitivity > 0.0);
+  bool get enabled =>
+      _legacyEnabled ?? (gestures.isNotEmpty || sensitivity > 0.0);
 
   /// Deprecated alias for gestures containing [BlobGesture.rotate].
-  @Deprecated('Use gestures.contains(BlobGesture.rotate) instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use gestures.contains(BlobGesture.rotate) instead. Will be removed in 2.0.')
   bool get rotate => _legacyRotate ?? gestures.contains(BlobGesture.rotate);
 
   /// Deprecated alias for gestures containing [BlobGesture.zoom].
-  @Deprecated('Use gestures.contains(BlobGesture.zoom) instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use gestures.contains(BlobGesture.zoom) instead. Will be removed in 2.0.')
   bool get zoom => _legacyZoom ?? gestures.contains(BlobGesture.zoom);
 
   /// Deprecated alias for gestures containing [BlobGesture.hover].
-  @Deprecated('Use gestures.contains(BlobGesture.hover) instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use gestures.contains(BlobGesture.hover) instead. Will be removed in 2.0.')
   bool get hover => _legacyHover ?? gestures.contains(BlobGesture.hover);
 
   /// Deprecated alias for gestures containing [BlobGesture.tilt].
-  @Deprecated('Use gestures.contains(BlobGesture.tilt) instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use gestures.contains(BlobGesture.tilt) instead. Will be removed in 2.0.')
   bool get tilt => _legacyTilt ?? gestures.contains(BlobGesture.tilt);
 
   /// Deprecated alias for [sensitivity].
@@ -216,7 +221,9 @@ class BlobInteraction with Diagnosticable {
 
     return BlobInteraction(
       gestures: effectiveGestures ?? this.gestures,
-      sensitivity: sensitivity ?? strength ?? (enabled == false ? 0.0 : this.sensitivity),
+      sensitivity: sensitivity ??
+          strength ??
+          (enabled == false ? 0.0 : this.sensitivity),
       hoverRadius: hoverRadius ?? reach ?? this.hoverRadius,
       minScale: minScale ?? minZoom ?? this.minScale,
       maxScale: maxScale ?? maxZoom ?? this.maxScale,
