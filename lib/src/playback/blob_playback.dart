@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Triggers that cause a [BlobFlutter] animation loop to pause automatically.
 enum BlobPauseReason {

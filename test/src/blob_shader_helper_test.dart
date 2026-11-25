@@ -1,9 +1,13 @@
 import 'dart:ui' as ui;
 import 'package:blob_flutter/src/rendering/blob_shader_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const colorRed = Color(0xFFF44336);
+  const colorBlue = Color(0xFF2196F3);
+  const colorBlack = Color(0xFF000000);
+  const colorWhite = Color(0xFFFFFFFF);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('BlobShaderHelper Tests', () {
@@ -21,7 +25,7 @@ void main() {
         const gradient = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.red, Colors.blue],
+          colors: [colorRed, colorBlue],
         );
 
         BlobShaderHelper.pushStaticUniforms(
@@ -84,20 +88,20 @@ void main() {
         const linear = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Colors.black, Colors.white],
+          colors: [colorBlack, colorWhite],
         );
         BlobShaderHelper.pushGradientParams(shader: shader, gradient: linear);
 
         const radial = RadialGradient(
           center: Alignment.center,
           radius: 0.8,
-          colors: [Colors.black, Colors.white],
+          colors: [colorBlack, colorWhite],
         );
         BlobShaderHelper.pushGradientParams(shader: shader, gradient: radial);
 
         const sweep = SweepGradient(
           center: Alignment.center,
-          colors: [Colors.black, Colors.white],
+          colors: [colorBlack, colorWhite],
         );
         BlobShaderHelper.pushGradientParams(shader: shader, gradient: sweep);
       }

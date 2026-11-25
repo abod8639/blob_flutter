@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Manages viewport visibility, navigation route awareness, and application lifecycle tracking for [BlobFlutter].
 ///

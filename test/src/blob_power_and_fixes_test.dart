@@ -9,7 +9,7 @@ import 'package:blob_flutter/src/interaction/blob_visibility_manager.dart';
 import 'package:blob_flutter/src/rendering/blob_painter.dart';
 import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/workers/blob_compute_params.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _customNoise(
@@ -82,10 +82,9 @@ void _expectPoints(Float32List actual, Float32List expected,
 }
 
 Widget _host(Widget child) {
-  return MaterialApp(
-    home: Scaffold(
-      body: Center(child: SizedBox(width: 300, height: 300, child: child)),
-    ),
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: SizedBox(width: 300, height: 300, child: child)),
   );
 }
 
@@ -549,12 +548,12 @@ void main() {
     final outer = ScrollController();
     final manager = BlobVisibilityManager(onStateChanged: () {});
 
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        // Non-lazy outer scroll keeps the inner element mounted while offscreen.
-        body: SingleChildScrollView(
-          controller: outer,
-          child: Column(children: [
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      // Non-lazy outer scroll keeps the inner element mounted while offscreen.
+      child: SingleChildScrollView(
+        controller: outer,
+        child: Column(children: [
             SizedBox(
               height: 100,
               child: ListView(
@@ -574,7 +573,7 @@ void main() {
           ]),
         ),
       ),
-    ));
+    );
     await tester.pump();
     expect(manager.isOffscreen, isFalse);
 

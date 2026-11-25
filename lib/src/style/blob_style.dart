@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 
 import 'blob_colors.dart';
 import 'blob_interaction.dart';

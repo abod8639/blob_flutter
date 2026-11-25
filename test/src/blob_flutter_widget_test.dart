@@ -6,8 +6,9 @@ import 'package:blob_flutter/src/rendering/blob_painter.dart';
 import 'package:blob_flutter/src/rendering/blob_particle_coordinator.dart';
 import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
 import 'package:blob_flutter/src/workers/blob_compute_params.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('BlobFlutter Widget Tests', () {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'blob_exception.dart';
 
@@ -23,31 +23,36 @@ class BlobErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const errorColor = Color(0xFFD32F2F);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline_rounded,
-              color: Theme.of(context).colorScheme.error,
+            const Icon(
+              IconData(0xf712, fontFamily: 'MaterialIcons'),
+              color: errorColor,
               size: 32.0,
             ),
             const SizedBox(height: 8.0),
-            Text(
+            const Text(
               'Blob Rendering Error',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: TextStyle(
+                color: errorColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 14.0,
+              ),
             ),
             if (error.details != null) ...[
               const SizedBox(height: 4.0),
               Text(
                 error.details!,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: const TextStyle(
+                  color: Color(0xFF757575),
+                  fontSize: 12.0,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -2,8 +2,11 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
 import 'package:blob_flutter/blob_flutter.dart';
+// ignore: unused_import
+import 'package:blob_flutter/src/rendering/blob_color_compat.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _customNoise(
@@ -82,7 +85,10 @@ void main() {
             gradient: LinearGradient(colors: [Colors.black, Colors.black])),
       );
       const b = BlobStyle(
-        shape: BlobShape(size: BlobSize.fixed(200), particleCount: 3000, noise: BlobNoise.spiky),
+        shape: BlobShape(
+            size: BlobSize.fixed(200),
+            particleCount: 3000,
+            noise: BlobNoise.spiky),
         motion: BlobMotion(speed: 2),
         colors: BlobColors(
             gradient: LinearGradient(colors: [Colors.white, Colors.white])),
@@ -103,7 +109,7 @@ void main() {
       expect(half.shape.particleCount, 3000);
       expect(half.shape.noise, BlobNoise.spiky);
       expect(half.performance, BlobPerformance.battery);
-      expect(half.colors.gradient.colors.first.red / 255.0, closeTo(0.5, 0.01));
+      expect(half.colors.gradient.colors.first.r, closeTo(0.5, 0.01));
     });
 
     test('BlobNoise built-ins, custom functions and fromType', () {
@@ -190,9 +196,7 @@ void main() {
       expect(BlobNoise.vortex.toString(), 'BlobNoise.vortex');
     });
 
-    test(
-        'BlobShape.fill constructor initializes fitFactor and parameters',
-        () {
+    test('BlobShape.fill constructor initializes fitFactor and parameters', () {
       const shape = BlobShape.fill(
         fitFactor: 0.9,
         particleCount: 4000,
@@ -216,8 +220,7 @@ void main() {
       expect(BlobShape.lerp(shape, shape, 0.5), same(shape));
     });
 
-    test('BlobShape debugFillProperties contains shape properties',
-        () {
+    test('BlobShape debugFillProperties contains shape properties', () {
       final builder = DiagnosticPropertiesBuilder();
       const shape = BlobShape(
         size: BlobSize.fit(factor: 0.85),
@@ -588,7 +591,8 @@ void main() {
     testWidgets('configures the owned controller', (tester) async {
       await tester.pumpWidget(_host(const BlobFlutter(
         style: BlobStyle(
-          shape: BlobShape(size: BlobSize.fixed(120.0), noise: BlobNoise.vortex),
+          shape:
+              BlobShape(size: BlobSize.fixed(120.0), noise: BlobNoise.vortex),
         ),
       )));
       final blob = _ownedController(tester);
@@ -683,7 +687,8 @@ void main() {
     await tester.pumpWidget(_host(BlobFlutter(
       playback: const BlobPlayback(autoPlay: true),
       style: const BlobStyle(
-        shape: BlobShape(particleCount: 300, noise: BlobNoise.custom(_customNoise)),
+        shape: BlobShape(
+            particleCount: 300, noise: BlobNoise.custom(_customNoise)),
       ),
       onStats: reports.add,
     )));

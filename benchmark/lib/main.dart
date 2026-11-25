@@ -11,12 +11,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show FramePhase, FrameTiming, PlatformDispatcher;
+import 'dart:ui';
 
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
-
 import 'bench.dart';
 import 'variant.dart';
 

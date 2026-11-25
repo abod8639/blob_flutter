@@ -1,5 +1,5 @@
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const BlobExampleApp());
 
@@ -58,11 +58,11 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    const Text(
                       'Drag to rotate • Pinch to scale • Tap to disperse',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.6),
+                        color: Color(0x99FFFFFF),
                       ),
                     ),
                     const SizedBox(height: 12),

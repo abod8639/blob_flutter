@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:blob_flutter/blob_flutter.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'interaction/blob_input_listener.dart';
 import 'interaction/blob_touch_manager.dart';
 import 'interaction/blob_visibility_manager.dart';
@@ -124,7 +124,8 @@ class BlobFlutter extends StatefulWidget {
   final bool? _autoPlay;
 
   /// Whether to suppress automatic FlutterError reporting to the debugging console.
-  @Deprecated('Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
   final bool? silentErrorLogging;
 
   /// Immutable configuration applied to the internally owned controller.
@@ -229,7 +230,8 @@ class BlobFlutter extends StatefulWidget {
     this.onError,
     this.errorBuilder,
     this.semanticLabel,
-    @Deprecated('Use BlobFlutter.controlled(controller: ...) instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobFlutter.controlled(controller: ...) instead. Will be removed in 2.0.')
     this.controller,
     @Deprecated(_kLegacyParamDeprecation) int? particleCount,
     @Deprecated(_kLegacyParamDeprecation) double? radius,
@@ -245,9 +247,11 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? dragRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? hoverRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? pinchToScale,
-    @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
     bool? interactive,
-    @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
     HitTestBehavior? hitTestBehavior,
     @Deprecated(_kLegacyParamDeprecation) double? rotationX,
     @Deprecated(_kLegacyParamDeprecation) double? rotationY,
@@ -259,13 +263,16 @@ class BlobFlutter extends StatefulWidget {
     bool? autoPauseOnAppBackground,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
     bool? autoPauseOnRouteChange,
-    @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
     this.routeObserver,
     @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
     this.autoPauseWhenIdle,
-    @Deprecated('Use playback: BlobPlayback(autoPlay: ...) instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use playback: BlobPlayback(autoPlay: ...) instead. Will be removed in 2.0.')
     bool? autoPlay,
-    @Deprecated('Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
     this.silentErrorLogging,
     @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
     @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
@@ -277,9 +284,11 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
     @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
     @Deprecated(_kLegacyParamDeprecation) int? maxFps,
-    @Deprecated('Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
     this.testShaderAssetPath,
-    @Deprecated('Use BlobFlutter.test(workerFactory: ...) instead. Will be removed in 2.0.')
+    @Deprecated(
+        'Use BlobFlutter.test(workerFactory: ...) instead. Will be removed in 2.0.')
     this.workerFactory,
   })  : _particleCount = particleCount,
         _radius = radius,
@@ -576,14 +585,12 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether depth sorting is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get enableDepthSort => BlobFlutter._legacyGetter(
-      'enableDepthSort',
+  bool get enableDepthSort => BlobFlutter._legacyGetter('enableDepthSort',
       _enableDepthSort ?? effectiveStyle.performance.depthEffects);
 
   /// Whether depth-cueing is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get enableDepthCueing => BlobFlutter._legacyGetter(
-      'enableDepthCueing',
+  bool get enableDepthCueing => BlobFlutter._legacyGetter('enableDepthCueing',
       _enableDepthCueing ?? (effectiveStyle.shape.depthCueing > 0.0));
 
   /// Intensity of depth-cueing perspective scaling.
@@ -636,13 +643,11 @@ class BlobFlutter extends StatefulWidget {
   /// Impulse intensity multiplier applied to particle dispersion upon touch/tap.
   @Deprecated(_kLegacyGetterDeprecation)
   double get tapScaleFactor => BlobFlutter._legacyGetter(
-      'tapScaleFactor',
-      _tapScaleFactor ?? effectiveStyle.interaction.strength);
+      'tapScaleFactor', _tapScaleFactor ?? effectiveStyle.interaction.strength);
 
   /// Area of influence multiplier for interactive pointer touches.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get touchRadiusFactor => BlobFlutter._legacyGetter(
-      'touchRadiusFactor',
+  double get touchRadiusFactor => BlobFlutter._legacyGetter('touchRadiusFactor',
       _touchRadiusFactor ?? effectiveStyle.interaction.reach);
 
   /// The color gradient applied to particles via the GPU fragment shader.
@@ -657,13 +662,12 @@ class BlobFlutter extends StatefulWidget {
 
   /// Playback speed multiplier for procedural noise deformations.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get speed => BlobFlutter._legacyGetter(
-      'speed', _speed ?? effectiveStyle.motion.speed);
+  double get speed =>
+      BlobFlutter._legacyGetter('speed', _speed ?? effectiveStyle.motion.speed);
 
   /// Whether the shader gradient dynamically flows across particles over time.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get isColorAnimated => BlobFlutter._legacyGetter(
-      'isColorAnimated',
+  bool get isColorAnimated => BlobFlutter._legacyGetter('isColorAnimated',
       _isColorAnimated ?? (effectiveStyle.colors.flow > 0.0));
 
   /// Speed multiplier for the GPU color gradient flow animation.
@@ -726,7 +730,8 @@ class BlobFlutter extends StatefulWidget {
       'customNoise', _customNoise ?? effectiveStyle.shape.noise.function);
 
   /// Whether the blob responds to touch, drag, and mouse interactions.
-  @Deprecated('Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
   bool get interactive => BlobFlutter._legacyGetter(
       'interactive',
       _interactive ??
@@ -734,7 +739,8 @@ class BlobFlutter extends StatefulWidget {
           effectiveStyle.interaction.enabled);
 
   /// How pointer events should be hit-tested by the blob container.
-  @Deprecated('Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
   HitTestBehavior get hitTestBehavior => BlobFlutter._legacyGetter(
       'hitTestBehavior',
       _hitTestBehavior ??
@@ -767,8 +773,8 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether the animation loop starts playing automatically.
   @Deprecated('Use BlobPlayback.autoPlay instead. Will be removed in 2.0.')
-  bool? get autoPlay => BlobFlutter._legacyGetter(
-      'autoPlay', _autoPlay ?? _playback?.autoPlay);
+  bool? get autoPlay =>
+      BlobFlutter._legacyGetter('autoPlay', _autoPlay ?? _playback?.autoPlay);
 
   @override
   State<BlobFlutter> createState() => _ParticleBlobState();

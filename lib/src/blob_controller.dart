@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:blob_flutter/blob_flutter.dart';
+import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'blob_audio.dart';
@@ -617,7 +618,6 @@ class BlobController extends ChangeNotifier {
     notifyListeners();
   }
 
-
   /// Allows tests to disable debug assertions in setScaleLimits to verify the error fallback.
   @visibleForTesting
   static bool debugEnableAssertsInSetScaleLimits = true;
@@ -835,11 +835,13 @@ class BlobController extends ChangeNotifier {
   bool get webTemporalInterleaving => _webTemporalInterleaving;
 
   /// Whether temporal interleaving / striding across frames is enabled.
-  @Deprecated('Use style.performance.temporalInterleaving instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.performance.temporalInterleaving instead. Will be removed in 2.0.')
   bool get isComplex => _isComplex;
 
   /// Whether depth sorting is enabled.
-  @Deprecated('Use style.performance.allowDepthCueing instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.performance.allowDepthCueing instead. Will be removed in 2.0.')
   bool get enableDepthSort => _enableDepthSort;
 
   /// Whether depth-cueing is enabled.
@@ -859,7 +861,8 @@ class BlobController extends ChangeNotifier {
   bool get effectiveDepthCueing => _enableDepthCueing && _enableDepthSort;
 
   /// Upper bound on animation frames computed per second, or `null` for no limit.
-  @Deprecated('Use style.performance.maxFrameRate instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.performance.maxFrameRate instead. Will be removed in 2.0.')
   int? get maxFps => _maxFps;
 
   /// Pixel offset translation applied to the center of the blob projection.
@@ -875,7 +878,8 @@ class BlobController extends ChangeNotifier {
   double get effectiveRadius => _radius * _scale;
 
   /// Whether the blob automatically resizes its radius to fit its container viewport.
-  @Deprecated('Use style.shape.size is BlobSizeFit instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.shape.size is BlobSizeFit instead. Will be removed in 2.0.')
   bool get autoFit => _autoFit;
 
   /// Multiplier applied to half the minimum container dimension when [autoFit] is enabled.
@@ -893,11 +897,13 @@ class BlobController extends ChangeNotifier {
   double get speed => _speed;
 
   /// Scale multiplier applied to particle dispersion on touch/tap.
-  @Deprecated('Use style.interaction.sensitivity instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.interaction.sensitivity instead. Will be removed in 2.0.')
   double get tapScaleFactor => _tapScaleFactor;
 
   /// Multiplier for the touch interaction radius.
-  @Deprecated('Use style.interaction.hoverRadius instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.interaction.hoverRadius instead. Will be removed in 2.0.')
   double get touchRadiusFactor => _touchRadiusFactor;
 
   /// Damping factor applied each frame.
@@ -975,11 +981,13 @@ class BlobController extends ChangeNotifier {
   double get rotationY => _baseRotationY + _dragRotationY;
 
   /// Base persistent X-axis rotation angle (pitch/tilt) in radians.
-  @Deprecated('Use style.shape.initialRotation.x instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.shape.initialRotation.x instead. Will be removed in 2.0.')
   double get baseRotationX => _baseRotationX;
 
   /// Base persistent Y-axis rotation angle (yaw/turn) in radians.
-  @Deprecated('Use style.shape.initialRotation.y instead. Will be removed in 2.0.')
+  @Deprecated(
+      'Use style.shape.initialRotation.y instead. Will be removed in 2.0.')
   double get baseRotationY => _baseRotationY;
 
   // ── Legacy Orientation Setters ────────────────────────────────────────────

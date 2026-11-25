@@ -1,4 +1,4 @@
-## 1.2.0
+## 1.2.0 (not released yet)
 
 Modernization and API refinement inspired by leading Flutter animation and graphics packages (`flutter_animate`, `lottie`, `cached_network_image`, `carousel_slider`).
 

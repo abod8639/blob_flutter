@@ -1,7 +1,8 @@
 import 'package:blob_flutter/src/interaction/blob_input_listener.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/blob_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('Gesture Arena Hijacking & Touch Pass-Through Tests', () {

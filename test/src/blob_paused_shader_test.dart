@@ -2,7 +2,7 @@ import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/src/rendering/blob_painter.dart';
 import 'package:blob_flutter/src/rendering/blob_shader_coordinator.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -19,8 +19,9 @@ void main() {
       BlobShaderCoordinator.debugBeforeShaderReady = null;
     });
 
-    await tester.pumpWidget(const MaterialApp(
-      home: Center(
+    await tester.pumpWidget(const Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
         child: SizedBox(
           width: 200,
           height: 200,

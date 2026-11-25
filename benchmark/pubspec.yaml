@@ -13,6 +13,7 @@ dependencies:
   blob_flutter:
     path: ../
 
+  material_ui: ^1.1.1
 dev_dependencies:
   flutter_lints: ^6.0.0
 

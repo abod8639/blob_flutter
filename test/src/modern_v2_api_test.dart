@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/blob_flutter.dart';
 import 'package:blob_flutter/extensions.dart';

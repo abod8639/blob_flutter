@@ -1,9 +1,20 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+// ignore: unused_import
+import 'package:blob_flutter/src/rendering/blob_color_compat.dart';
 import 'package:blob_flutter/src/rendering/blob_painter.dart';
 import 'package:blob_flutter/src/rendering/blob_shader_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const colorBlue = Color(0xFF2196F3);
+const colorPurple = Color(0xFF9C27B0);
+const colorRed = Color(0xFFF44336);
+const colorYellow = Color(0xFFFFEB3B);
+const colorBlack = Color(0xFF000000);
+const colorCyan = Color(0xFF00BCD4);
+const colorWhite = Color(0xFFFFFFFF);
+const colorGreen = Color(0xFF4CAF50);
 
 class _MockCanvas extends Fake implements Canvas {
   int drawRawPointsCallCount = 0;
@@ -37,20 +48,20 @@ void main() {
   group('BlobPainter Tests', () {
     test('initializes properties correctly', () {
       final positions = Float32List.fromList([1.0, 2.0]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.purple]);
+      const gradient = LinearGradient(colors: [colorBlue, colorPurple]);
       final painter = BlobPainter(
         positions: positions,
         generation: 5,
         pointSize: 3.5,
         fallbackGradient: gradient,
-        fallbackColor: Colors.purple,
+        fallbackColor: colorPurple,
       );
 
       expect(painter.positions, positions);
       expect(painter.generation, 5);
       expect(painter.pointSize, 3.5);
       expect(painter.fallbackGradient, gradient);
-      expect(painter.fallbackColor, Colors.purple);
+      expect(painter.fallbackColor, colorPurple);
       expect(painter.shader, isNull);
     });
 
@@ -60,9 +71,8 @@ void main() {
         positions: Float32List(0),
         generation: 1,
         pointSize: 2.0,
-        fallbackGradient:
-            const LinearGradient(colors: [Colors.red, Colors.blue]),
-        fallbackColor: Colors.red,
+        fallbackGradient: const LinearGradient(colors: [colorRed, colorBlue]),
+        fallbackColor: colorRed,
       );
       painter.paint(canvas, Size.zero);
       expect(canvas.drawRawPointsCallCount, 0);
@@ -98,14 +108,14 @@ void main() {
         () {
       final positions1 = Float32List(10);
       final positions2 = Float32List(10);
-      const gradient = LinearGradient(colors: [Colors.red, Colors.blue]);
+      const gradient = LinearGradient(colors: [colorRed, colorBlue]);
 
       final painterBase = BlobPainter(
         positions: positions1,
         generation: 1,
         pointSize: 2.0,
         fallbackGradient: gradient,
-        fallbackColor: Colors.red,
+        fallbackColor: colorRed,
       );
 
       final painterIdentical = BlobPainter(
@@ -113,7 +123,7 @@ void main() {
         generation: 1,
         pointSize: 2.0,
         fallbackGradient: gradient,
-        fallbackColor: Colors.red,
+        fallbackColor: colorRed,
       );
 
       final painterDiffGen = BlobPainter(
@@ -121,7 +131,7 @@ void main() {
         generation: 2,
         pointSize: 2.0,
         fallbackGradient: gradient,
-        fallbackColor: Colors.red,
+        fallbackColor: colorRed,
       );
 
       final painterDiffSize = BlobPainter(
@@ -129,7 +139,7 @@ void main() {
         generation: 1,
         pointSize: 3.0,
         fallbackGradient: gradient,
-        fallbackColor: Colors.red,
+        fallbackColor: colorRed,
       );
 
       final painterDiffColor = BlobPainter(
@@ -137,7 +147,7 @@ void main() {
         generation: 1,
         pointSize: 2.0,
         fallbackGradient: gradient,
-        fallbackColor: Colors.blue,
+        fallbackColor: colorBlue,
       );
 
       expect(painterBase.shouldRepaint(painterIdentical), false);
@@ -152,13 +162,13 @@ void main() {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([10.0, 20.0, 30.0, 40.0]);
       const gradient = LinearGradient(
-        colors: [Colors.red, Colors.yellow, Colors.blue],
+        colors: [colorRed, colorYellow, colorBlue],
       );
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
         pointSize: 3.0,
-        fallbackColor: Colors.black,
+        fallbackColor: colorBlack,
         fallbackGradient: gradient,
       );
       painter.paint(canvas, const Size(100.0, 100.0));
@@ -170,19 +180,19 @@ void main() {
         positions: positions,
         generation: 1,
         pointSize: 3.0,
-        fallbackColor: Colors.black,
+        fallbackColor: colorBlack,
         fallbackGradient: gradient,
       );
       expect(painter.shouldRepaint(painterSame), false);
 
       const diffGradient = LinearGradient(
-        colors: [Colors.cyan, Colors.purple],
+        colors: [colorCyan, colorPurple],
       );
       final painterDiffGrad = BlobPainter(
         positions: positions,
         generation: 1,
         pointSize: 3.0,
-        fallbackColor: Colors.black,
+        fallbackColor: colorBlack,
         fallbackGradient: diffGradient,
       );
       expect(painter.shouldRepaint(painterDiffGrad), true);
@@ -203,8 +213,8 @@ void main() {
           shader: shader1,
           pointSize: 4.0,
           fallbackGradient:
-              const LinearGradient(colors: [Colors.white, Colors.black]),
-          fallbackColor: Colors.white,
+              const LinearGradient(colors: [colorWhite, colorBlack]),
+          fallbackColor: colorWhite,
         );
 
         painterWithShader.paint(canvas, Size.zero);
@@ -217,8 +227,8 @@ void main() {
           shader: shader2,
           pointSize: 4.0,
           fallbackGradient:
-              const LinearGradient(colors: [Colors.white, Colors.black]),
-          fallbackColor: Colors.white,
+              const LinearGradient(colors: [colorWhite, colorBlack]),
+          fallbackColor: colorWhite,
         );
 
         expect(painterWithShader.shouldRepaint(painterDiffShader), true);
@@ -251,7 +261,7 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([10.0, 20.0, 30.0, 40.0]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -277,7 +287,7 @@ void main() {
         () {
       final canvas = _MockCanvas();
       final positions = Float32List.fromList([10.0, 20.0]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -297,7 +307,7 @@ void main() {
         'shouldRepaint detects changes in centerOffset, radius, enableGlow, and blendMode',
         () {
       final positions = Float32List(10);
-      const gradient = LinearGradient(colors: [Colors.red, Colors.blue]);
+      const gradient = LinearGradient(colors: [colorRed, colorBlue]);
       final base = BlobPainter(
         positions: positions,
         generation: 1,
@@ -383,7 +393,7 @@ void main() {
         80.0,
         80.0,
       ]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -425,7 +435,7 @@ void main() {
         80.0,
         80.0,
       ]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -462,7 +472,7 @@ void main() {
         80.0,
         80.0,
       ]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -487,8 +497,8 @@ void main() {
         // Core pass alpha follows depth; the aura is a fifth of it.
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
         expect(
-            canvas.recordedColors[coreIndex].opacity, closeTo(expectedAlpha, 0.01));
-        expect(canvas.recordedColors[auraIndex].opacity,
+            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
+        expect(canvas.recordedColors[auraIndex].a,
             closeTo(expectedAlpha * 0.2, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
@@ -548,10 +558,10 @@ void main() {
         final int coreIndex = s * 2 + 1;
 
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[auraIndex].opacity,
+        expect(canvas.recordedColors[auraIndex].a,
             closeTo(expectedAlpha * 0.2, 0.01));
         expect(
-            canvas.recordedColors[coreIndex].opacity, closeTo(expectedAlpha, 0.01));
+            canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
 
         // Aura stroke width is 2.2x core stroke width
         expect(
@@ -561,7 +571,7 @@ void main() {
       }
 
       // Core alpha rises from the farthest slice to the nearest one.
-      expect(canvas.recordedColors[1].opacity < canvas.recordedColors[7].opacity, true);
+      expect(canvas.recordedColors[1].a < canvas.recordedColors[7].a, true);
     });
 
     test(
@@ -604,7 +614,7 @@ void main() {
 
       for (int s = 0; s < 4; s++) {
         final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[s].opacity, closeTo(expectedAlpha, 0.01));
+        expect(canvas.recordedColors[s].a, closeTo(expectedAlpha, 0.01));
       }
     });
 
@@ -630,7 +640,7 @@ void main() {
         80.0,
         80.0,
       ]);
-      const gradient = LinearGradient(colors: [Colors.blue, Colors.green]);
+      const gradient = LinearGradient(colors: [colorBlue, colorGreen]);
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
@@ -658,7 +668,7 @@ void main() {
             generation: 0,
             pointSize: 2.0,
             fallbackGradient:
-                const LinearGradient(colors: [Colors.blue, Colors.green]),
+                const LinearGradient(colors: [colorBlue, colorGreen]),
             depthCueingFactor: factor,
             cameraDistance: camera,
           );
@@ -699,8 +709,8 @@ void main() {
         for (int i = 1; i < 8; i++) {
           expect(canvas.recordedStrokeWidths[i],
               greaterThan(canvas.recordedStrokeWidths[i - 1]));
-          expect(canvas.recordedColors[i].opacity,
-              greaterThan(canvas.recordedColors[i - 1].opacity));
+          expect(canvas.recordedColors[i].a,
+              greaterThan(canvas.recordedColors[i - 1].a));
         }
       });
 
