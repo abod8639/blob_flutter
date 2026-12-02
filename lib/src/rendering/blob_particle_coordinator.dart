@@ -7,6 +7,7 @@ import '../blob_math.dart';
 import '../blob_noise_type.dart';
 import '../errors/blob_exception.dart';
 import '../interaction/blob_touch_manager.dart';
+import '../style/blob_shape.dart' show BlobTopology;
 import '../workers/blob_compute_params.dart';
 import '../workers/blob_worker.dart';
 
@@ -14,6 +15,7 @@ import '../workers/blob_worker.dart';
 /// and CPU-based synchronous projection fallback for [BlobFlutter].
 class BlobParticleCoordinator {
   Float32List _baseSphere = Float32List(0);
+  BlobTopology _baseTopology = BlobTopology.sphere;
   Float32List _projectedPoints = Float32List(0);
   Float32List? _recycleBuffer;
   Float32List _rawPoints = Float32List(0);
@@ -60,8 +62,9 @@ class BlobParticleCoordinator {
   }
 
   /// Generates or resizes the flat Float32List buffers.
-  void generateBuffers(int count) {
-    _baseSphere = BlobMath.generateFibonacciSphere(count);
+  void generateBuffers(int count, [BlobTopology topology = BlobTopology.sphere]) {
+    _baseTopology = topology;
+    _baseSphere = BlobMath.generateTopology(topology, count);
     final newLength = count * 2;
     if (_projectedPoints.length != newLength) {
       _recycleBuffer = null;
@@ -181,6 +184,7 @@ class BlobParticleCoordinator {
       isComplex: controller.isComplex || forceInterleave,
       enableDepthSort: controller.effectiveDepthSort,
       audio: controller.audioBuffer(),
+      topologyIndex: controller.topology.index,
     );
   }
 
@@ -193,8 +197,9 @@ class BlobParticleCoordinator {
     required BuildContext context,
   }) {
     final int effectiveCount = controller.effectiveParticleCount;
-    if (_baseSphere.length ~/ 3 != effectiveCount) {
-      generateBuffers(effectiveCount);
+    final BlobTopology topology = controller.topology;
+    if (_baseSphere.length ~/ 3 != effectiveCount || _baseTopology != topology) {
+      generateBuffers(effectiveCount, topology);
     }
     touchManager.updateLocalTouches(context);
     final double alignOffsetX =
