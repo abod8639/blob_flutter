@@ -1,8 +1,15 @@
-## 1.2.0 (not released yet)
+## 1.2.0 not released yet
 
 Modernization and API refinement inspired by leading Flutter animation and graphics packages (`flutter_animate`, `lottie`, `cached_network_image`, `carousel_slider`).
 
 ### Architectural Enhancements & New Features
+
+- **3D Geometric Topologies (`BlobTopology`)**:
+  - Added `BlobTopology` (`sphere`, `torus`, `ring`, `cube`, `helix`) via `BlobShape(topology: ...)` and `BlobMath.generateTopology`.
+  - Topologies update dynamically inside the native Isolate and web worker without restarting workers or breaking zero-allocation buffers.
+- **AI Voice Assistant & Audio Smoothing**:
+  - Added `BlobAudioSmoother` with attack/release envelope smoothing (`update`, `feedAmplitude`, `feedSpectrum`, `reset`) and automatic onset/beat pulse detection.
+  - Added `BlobAssistantState` (`idle`, `listening`, `thinking`, `speaking`, `error`), `BlobStyle.aiIdle`, `BlobStyle.aiListening`, `BlobStyle.aiThinking`, `BlobStyle.aiSpeaking`, `BlobStyle.aiError`, `BlobStyle.fromAssistantState`, and `BlobController.setAssistantState(...)`.
 
 - **Separated Constructors (`BlobFlutter` vs `BlobFlutter.controlled`)**:
   - `BlobFlutter(style: ...)`: Pure declarative usage.
@@ -18,7 +25,7 @@ Modernization and API refinement inspired by leading Flutter animation and graph
 - **`BlobGesture`**:
   - Replaced 4 boolean interaction flags (`rotate`, `zoom`, `hover`, `tilt`) with a unified set: `gestures: {BlobGesture.rotate, BlobGesture.zoom, ...}`.
 - **Standardized Error Handling**:
-  - Standardized error callbacks: `onError: BlobErrorCallback` (`void Function(Object error, StackTrace stackTrace)`).
+  - Standardized error callbacks: `onError: BlobErrorCallback` (`void Function(BlobFlutterException error, StackTrace stackTrace)`).
   - Out-of-the-box fallback error view: `errorBuilder: BlobErrorView.builder` tear-off.
 - **`BlobController` Modernization**:
   - Added imperative playback controls: `play()`, `pause()`, `toggle()`, `isPlaying`, and `resetView()`.

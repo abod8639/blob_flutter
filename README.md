@@ -55,7 +55,9 @@ _Powered by procedural noise algorithms, multi-threaded Isolate computation, and
 
 ## What's New
 
-- **Audio reactivity (`setAudioLevels`, `audioPulse`)**: bass swells the body, mids ripple it, highs shimmer and beats travel across it as waves — without touching speed, rotation or size. See [Audio reactivity](#audio-reactivity).
+- **Audio reactivity (`setAudioLevels`, `audioPulse`, `BlobAudioSmoother`)**: bass swells the body, mids ripple it, highs shimmer and beats travel across it as waves — without touching speed, rotation or size, plus built-in attack/release smoothing and onset detection for mics and AI voice streams. See [Audio reactivity](#audio-reactivity).
+- **3D Geometric Topologies (`BlobTopology`)**: switch dynamically between `sphere`, `torus`, `ring`, `cube`, and `helix` in `BlobShape(topology: ...)` without restarting the worker isolate.
+- **AI Voice Assistant Presets (`BlobAssistantState`)**: ready-made `BlobStyle.aiIdle`, `aiListening`, `aiThinking`, `aiSpeaking`, `aiError` presets and `controller.setAssistantState(...)` for conversational UIs.
 - **Simple, grouped configuration**: one `BlobStyle` with five groups (`shape`, `motion`, `colors`, `interaction`, `performance`), ready-made presets, and smooth `animateTo` transitions. See [Quick Start](#quick-start).
 - **Real 3D Colors (`uColor3D`)**: Shader gradients now rotate and turn with the 3D blob in real-time instead of staying fixed like a flat 2D wallpaper.
 - **Depth Sorting (`enableDepthSort`)**: Back-to-front $O(N)$ sorting ensures front particles properly cover rear ones, removing visual glitching.
@@ -102,6 +104,7 @@ The library is organized into three flexible levels:
 ```dart
 const BlobFlutter()                      // Sensible defaults
 BlobFlutter(style: BlobStyle.neon)       // Presets: neon, ocean, calm
+BlobFlutter(style: BlobStyle.aiThinking) // AI presets: aiIdle, aiListening, aiThinking, aiSpeaking, aiError
 ```
 
 #### Level 2 — describe what you want, group by group
@@ -354,7 +357,25 @@ class _AudioVisualizerPageState extends State<AudioVisualizerPage> {
 }
 ```
 
-#### 3. Best Practices for Audio Visualization
+#### 3. AI Voice Assistants & `BlobAudioSmoother`
+
+Use `BlobAssistantState` presets together with `BlobAudioSmoother` for zero-boilerplate conversational voice orbs:
+
+```dart
+final controller = BlobController(style: BlobStyle.aiIdle);
+final smoother = BlobAudioSmoother();
+
+// Smoothly morph between assistant states:
+await controller.setAssistantState(BlobAssistantState.listening);
+await controller.setAssistantState(BlobAssistantState.thinking);
+await controller.setAssistantState(BlobAssistantState.speaking);
+
+// Feed raw mic/TTS amplitude (0.0..1.0) or FFT spectrum bins:
+smoother.feedAmplitude(controller, micLevel);
+// Or: smoother.feedSpectrum(controller, fftBins);
+```
+
+#### 4. Best Practices for Audio Visualization
 
 1. **Input Smoothing**: For natural organic motion without harsh spikes, apply exponential smoothing (fast attack: ~40ms, gradual release: ~150ms) to your raw FFT bands before passing them to `setAudioLevels()`.
 2. **Beat Onsets**: Call `audioPulse(1.0)` whenever your beat detector spots a transient peak or kick drum. The engine automatically handles multiple overlapping ripples.
@@ -505,6 +526,7 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `size`            | `BlobSize.fixed(150)`     | Fixed radius (`BlobSize.fixed(150)`) or dynamic sizing to parent container (`BlobSize.fit(factor: 0.85)`).                           |
 | `particleCount`   | `5000`                    | Number of particles.                                                                                                                   |
 | `particleSize`    | `2.0`                     | Diameter of each particle in logical pixels.                                                                                           |
+| `topology`        | `BlobTopology.sphere`     | Base 3D geometry (`sphere`, `torus`, `ring`, `cube`, `helix`).                                                                         |
 | `noise`           | `BlobNoise.harmonic`      | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                      |
 | `noiseFrequency`  | `1.0`                     | Density of the noise ripples.                                                                                                          |
 | `depthCueing`     | `0.4`                     | Perspective depth shading factor in `[0, 1]` (`0` renders flat 2D; `1` maximally exaggerates depth). Requires `BlobPerformance.depthCueing`. |
@@ -584,6 +606,7 @@ Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spect
 | `style`, `shape`, `motion`, `colors`, `interaction`, `performance`        | Read or replace the whole style or one group (one notification).        |
 | `update((b) { ... })`                                                     | Batch several changes into one notification.                            |
 | `animateTo(style, duration:, curve:)` / `stopAnimation()` / `isAnimating` | Smooth transitions between styles.                                      |
+| `setAssistantState(state, duration:, curve:)`                             | Smoothly transitions to `BlobAssistantState` (`idle`, `listening`, `thinking`, `speaking`, `error`). |
 | `pause()` / `resume()` / `isPaused`                                       | Stop or restart all work.                                               |
 | `setAudioLevels(bass:, mid:, treble:)` / `audioPulse()` / `clearAudio()`  | Sound-reactive deformation (see [Audio reactivity](#audio-reactivity)). |
 | `zoomTo(scale)` / `zoomIn()` / `zoomOut()` / `resetScale()`               | Runtime zoom within the interaction limits.                             |
