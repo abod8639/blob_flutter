@@ -15,6 +15,24 @@ export 'blob_shape.dart';
 
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 
+/// Semantic operational states for AI voice assistants and conversational UIs.
+enum BlobAssistantState {
+  /// Waiting calmly in standby mode.
+  idle,
+
+  /// Actively listening to user speech or microphone input.
+  listening,
+
+  /// Processing or reasoning before responding.
+  thinking,
+
+  /// Actively speaking or outputting synthesized audio.
+  speaking,
+
+  /// Error or interrupted state requiring user attention.
+  error,
+}
+
 /// Complete visual, interactive, and performance style description for [BlobFlutter].
 ///
 /// Encapsulates geometry ([shape]), dynamics ([motion]), shader colors ([colors]),
@@ -90,6 +108,132 @@ class BlobStyle with Diagnosticable {
     ),
     performance: BlobPerformance(maxFrameRate: 30, maxFps: 30),
   );
+
+  // ── AI Voice Assistant Presets ──────────────────────────────────────────────
+
+  /// Calm standby orb suited to an idle AI voice assistant.
+  static const BlobStyle aiIdle = BlobStyle(
+    shape: BlobShape(
+      particleCount: 4000,
+      particleSize: 1.7,
+      topology: BlobTopology.sphere,
+      noise: BlobNoise.harmonic,
+      noiseFrequency: 0.9,
+      depthCueing: 0.5,
+    ),
+    motion: BlobMotion(speed: 0.45, intensity: 0.45, spin: 0.25),
+    colors: BlobColors(
+      gradient: LinearGradient(
+        colors: [Color(0xFF3A86FF), Color(0xFF4361EE), Color(0xFF7209B7)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      flow: 0.6,
+      shimmer: 0.7,
+      blendMode: BlendMode.plus,
+    ),
+  );
+
+  /// Luminous, responsive 3D orb suited to an AI assistant listening for voice input.
+  static const BlobStyle aiListening = BlobStyle(
+    shape: BlobShape(
+      particleCount: 5500,
+      particleSize: 1.7,
+      topology: BlobTopology.sphere,
+      noise: BlobNoise.simplex,
+      noiseFrequency: 1.25,
+      depthCueing: 0.55,
+    ),
+    motion: BlobMotion(speed: 1.0, intensity: 0.6, spin: 0.65),
+    colors: BlobColors(
+      gradient: LinearGradient(
+        colors: [Color(0xFF00F5D4), Color(0xFF00BBF9), Color(0xFF3A86FF)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      flow: 1.3,
+      shimmer: 1.2,
+      blendMode: BlendMode.plus,
+    ),
+  );
+
+  /// Swirling luminous vortex orb suited to an AI assistant processing or thinking.
+  static const BlobStyle aiThinking = BlobStyle(
+    shape: BlobShape(
+      particleCount: 5500,
+      particleSize: 1.7,
+      topology: BlobTopology.sphere,
+      noise: BlobNoise.vortex,
+      noiseFrequency: 1.15,
+      depthCueing: 0.55,
+      initialRotation: BlobRotation(x: 0.35, y: 0.0),
+    ),
+    motion: BlobMotion(speed: 1.5, intensity: 0.65, spin: 1.5),
+    colors: BlobColors(
+      gradient: LinearGradient(
+        colors: [Color(0xFF9B5DE5), Color(0xFF00BBF9), Color(0xFF00F5D4)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      flow: 1.8,
+      shimmer: 1.4,
+      blendMode: BlendMode.plus,
+    ),
+  );
+
+  /// Energetic audio-ready orb suited to an AI assistant speaking.
+  static const BlobStyle aiSpeaking = BlobStyle(
+    shape: BlobShape(
+      particleCount: 5500,
+      particleSize: 1.85,
+      topology: BlobTopology.sphere,
+      noise: BlobNoise.harmonic,
+      noiseFrequency: 1.2,
+      depthCueing: 0.55,
+    ),
+    motion: BlobMotion(speed: 1.15, intensity: 0.8, spin: 0.5),
+    colors: BlobColors(
+      gradient: LinearGradient(
+        colors: [Color(0xFF00F5D4), Color(0xFF4CC9F0), Color(0xFFF72585)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      flow: 1.5,
+      shimmer: 1.4,
+      blendMode: BlendMode.plus,
+    ),
+  );
+
+  /// High-contrast alert sphere suited to an AI assistant error state.
+  static const BlobStyle aiError = BlobStyle(
+    shape: BlobShape(
+      particleCount: 4000,
+      particleSize: 2.0,
+      topology: BlobTopology.sphere,
+      noise: BlobNoise.spiky,
+    ),
+    motion: BlobMotion(speed: 0.8, intensity: 1.1, spin: 0.3),
+    colors: BlobColors(
+      gradient: LinearGradient(
+        colors: [Color(0xFFFF4D6D), Color(0xFFFF8FA3)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      flow: 1.0,
+      shimmer: 1.0,
+      blendMode: BlendMode.plus,
+    ),
+  );
+
+  /// Returns the preset style matching the given AI assistant [state].
+  static BlobStyle fromAssistantState(BlobAssistantState state) =>
+      switch (state) {
+        BlobAssistantState.idle => aiIdle,
+        BlobAssistantState.listening => aiListening,
+        BlobAssistantState.thinking => aiThinking,
+        BlobAssistantState.speaking => aiSpeaking,
+        BlobAssistantState.error => aiError,
+      };
 
   /// Creates a copy with the given groups replaced.
   BlobStyle copyWith({
