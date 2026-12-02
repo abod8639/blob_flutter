@@ -36,6 +36,7 @@ class BlobController extends ChangeNotifier {
   double _radius = 150.0;
   double _pointSize = 2.0;
   int _particleCount = 5000;
+  BlobTopology _topology = BlobTopology.sphere;
   double _scale = 1.0;
   double _minScale = 0.1;
   double _maxScale = 10.0;
@@ -278,6 +279,7 @@ class BlobController extends ChangeNotifier {
               : BlobSize.fixed(_radius),
           particleCount: _particleCount,
           particleSize: _pointSize,
+          topology: _topology,
           noise: BlobNoise.fromType(_noiseType, _customNoise),
           noiseFrequency: _noiseFrequency,
           depthCueing: _enableDepthCueing ? _depthCueingFactor : 0.0,
@@ -376,6 +378,7 @@ class BlobController extends ChangeNotifier {
         _radiusFactor = factor;
     }
     _pointSize = shape.particleSize;
+    _topology = shape.topology;
     _noiseType = shape.noise.type;
     // A function kept for a later switch to custom noise survives styles that
     // use a built-in algorithm.
@@ -508,6 +511,18 @@ class BlobController extends ChangeNotifier {
   /// Test hook to invoke the animation tick callback directly.
   @visibleForTesting
   void debugOnAnimationTick(Duration elapsed) => _onAnimationTick(elapsed);
+
+  /// Smoothly transitions the blob to the preset matching an AI assistant [state].
+  Future<void> setAssistantState(
+    BlobAssistantState state, {
+    Duration duration = const Duration(milliseconds: 450),
+    Curve curve = Curves.easeInOutCubic,
+  }) =>
+      animateTo(
+        BlobStyle.fromAssistantState(state),
+        duration: duration,
+        curve: curve,
+      );
 
   /// Stops a running [animateTo], leaving the configuration where it is.
   void stopAnimation() {
@@ -802,6 +817,9 @@ class BlobController extends ChangeNotifier {
   /// Rendered size of each particle point in logical pixels.
   @Deprecated('Use style.shape.particleSize instead. Will be removed in 2.0.')
   double get pointSize => _pointSize;
+
+  /// Base 3D geometry topology of the particle distribution.
+  BlobTopology get topology => _topology;
 
   /// Total number of 3D particles distributed on the sphere.
   @Deprecated('Use style.shape.particleCount instead. Will be removed in 2.0.')
