@@ -1,6 +1,7 @@
 /// A high-performance interactive 3D particle blob effect for Flutter.
 library;
 
+export 'src/blob_audio_smoother.dart';
 export 'src/blob_controller.dart';
 export 'src/blob_flutter_widget.dart';
 export 'src/blob_math.dart' show BlobMath, BlobCustomNoiseFunction;
