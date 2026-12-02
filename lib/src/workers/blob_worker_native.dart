@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../blob_math.dart';
 import '../blob_noise_type.dart';
 import '../errors/blob_exception.dart';
+import '../style/blob_shape.dart' show BlobTopology;
 import 'blob_compute_params.dart';
 
 /// Native particle-computation worker backed by a **persistent** [Isolate].
@@ -136,7 +137,7 @@ class BlobWorker {
     }
   }
 
-  final List<Object?> _paramsBuffer = List<Object?>.filled(22, null);
+  final List<Object?> _paramsBuffer = List<Object?>.filled(23, null);
 
   /// Submits [params] to the worker for parallel computation.
   ///
@@ -192,6 +193,7 @@ class BlobWorker {
     mainPort.send(rx.sendPort);
 
     int frameIndex = 0;
+    int topologyIndex = 0;
     Float32List rawPoints = Float32List(0);
     Float32List depths = Float32List(0);
     Float32List displacements = Float32List(0);
@@ -217,11 +219,15 @@ class BlobWorker {
 
       final p = ProjectParamsFlat.fromMessage(paramsList);
 
-      if (p.count != count) {
+      final int safeTopology =
+          p.topologyIndex.clamp(0, BlobTopology.values.length - 1);
+      if (p.count != count || safeTopology != topologyIndex) {
         count = p.count;
-        if (sphere.length ~/ 3 != count) {
-          sphere = BlobMath.generateFibonacciSphere(count);
-        }
+        topologyIndex = safeTopology;
+        sphere = BlobMath.generateTopology(
+          BlobTopology.values[topologyIndex],
+          count,
+        );
       }
 
       // Reuse recycled buffer if available and matches dimensions, otherwise allocate.
