@@ -28,6 +28,7 @@ class BlobWorker {
   late Uint8List _particleBins;
   bool _disposed = false;
   int _frameIndex = 0;
+  int _topologyIndex = 0;
 
   /// No-op on Web: stores references needed for synchronous computation.
   Future<void> init(
@@ -43,6 +44,7 @@ class BlobWorker {
     _particleBins = Uint8List(count);
     _disposed = false;
     _frameIndex = 0;
+    _topologyIndex = 0;
   }
 
   /// Runs [BlobMath.projectParticles] synchronously and returns a completed
@@ -67,8 +69,14 @@ class BlobWorker {
       _particleBins = Uint8List(p.count);
       _frameIndex = 0;
     }
-    if (_sphere.length ~/ 3 != p.count) {
-      _sphere = BlobMath.generateFibonacciSphere(p.count);
+    final int safeTopology =
+        p.topologyIndex.clamp(0, BlobTopology.values.length - 1);
+    if (_sphere.length ~/ 3 != p.count || _topologyIndex != safeTopology) {
+      _topologyIndex = safeTopology;
+      _sphere = BlobMath.generateTopology(
+        BlobTopology.values[safeTopology],
+        p.count,
+      );
     }
 
     final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
