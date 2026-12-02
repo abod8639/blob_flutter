@@ -79,6 +79,7 @@ class _ParticleBlobState extends State<BlobFlutter>
   late BlobController _controller;
   bool _ownsController = false;
   int _lastParticleCount = 5000;
+  BlobTopology _lastTopology = BlobTopology.sphere;
 
   // ── Layout & Paint ─────────────────────────────────────────────────────────
 
@@ -233,9 +234,10 @@ class _ParticleBlobState extends State<BlobFlutter>
     _controller = widget.controller ?? _createOwnedController();
 
     _lastParticleCount = _controller.effectiveParticleCount;
+    _lastTopology = _controller.topology;
     _controller.addListener(_onControllerChanged);
 
-    _particleCoordinator.generateBuffers(_lastParticleCount);
+    _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
     _painter = BlobPainter(
       positions: _particleCoordinator.projectedPoints,
       generation: _frameCount,
@@ -426,10 +428,14 @@ class _ParticleBlobState extends State<BlobFlutter>
     // colors (e.g. leaving rainbow mode) may have changed; re-pushing them is
     // a few dozen setFloat calls.
     _shaderCoordinator.markDirty();
-    if (_controller.effectiveParticleCount != _lastParticleCount) {
+    if (_controller.effectiveParticleCount != _lastParticleCount ||
+        _controller.topology != _lastTopology) {
+      final bool countChanged =
+          _controller.effectiveParticleCount != _lastParticleCount;
       _lastParticleCount = _controller.effectiveParticleCount;
-      _particleCoordinator.generateBuffers(_lastParticleCount);
-      _restartWorker();
+      _lastTopology = _controller.topology;
+      _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
+      if (countChanged) _restartWorker();
     }
     if (!_controller.adaptive && _adaptiveLevel != 0) _setAdaptiveLevel(0);
     _isIdle = false;
@@ -634,8 +640,9 @@ class _ParticleBlobState extends State<BlobFlutter>
       _ownsController = widget.controller == null;
       _controller = widget.controller ?? _createOwnedController();
       _lastParticleCount = _controller.effectiveParticleCount;
+      _lastTopology = _controller.topology;
       _controller.addListener(_onControllerChanged);
-      _particleCoordinator.generateBuffers(_lastParticleCount);
+      _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
       _restartWorker();
       _shaderCoordinator.markDirty();
       _syncTickerState();
@@ -982,6 +989,7 @@ BlobStyle _rebaseStyle(
       size: shape((s) => s.size),
       particleCount: shape((s) => s.particleCount),
       particleSize: shape((s) => s.particleSize),
+      topology: shape((s) => s.topology),
       noise: shape((s) => s.noise),
       noiseFrequency: shape((s) => s.noiseFrequency),
       depthCueing: shape((s) => s.depthCueing),
