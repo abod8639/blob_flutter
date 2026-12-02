@@ -144,7 +144,8 @@ class _ParticleBlobState extends State<BlobFlutter>
       (!BlobFlutter.isRunningInTest || BlobFlutter.autoPlayInTests);
 
   bool get _isErrorSilenced =>
-      widget.onError == BlobErrorHandler.ignore || BlobFlutter.isRunningInTest;
+      widget.onError == BlobErrorHandler.ignore ||
+      (widget.silentErrorLogging ?? BlobFlutter.isRunningInTest);
 
   bool get _shouldTickerRun =>
       !_controller.isPaused &&
@@ -175,7 +176,8 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (widget.onError != null && widget.onError != BlobErrorHandler.ignore) {
       widget.onError!(exception, StackTrace.current);
     }
-    final bool isSilent = widget.onError == BlobErrorHandler.ignore;
+    final bool isSilent = widget.onError == BlobErrorHandler.ignore ||
+        (widget.silentErrorLogging ?? false);
     assert(() {
       if (!isSilent) {
         FlutterError.reportError(
