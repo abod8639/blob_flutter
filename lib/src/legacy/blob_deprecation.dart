@@ -87,9 +87,16 @@ class BlobDeprecation {
           'setScaleLimits' => 'controller.interaction = controller.interaction'
               '.copyWith(minZoom: min, maxZoom: max);',
           'setRotation' => 'controller.shape = controller.shape'
-              '.copyWith(rotationX: x, rotationY: y);',
+              '.copyWith(initialRotation: BlobRotation(x: x, y: y));',
+          'setMaxWebParticles' => 'controller.performance = '
+              'controller.performance.copyWith('
+              'web: BlobPerformanceOverride(maxParticles: value));',
           _ => () {
-              final (group, field, value) = _legacy[_parameterOf(name)]!;
+              final entry = _legacy[_parameterOf(name)];
+              if (entry == null) {
+                return 'controller.style = ...;';
+              }
+              final (group, field, value) = entry;
               return 'controller.$group = controller.$group'
                   '.copyWith($field: $value);';
             }(),
@@ -106,10 +113,27 @@ class BlobDeprecation {
   static void getter(String name) {
     assert(() {
       _report('BlobFlutter.$name', () {
-        final (group, field, _) = _legacy[name]!;
+        final String replacement = switch (name) {
+          'autoPauseOffscreen' ||
+          'autoPauseOnAppBackground' ||
+          'autoPauseOnRouteChange' =>
+            'widget.playback.pauseWhen',
+          'autoPlay' => 'widget.playback.autoPlay',
+          'maxWebParticles' =>
+            'widget.effectiveStyle.performance.web?.maxParticles',
+          'interactive' => 'widget.effectiveStyle.interaction.enabled',
+          'hitTestBehavior' =>
+            'widget.effectiveStyle.interaction.hitTestBehavior',
+          _ => () {
+              final entry = _legacy[name];
+              if (entry == null) return 'widget.effectiveStyle';
+              final (group, field, _) = entry;
+              return 'widget.effectiveStyle.$group.$field';
+            }(),
+        };
         return 'blob_flutter: the BlobFlutter.$name getter is deprecated and '
             'will be removed in blob_flutter 2.0.\n'
-            'Read instead: widget.effectiveStyle.$group.$field';
+            'Read instead: $replacement';
       });
       return true;
     }());
@@ -177,10 +201,17 @@ class BlobDeprecation {
     'touchRadiusFactor': ('interaction', 'reach', 'value'),
     'minScale': ('interaction', 'minZoom', 'value'),
     'maxScale': ('interaction', 'maxZoom', 'value'),
+    'interactive': ('interaction', 'enabled', 'value'),
+    'hitTestBehavior': ('interaction', 'hitTestBehavior', 'value'),
     'maxFps': ('performance', 'maxFps', 'value'),
     'isComplex': ('performance', 'interleave', 'value'),
     'enableDepthSort': ('performance', 'depthEffects', 'value'),
     'webTemporalInterleaving': ('performance', 'webInterleave', 'value'),
+    'maxWebParticles': (
+      'performance',
+      'web',
+      'BlobPerformanceOverride(maxParticles: value)'
+    ),
   };
 
   /// `setSpeed` -> `speed`, `setIsHoverEnabled` -> `hover`.
@@ -212,9 +243,14 @@ class BlobDeprecation {
       case 'flow':
         if (used['isColorAnimated'] == false) return '0';
         return _format(used['colorAnimationSpeed'] ?? 1.0);
-      case 'depth':
+      case 'depthCueing':
         if (used['enableDepthCueing'] == false) return '0';
         return _format(used['depthCueingFactor'] ?? 0.4);
+      case 'web':
+        if (used['maxWebParticles'] != null) {
+          return 'BlobPerformanceOverride(maxParticles: ${_format(used['maxWebParticles'])})';
+        }
+        return null;
     }
     return null;
   }
