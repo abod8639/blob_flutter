@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'blob_audio.dart';
 import 'blob_noise_type.dart';
+import 'style/blob_shape.dart' show BlobTopology;
 
 /// Function signature for a single-particle noise displacement function.
 ///
@@ -438,11 +439,131 @@ class BlobMath {
   }
 
   static final Map<int, Float32List> _sphereCache = {};
+  static final Map<(BlobTopology, int), Float32List> _topologyCache = {};
 
   /// Maximum distinct sphere sizes held in memory at once.
   /// Prevents unbounded memory growth when [particleCount] is changed frequently
   /// (e.g. via a Slider). Oldest entry is evicted when the limit is reached.
   static const int _maxCacheEntries = 8;
+
+  /// Generates 3D particle coordinates for the requested [topology], stored
+  /// in a flat [Float32List] of length `samples * 3`.
+  ///
+  /// Layout: `[x0, y0, z0, x1, y1, z1, ...]`
+  static Float32List generateTopology(BlobTopology topology, int samples) {
+    assert(samples > 0, 'samples must be greater than 0');
+    if (topology == BlobTopology.sphere) {
+      return generateFibonacciSphere(samples);
+    }
+
+    final key = (topology, samples);
+    final cached = _topologyCache[key];
+    if (cached != null) return cached;
+
+    if (_topologyCache.length >= _maxCacheEntries) {
+      _topologyCache.remove(_topologyCache.keys.first);
+    }
+
+    final buffer = Float32List(samples * 3);
+    switch (topology) {
+      case BlobTopology.sphere:
+        break;
+      case BlobTopology.torus:
+        const double majorR = 0.70;
+        const double minorR = 0.30;
+        const double r2a = 0.7548776662466927;
+        const double r2b = 0.5698402909980532;
+        for (int i = 0; i < samples; i++) {
+          final double u = twoPi * ((i * r2a) % 1.0);
+          final double v = twoPi * ((i * r2b) % 1.0);
+          final double ringR = majorR + minorR * cos(v);
+          final int idx = i * 3;
+          buffer[idx] = ringR * cos(u);
+          buffer[idx + 1] = minorR * sin(v);
+          buffer[idx + 2] = ringR * sin(u);
+        }
+      case BlobTopology.ring:
+        const double rMinSq = 0.58 * 0.58;
+        const double rMaxSq = 1.02 * 1.02;
+        const double r2a = 0.7548776662466927;
+        const double r2b = 0.5698402909980532;
+        const double phi = 0.6180339887498949;
+        for (int i = 0; i < samples; i++) {
+          final double u = (i * r2a) % 1.0;
+          final double v = (i * r2b) % 1.0;
+          final double rad = sqrt(rMinSq + u * (rMaxSq - rMinSq));
+          final double theta = twoPi * v;
+          final double y = (((i * phi) % 1.0) - 0.5) * 0.14;
+          final int idx = i * 3;
+          buffer[idx] = rad * cos(theta);
+          buffer[idx + 1] = y;
+          buffer[idx + 2] = rad * sin(theta);
+        }
+      case BlobTopology.cube:
+        const double h = 0.72;
+        const double r2a = 0.7548776662466927;
+        const double r2b = 0.5698402909980532;
+        for (int i = 0; i < samples; i++) {
+          final int face = i % 6;
+          final int k = i ~/ 6;
+          final double u = samples <= 6
+              ? 0.0
+              : (((k * r2a) % 1.0) * 2.0 - 1.0) * h;
+          final double v = samples <= 6
+              ? 0.0
+              : (((k * r2b) % 1.0) * 2.0 - 1.0) * h;
+          final int idx = i * 3;
+          switch (face) {
+            case 0:
+              buffer[idx] = h;
+              buffer[idx + 1] = u;
+              buffer[idx + 2] = v;
+            case 1:
+              buffer[idx] = -h;
+              buffer[idx + 1] = u;
+              buffer[idx + 2] = v;
+            case 2:
+              buffer[idx] = u;
+              buffer[idx + 1] = h;
+              buffer[idx + 2] = v;
+            case 3:
+              buffer[idx] = u;
+              buffer[idx + 1] = -h;
+              buffer[idx + 2] = v;
+            case 4:
+              buffer[idx] = u;
+              buffer[idx + 1] = v;
+              buffer[idx + 2] = h;
+            default:
+              buffer[idx] = u;
+              buffer[idx + 1] = v;
+              buffer[idx + 2] = -h;
+          }
+        }
+      case BlobTopology.helix:
+        const double rBase = 0.55;
+        const double turns = 2.5;
+        const double phi = 0.6180339887498949;
+        for (int i = 0; i < samples; i++) {
+          final int strand = i & 1;
+          final int k = i >> 1;
+          final int strandCount = (samples + 1 - strand) >> 1;
+          final double t =
+              strandCount > 1 ? k / (strandCount - 1) : 0.5;
+          final double angle = t * twoPi * turns + strand * pi;
+          final double tubeR = 0.055 * sqrt((i * phi) % 1.0);
+          final double subAngle = _goldenAngle * i;
+          final double r = rBase + tubeR * cos(subAngle);
+          final int idx = i * 3;
+          buffer[idx] = r * cos(angle);
+          buffer[idx + 1] = (t * 2.0 - 1.0) * 0.85 + tubeR * sin(subAngle);
+          buffer[idx + 2] = r * sin(angle);
+        }
+    }
+
+    _topologyCache[key] = buffer;
+    return buffer;
+  }
 
   /// Generates points evenly distributed on a unit sphere using the Fibonacci
   /// lattice algorithm, stored in a flat [Float32List] of length `samples * 3`.
@@ -1099,11 +1220,16 @@ class _AudioField {
     return amp * (1.0 - 2.0 * s2) * exp(-s2);
   }
 
-  /// Radial offset for a point on the unit sphere.
+  /// Radial offset for a point on the unit sphere or normalized 3D topology.
   double sphere(double x, double y, double z) {
-    double d = _bands(x, y, z);
+    final double lenSq = x * x + y * y + z * z;
+    final double invLen = lenSq > 1e-8 ? 1.0 / sqrt(lenSq) : 0.0;
+    final double nx = x * invLen;
+    final double ny = y * invLen;
+    final double nz = z * invLen;
+    double d = _bands(nx, ny, nz);
     for (int k = 0; k < _pulseCount; k++) {
-      double c = x * _ox[k] + y * _oy[k] + z * _oz[k];
+      double c = nx * _ox[k] + ny * _oy[k] + nz * _oz[k];
       if (c > 1.0) c = 1.0;
       if (c < -1.0) c = -1.0;
       d += _ring(acos(c), _front[k], _amp[k]);
