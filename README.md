@@ -526,6 +526,7 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `size`            | `BlobSize.fixed(150)`     | Fixed radius (`BlobSize.fixed(150)`) or dynamic sizing to parent container (`BlobSize.fit(factor: 0.85)`).                           |
 | `particleCount`   | `5000`                    | Number of particles.                                                                                                                   |
 | `particleSize`    | `2.0`                     | Diameter of each particle in logical pixels.                                                                                           |
+| `particleShape`   | `BlobParticleShape.circle`| Visual particle primitive (`circle`, `square`, or `lines`).                                                                            |
 | `topology`        | `BlobTopology.sphere`     | Base 3D geometry (`sphere`, `torus`, `ring`, `cube`, `helix`).                                                                         |
 | `noise`           | `BlobNoise.harmonic`      | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                      |
 | `noiseFrequency`  | `1.0`                     | Density of the noise ripples.                                                                                                          |
@@ -552,6 +553,9 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `flow`      | `1`           | Speed of the color flow; `0` keeps colors static.                                |
 | `shimmer`   | `1`           | Liquid shimmer strength.                                                         |
 | `blendMode` | `srcOver`     | `BlendMode.plus` / `screen` for neon glows.                                      |
+| `glow`      | `false`       | Soft luminous aura around each particle.                                         |
+| `opacity`   | `1.0`         | Direct opacity multiplier in `[0, 1]` without `saveLayer` overhead.              |
+| `rimLight`  | `0.0`         | 3D Fresnel edge highlight intensity in `[0, 2]` in `blob.frag`.                 |
 
 Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spectrum.
 
@@ -565,6 +569,8 @@ Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spect
 | `hover`              | `false`       | Mouse hover pushes particles away.                  |
 | `tilt`               | `false`       | Mouse hover tilts the blob.                         |
 | `strength` / `reach` | `0.4` / `0.3` | How far and how wide touches push particles.        |
+| `touchMode`          | `repel`       | Pointer reaction (`repel`, `attract`, or `swirl`).  |
+| `stickyDrag`         | `false`       | Keeps drag orientation after release when `true`.   |
 
 ### `BlobPerformance`
 
