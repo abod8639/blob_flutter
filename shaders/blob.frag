@@ -27,8 +27,9 @@
 ///   53-54: uBlobCenter          (vec2)  — center coordinates in canvas pixels
 ///   55   : uBlobRadius          (float) — effective sphere radius in canvas pixels
 ///   56   : uColor3D             (float) — 1.0 = 3D object-space shading, 0.0 = 2D fallback
+///   57   : uRimLight            (float) — Fresnel edge highlight intensity (0.0 = off)
 ///
-/// Total: 57 floats.
+/// Total: 58 floats.
 
 #version 460 core
 
@@ -63,6 +64,7 @@ uniform vec2  uRotation;
 uniform vec2  uBlobCenter;
 uniform float uBlobRadius;
 uniform float uColor3D;
+uniform float uRimLight;
 
 out vec4 fragColor;
 
@@ -218,5 +220,12 @@ void main() {
         }
     }
 
-    fragColor = evaluateColor(clamp(t, 0.0, 1.0));
+    vec4 col = evaluateColor(clamp(t, 0.0, 1.0));
+    if (uColor3D > 0.5 && uBlobRadius > 0.001 && uRimLight > 0.0) {
+        vec2 offset = (fragCoord - uBlobCenter) / uBlobRadius;
+        float edge = clamp(dot(offset, offset), 0.0, 1.0);
+        float fresnel = pow(edge, 1.5) * uRimLight * 0.65;
+        col.rgb = clamp(col.rgb + vec3(fresnel) * mix(col.rgb, vec3(1.0), 0.5), 0.0, 1.0);
+    }
+    fragColor = col;
 }
