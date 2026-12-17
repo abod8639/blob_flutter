@@ -21,6 +21,18 @@ enum BlobGesture {
   tilt,
 }
 
+/// Physical behavior applied to particles near active touch or hover pointers.
+enum BlobTouchMode {
+  /// Pushes nearby particles radially away from the pointer (default).
+  repel,
+
+  /// Pulls nearby particles inward toward the pointer like a magnet.
+  attract,
+
+  /// Spins nearby particles tangentially around the pointer in a swirl.
+  swirl,
+}
+
 /// Gesture reactivity, sensitivity, and zoom bounds for [BlobFlutter].
 @immutable
 class BlobInteraction with Diagnosticable {
@@ -32,6 +44,13 @@ class BlobInteraction with Diagnosticable {
 
   /// How pointer events should be hit-tested by the blob container.
   final HitTestBehavior hitTestBehavior;
+
+  /// Physical reaction mode when pointers interact with particles. Default: [BlobTouchMode.repel].
+  final BlobTouchMode touchMode;
+
+  /// Whether drag rotation remains at the rotated orientation after release (`true`)
+  /// instead of springing back to `initialRotation` (`false`, default).
+  final bool stickyDrag;
 
   // ── Legacy storage fields for const backward compatibility ─────────────────
   final bool? _legacyEnabled;
@@ -128,6 +147,8 @@ class BlobInteraction with Diagnosticable {
     double minScale = 0.1,
     double maxScale = 10.0,
     this.hitTestBehavior = HitTestBehavior.translucent,
+    this.touchMode = BlobTouchMode.repel,
+    this.stickyDrag = false,
     // Deprecated legacy parameters:
     @Deprecated('Use gestures: {} or BlobInteraction.none instead.')
     bool? enabled,
@@ -194,6 +215,8 @@ class BlobInteraction with Diagnosticable {
     double? minScale,
     double? maxScale,
     HitTestBehavior? hitTestBehavior,
+    BlobTouchMode? touchMode,
+    bool? stickyDrag,
     // Deprecated legacy overrides:
     bool? enabled,
     bool? rotate,
@@ -228,6 +251,8 @@ class BlobInteraction with Diagnosticable {
       minScale: minScale ?? minZoom ?? this.minScale,
       maxScale: maxScale ?? maxZoom ?? this.maxScale,
       hitTestBehavior: hitTestBehavior ?? this.hitTestBehavior,
+      touchMode: touchMode ?? this.touchMode,
+      stickyDrag: stickyDrag ?? this.stickyDrag,
     );
   }
 
@@ -241,6 +266,8 @@ class BlobInteraction with Diagnosticable {
       minScale: _lerp(a.minScale, b.minScale, t),
       maxScale: _lerp(a.maxScale, b.maxScale, t),
       hitTestBehavior: _pick(a.hitTestBehavior, b.hitTestBehavior, t),
+      touchMode: _pick(a.touchMode, b.touchMode, t),
+      stickyDrag: _pick(a.stickyDrag, b.stickyDrag, t),
       enabled: _pick(a.enabled, b.enabled, t),
       rotate: _pick(a.rotate, b.rotate, t),
       zoom: _pick(a.zoom, b.zoom, t),
@@ -262,7 +289,9 @@ class BlobInteraction with Diagnosticable {
           other.hoverRadius == hoverRadius &&
           other.minScale == minScale &&
           other.maxScale == maxScale &&
-          other.hitTestBehavior == hitTestBehavior;
+          other.hitTestBehavior == hitTestBehavior &&
+          other.touchMode == touchMode &&
+          other.stickyDrag == stickyDrag;
 
   @override
   int get hashCode => Object.hash(
@@ -272,6 +301,8 @@ class BlobInteraction with Diagnosticable {
         minScale,
         maxScale,
         hitTestBehavior,
+        touchMode,
+        stickyDrag,
       );
 
   @override
@@ -290,6 +321,8 @@ class BlobInteraction with Diagnosticable {
       ..add(DoubleProperty('reach', reach))
       ..add(DoubleProperty('minScale', minScale))
       ..add(DoubleProperty('maxScale', maxScale))
-      ..add(EnumProperty<HitTestBehavior>('hitTestBehavior', hitTestBehavior));
+      ..add(EnumProperty<HitTestBehavior>('hitTestBehavior', hitTestBehavior))
+      ..add(EnumProperty<BlobTouchMode>('touchMode', touchMode))
+      ..add(FlagProperty('stickyDrag', value: stickyDrag, ifTrue: 'sticky'));
   }
 }
