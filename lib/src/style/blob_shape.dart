@@ -10,6 +10,18 @@ import '../blob_noise_type.dart';
 T _pick<T>(T a, T b, double t) => t < 0.5 ? a : b;
 double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
 
+/// Visual primitive shape used to draw particles on the canvas.
+enum BlobParticleShape {
+  /// Smooth round points (`StrokeCap.round`, default).
+  circle,
+
+  /// Crisp square / pixel points (`StrokeCap.square`).
+  square,
+
+  /// Connected line segments joining consecutive particles (`PointMode.lines`).
+  lines,
+}
+
 /// Base 3D particle geometry topology for [BlobShape].
 enum BlobTopology {
   /// Uniform Fibonacci lattice on a 3D sphere (default).
@@ -232,6 +244,9 @@ class BlobShape with Diagnosticable {
   /// Diameter of each particle in logical pixels. Default: 2.0.
   final double particleSize;
 
+  /// Visual primitive shape used to draw each particle. Default: [BlobParticleShape.circle].
+  final BlobParticleShape particleShape;
+
   /// Deformation algorithm. Default: [BlobNoise.harmonic].
   final BlobNoise noise;
 
@@ -269,6 +284,7 @@ class BlobShape with Diagnosticable {
     BlobSize size = const BlobSize.fixed(150.0),
     this.particleCount = 5000,
     this.particleSize = 2.0,
+    this.particleShape = BlobParticleShape.circle,
     this.topology = BlobTopology.sphere,
     this.noise = BlobNoise.harmonic,
     this.noiseFrequency = 1.0,
@@ -293,6 +309,7 @@ class BlobShape with Diagnosticable {
     double fitFactor = 0.85,
     this.particleCount = 5000,
     this.particleSize = 2.0,
+    this.particleShape = BlobParticleShape.circle,
     this.topology = BlobTopology.sphere,
     this.noise = BlobNoise.harmonic,
     this.noiseFrequency = 1.0,
@@ -319,6 +336,7 @@ class BlobShape with Diagnosticable {
     BlobSize? size,
     int? particleCount,
     double? particleSize,
+    BlobParticleShape? particleShape,
     BlobTopology? topology,
     BlobNoise? noise,
     double? noiseFrequency,
@@ -332,6 +350,7 @@ class BlobShape with Diagnosticable {
       size: size ?? this.size,
       particleCount: particleCount ?? this.particleCount,
       particleSize: particleSize ?? this.particleSize,
+      particleShape: particleShape ?? this.particleShape,
       topology: topology ?? this.topology,
       noise: noise ?? this.noise,
       noiseFrequency: noiseFrequency ?? this.noiseFrequency,
@@ -366,6 +385,7 @@ class BlobShape with Diagnosticable {
       size: lerpedSize,
       particleCount: _pick(a.particleCount, b.particleCount, t),
       particleSize: _lerp(a.particleSize, b.particleSize, t),
+      particleShape: _pick(a.particleShape, b.particleShape, t),
       topology: _pick(a.topology, b.topology, t),
       noise: _pick(a.noise, b.noise, t),
       noiseFrequency: _lerp(a.noiseFrequency, b.noiseFrequency, t),
@@ -385,6 +405,7 @@ class BlobShape with Diagnosticable {
           other.size == size &&
           other.particleCount == particleCount &&
           other.particleSize == particleSize &&
+          other.particleShape == particleShape &&
           other.topology == topology &&
           other.noise == noise &&
           other.noiseFrequency == noiseFrequency &&
@@ -399,6 +420,7 @@ class BlobShape with Diagnosticable {
         size,
         particleCount,
         particleSize,
+        particleShape,
         topology,
         noise,
         noiseFrequency,
@@ -416,6 +438,7 @@ class BlobShape with Diagnosticable {
       ..add(DiagnosticsProperty<BlobSize>('size', size))
       ..add(IntProperty('particleCount', particleCount))
       ..add(DoubleProperty('particleSize', particleSize))
+      ..add(EnumProperty<BlobParticleShape>('particleShape', particleShape))
       ..add(EnumProperty<BlobTopology>('topology', topology))
       ..add(DiagnosticsProperty<BlobNoise>('noise', noise))
       ..add(DoubleProperty('noiseFrequency', noiseFrequency))
