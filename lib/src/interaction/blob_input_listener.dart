@@ -260,6 +260,15 @@ class _BlobInputListenerState extends State<BlobInputListener> {
         onPointerDown: (event) => _updateTouchState(event, true),
         onPointerMove: (event) => _updateTouchState(event, true),
         onPointerUp: (event) => _updateTouchState(event, false),
+        onPointerSignal: (event) {
+          if (!_isInteractive || !widget.controller.pinchToScale) return;
+          if (event is PointerScrollEvent) {
+            final double dy = event.scrollDelta.dy;
+            if (dy == 0.0) return;
+            final double factor = (1.0 - dy * 0.001).clamp(0.5, 1.5);
+            widget.controller.applyScaleFactor(factor);
+          }
+        },
         onPointerCancel: (event) {
           if (event.kind == PointerDeviceKind.touch) {
             _lastTouchEndTime = DateTime.now();
