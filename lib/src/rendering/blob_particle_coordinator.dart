@@ -185,6 +185,7 @@ class BlobParticleCoordinator {
       enableDepthSort: controller.effectiveDepthSort,
       audio: controller.audioBuffer(),
       topologyIndex: controller.topology.index,
+      touchModeIndex: controller.touchMode.index,
     );
   }
 
@@ -233,6 +234,7 @@ class BlobParticleCoordinator {
       noiseType: controller.noiseType,
       customNoise: controller.customNoise,
       touchRadiusFactor: controller.touchRadiusFactor,
+      touchMode: controller.touchMode,
       depths: enableDepthSort ? _depths : null,
       audio: controller.audioBuffer(),
     );

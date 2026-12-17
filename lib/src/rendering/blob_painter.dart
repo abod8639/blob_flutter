@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 // ignore: unused_import
 import 'blob_color_compat.dart';
+import '../style/blob_shape.dart' show BlobParticleShape;
 
 /// High-performance painter that draws all blob particles in a single draw call
 /// using [Canvas.drawRawPoints].
@@ -25,6 +26,8 @@ class BlobPainter extends CustomPainter {
   Offset centerOffset;
   double? radius;
   bool enableGlow;
+  BlobParticleShape particleShape;
+  double opacity;
   BlendMode blendMode;
   bool enableDepthCueing;
   double depthCueingFactor;
@@ -58,6 +61,8 @@ class BlobPainter extends CustomPainter {
     this.centerOffset = Offset.zero,
     this.radius,
     this.enableGlow = false,
+    this.particleShape = BlobParticleShape.circle,
+    this.opacity = 1.0,
     this.blendMode = BlendMode.srcOver,
     this.enableDepthCueing = true,
     this.depthCueingFactor = 0.4,
@@ -71,10 +76,17 @@ class BlobPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (positions.isEmpty) return;
+    final double clampedOpacity = opacity.clamp(0.0, 1.0);
+    if (positions.isEmpty || clampedOpacity <= 0.0) return;
 
     _paint.strokeWidth = pointSize;
+    _paint.strokeCap = particleShape == BlobParticleShape.square
+        ? StrokeCap.square
+        : StrokeCap.round;
     _paint.blendMode = blendMode;
+    final ui.PointMode pointMode = particleShape == BlobParticleShape.lines
+        ? ui.PointMode.lines
+        : ui.PointMode.points;
 
     if (shader != null) {
       _paint.shader = shader;
@@ -105,6 +117,11 @@ class BlobPainter extends CustomPainter {
     final bool useDepthCueing =
         enableDepthCueing && totalPoints >= 8 && depthCueingFactor > 0.0;
 
+    final ui.Shader? activeShader = _paint.shader;
+    final Color baseColor = _paint.color;
+    final double baseAlpha =
+        (activeShader == null ? baseColor.a : 1.0) * clampedOpacity;
+
     if (useDepthCueing) {
       // The buffer is sorted back to front, so equal-count slices are depth
       // layers. Points on a sphere are uniformly distributed in depth
@@ -112,9 +129,6 @@ class BlobPainter extends CustomPainter {
       final int sliceCount = totalPoints >= 256 ? 8 : 4;
       final int basePtsPerSlice = totalPoints ~/ sliceCount;
       final int remainder = totalPoints % sliceCount;
-      final ui.Shader? activeShader = _paint.shader;
-      final Color baseColor = _paint.color;
-      final double baseAlpha = activeShader == null ? baseColor.a : 1.0;
 
       for (int s = 0; s < sliceCount; s++) {
         final int startPt =
@@ -138,27 +152,48 @@ class BlobPainter extends CustomPainter {
         if (enableGlow && slicePointSize > 1.0) {
           _paint.strokeWidth = slicePointSize * 2.2;
           _paint.color = _depthColor(baseColor, activeShader, alpha * 0.2);
-          canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
+          _drawPoints(canvas, pointMode, slicePositions, _paint);
         }
         _paint.strokeWidth = slicePointSize;
         _paint.color = _depthColor(baseColor, activeShader, alpha);
-        canvas.drawRawPoints(ui.PointMode.points, slicePositions, _paint);
+        _drawPoints(canvas, pointMode, slicePositions, _paint);
       }
     } else {
       if (enableGlow && pointSize > 1.0) {
         // Pass 1: Soft luminous glow aura
         _paint.strokeWidth = pointSize * 2.2;
-        _paint.color = const Color(0x33000000);
-        canvas.drawRawPoints(ui.PointMode.points, positions, _paint);
+        _paint.color = _depthColor(baseColor, activeShader, 0.2 * baseAlpha);
+        _drawPoints(canvas, pointMode, positions, _paint);
 
         // Pass 2: Crisp brilliant core
         _paint.strokeWidth = pointSize;
-        _paint.color = const Color(0xFF000000);
-        canvas.drawRawPoints(ui.PointMode.points, positions, _paint);
+        _paint.color = _depthColor(baseColor, activeShader, baseAlpha);
+        _drawPoints(canvas, pointMode, positions, _paint);
       } else {
-        canvas.drawRawPoints(ui.PointMode.points, positions, _paint);
+        if (clampedOpacity < 1.0) {
+          _paint.color = _depthColor(baseColor, activeShader, baseAlpha);
+        }
+        _drawPoints(canvas, pointMode, positions, _paint);
       }
     }
+  }
+
+  static void _drawPoints(
+    Canvas canvas,
+    ui.PointMode mode,
+    Float32List pts,
+    Paint paint,
+  ) {
+    if (mode == ui.PointMode.lines) {
+      final int usable = (pts.length ~/ 4) * 4;
+      if (usable < 4) return;
+      final Float32List linePts = usable == pts.length
+          ? pts
+          : Float32List.view(pts.buffer, pts.offsetInBytes, usable);
+      canvas.drawRawPoints(mode, linePts, paint);
+      return;
+    }
+    canvas.drawRawPoints(mode, pts, paint);
   }
 
   /// Point size multiplier for a depth layer, where [nearness] runs from 0
@@ -204,6 +239,8 @@ class BlobPainter extends CustomPainter {
         centerOffset != oldDelegate.centerOffset ||
         radius != oldDelegate.radius ||
         enableGlow != oldDelegate.enableGlow ||
+        particleShape != oldDelegate.particleShape ||
+        opacity != oldDelegate.opacity ||
         blendMode != oldDelegate.blendMode ||
         enableDepthCueing != oldDelegate.enableDepthCueing ||
         depthCueingFactor != oldDelegate.depthCueingFactor ||

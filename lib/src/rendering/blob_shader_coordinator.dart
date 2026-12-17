@@ -158,6 +158,7 @@ class BlobShaderCoordinator {
           centerOffset: controller.centerOffset,
           radius: controller.radius * controller.scale,
           alignment: controller.alignment,
+          rimLight: controller.rimLight,
         );
         _shaderStaticDirty = false;
       }
@@ -191,6 +192,9 @@ class BlobShaderCoordinator {
 
       // Index 56: uColor3D (1.0 = 3D object-space shading enabled)
       s.setFloat(56, 1.0);
+
+      // Index 57: uRimLight (Fresnel rim highlight intensity)
+      s.setFloat(57, controller.rimLight);
 
       if (controller.isRainbowMode) {
         BlobShaderHelper.pushColors(

@@ -106,6 +106,7 @@ class BlobShaderHelper {
     Offset? centerOffset,
     double? radius,
     Alignment? alignment,
+    double rimLight = 0.0,
   }) {
     // 0-1: uResolution
     shader.setFloat(0, size.width);
@@ -146,6 +147,9 @@ class BlobShaderHelper {
 
     // 56: uColor3D (1.0 = 3D object-space shading enabled)
     shader.setFloat(56, 1.0);
+
+    // 57: uRimLight
+    shader.setFloat(57, rimLight);
   }
 
   /// Pushes uColor1-8, uColorCount, and uStops1-2 (indices 3-34, 42, 43-50).
@@ -250,6 +254,7 @@ class BlobShaderHelper {
     Offset? centerOffset,
     double? radius,
     Alignment? alignment,
+    double rimLight = 0.0,
   }) {
     double startX = 0.5, startY = 0.0;
     double endX = 0.5, endY = 1.0;
