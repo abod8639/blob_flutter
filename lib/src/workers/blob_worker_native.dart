@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../blob_math.dart';
 import '../blob_noise_type.dart';
 import '../errors/blob_exception.dart';
+import '../style/blob_interaction.dart' show BlobTouchMode;
 import '../style/blob_shape.dart' show BlobTopology;
 import 'blob_compute_params.dart';
 
@@ -137,7 +138,7 @@ class BlobWorker {
     }
   }
 
-  final List<Object?> _paramsBuffer = List<Object?>.filled(23, null);
+  final List<Object?> _paramsBuffer = List<Object?>.filled(24, null);
 
   /// Submits [params] to the worker for parallel computation.
   ///
@@ -290,6 +291,8 @@ class BlobWorker {
         viewDistance: p.viewDistance,
         noiseType: BlobNoiseType.values[p.noiseTypeIndex],
         touchRadiusFactor: p.touchRadiusFactor,
+        touchMode: BlobTouchMode.values[
+            p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
         startIndex: startIndex,
         stride: stride,
         depths: enableDepthSort ? depths : null,
