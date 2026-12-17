@@ -48,6 +48,9 @@ class ProjectParamsFlat {
   /// `BlobTopology.index` — avoids sending a Dart enum across the boundary.
   final int topologyIndex;
 
+  /// `BlobTouchMode.index` — avoids sending a Dart enum across the boundary.
+  final int touchModeIndex;
+
   ProjectParamsFlat({
     required this.count,
     required this.radius,
@@ -72,6 +75,7 @@ class ProjectParamsFlat {
     this.enableDepthSort = true,
     Float32List? audio,
     this.topologyIndex = 0,
+    this.touchModeIndex = 0,
   }) : audio = audio ?? _noAudio;
 
   static final Float32List _noAudio = Float32List(0);
@@ -79,10 +83,10 @@ class ProjectParamsFlat {
   /// Packs all fields into a [List] that satisfies Dart's isolate message
   /// protocol (primitives + [Float32List]).
   ///
-  /// Optionally populates and returns [buffer] if provided (must have length >= 23)
+  /// Optionally populates and returns [buffer] if provided (must have length >= 24)
   /// to eliminate per-frame list allocations.
   List<Object?> toMessage([List<Object?>? buffer]) {
-    if (buffer != null && buffer.length >= 23) {
+    if (buffer != null && buffer.length >= 24) {
       buffer[0] = count;
       buffer[1] = radius;
       buffer[2] = scale;
@@ -106,6 +110,7 @@ class ProjectParamsFlat {
       buffer[20] = enableDepthSort;
       buffer[21] = audio;
       buffer[22] = topologyIndex;
+      buffer[23] = touchModeIndex;
       return buffer;
     }
     return [
@@ -132,6 +137,7 @@ class ProjectParamsFlat {
       enableDepthSort,
       audio,
       topologyIndex,
+      touchModeIndex,
     ];
   }
 
@@ -162,5 +168,6 @@ class ProjectParamsFlat {
         enableDepthSort: m.length > 20 ? (m[20] as bool? ?? true) : true,
         audio: m.length > 21 ? m[21] as Float32List? : null,
         topologyIndex: m.length > 22 ? (m[22] as int? ?? 0) : 0,
+        touchModeIndex: m.length > 23 ? (m[23] as int? ?? 0) : 0,
       );
 }
