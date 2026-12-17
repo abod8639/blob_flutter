@@ -74,7 +74,7 @@ void main() {
       );
 
       final message = params.toMessage();
-      expect(message.length, 23);
+      expect(message.length, 24);
       expect(message[0], 500);
       expect(message[1], 180.0);
       expect(message[2], 1.5);
@@ -97,6 +97,7 @@ void main() {
       expect(message[19], true);
       expect(message[20], true);
       expect(message[22], 0);
+      expect(message[23], 0);
 
       final restored = ProjectParamsFlat.fromMessage(message);
 
@@ -122,6 +123,7 @@ void main() {
       expect(restored.isComplex, true);
       expect(restored.enableDepthSort, true);
       expect(restored.topologyIndex, 0);
+      expect(restored.touchModeIndex, 0);
     });
 
     test('handles empty touches Float32List during serialization', () {
