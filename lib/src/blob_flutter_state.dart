@@ -516,6 +516,9 @@ class _ParticleBlobState extends State<BlobFlutter>
       ..enableDepthCueing = _controller.effectiveDepthCueing
       ..depthCueingFactor = _controller.depthCueingFactor
       ..cameraDistance = _controller.viewDistance
+      ..enableGlow = _controller.glow
+      ..particleShape = _controller.particleShape
+      ..opacity = _controller.opacity
       ..blendMode = _controller.blendMode;
     // Fallbacks are only drawn without a GPU shader; resolving them allocates
     // new colors and gradients every frame in rainbow mode.
@@ -989,6 +992,7 @@ BlobStyle _rebaseStyle(
       size: shape((s) => s.size),
       particleCount: shape((s) => s.particleCount),
       particleSize: shape((s) => s.particleSize),
+      particleShape: shape((s) => s.particleShape),
       topology: shape((s) => s.topology),
       noise: shape((s) => s.noise),
       noiseFrequency: shape((s) => s.noiseFrequency),
@@ -1009,6 +1013,9 @@ BlobStyle _rebaseStyle(
       flow: colors((c) => c.flow),
       shimmer: colors((c) => c.shimmer),
       blendMode: colors((c) => c.blendMode),
+      glow: colors((c) => c.glow),
+      opacity: colors((c) => c.opacity),
+      rimLight: colors((c) => c.rimLight),
     ),
     interaction: BlobInteraction(
       gestures: interaction((i) => i.gestures),
@@ -1017,6 +1024,8 @@ BlobStyle _rebaseStyle(
       minScale: interaction((i) => i.minScale),
       maxScale: interaction((i) => i.maxScale),
       hitTestBehavior: interaction((i) => i.hitTestBehavior),
+      touchMode: interaction((i) => i.touchMode),
+      stickyDrag: interaction((i) => i.stickyDrag),
     ),
     performance: BlobPerformance(
       maxFrameRate: performance((p) => p.maxFrameRate),
