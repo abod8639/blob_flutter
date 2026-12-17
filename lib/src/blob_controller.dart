@@ -37,6 +37,7 @@ class BlobController extends ChangeNotifier {
   double _pointSize = 2.0;
   int _particleCount = 5000;
   BlobTopology _topology = BlobTopology.sphere;
+  BlobParticleShape _particleShape = BlobParticleShape.circle;
   double _scale = 1.0;
   double _minScale = 0.1;
   double _maxScale = 10.0;
@@ -78,6 +79,8 @@ class BlobController extends ChangeNotifier {
   bool _pinchToScale = true;
   bool _dragRotation = false;
   bool _hoverRotation = false;
+  BlobTouchMode _touchMode = BlobTouchMode.repel;
+  bool _stickyDrag = false;
 
   // ── Color & Shaders ───────────────────────────────────────────────────────
   bool _isRainbowMode = false;
@@ -86,6 +89,9 @@ class BlobController extends ChangeNotifier {
   double _waveIntensity = 1.0;
   Gradient? _gradient;
   BlendMode _blendMode = BlendMode.srcOver;
+  bool _glow = false;
+  double _opacity = 1.0;
+  double _rimLight = 0.0;
 
   // ── Playback State ────────────────────────────────────────────────────────
   bool _isPaused = false;
@@ -109,6 +115,8 @@ class BlobController extends ChangeNotifier {
   double _baseRotationY = 0.0;
   double _dragRotationX = 0.0;
   double _dragRotationY = 0.0;
+  double _stickyVelX = 0.0;
+  double _stickyVelY = 0.0;
 
   /// The configuration a plain `BlobController()` starts with: the library
   /// defaults, with pinch-to-zoom enabled as in earlier releases.
@@ -279,6 +287,7 @@ class BlobController extends ChangeNotifier {
               : BlobSize.fixed(_radius),
           particleCount: _particleCount,
           particleSize: _pointSize,
+          particleShape: _particleShape,
           topology: _topology,
           noise: BlobNoise.fromType(_noiseType, _customNoise),
           noiseFrequency: _noiseFrequency,
@@ -299,12 +308,18 @@ class BlobController extends ChangeNotifier {
                 flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
                 shimmer: _waveIntensity,
                 blendMode: _blendMode,
+                glow: _glow,
+                opacity: _opacity,
+                rimLight: _rimLight,
               )
             : BlobColors(
                 gradient: _gradient ?? BlobColors.defaultGradient,
                 flow: _isColorAnimated ? _colorAnimationSpeed : 0.0,
                 shimmer: _waveIntensity,
                 blendMode: _blendMode,
+                glow: _glow,
+                opacity: _opacity,
+                rimLight: _rimLight,
               ),
         interaction: BlobInteraction(
           enabled: _interactive,
@@ -316,6 +331,8 @@ class BlobController extends ChangeNotifier {
           reach: _touchRadiusFactor,
           minZoom: _minScale,
           maxZoom: _maxScale,
+          touchMode: _touchMode,
+          stickyDrag: _stickyDrag,
         ),
         performance: BlobPerformance(
           maxFps: _maxFps,
@@ -378,6 +395,7 @@ class BlobController extends ChangeNotifier {
         _radiusFactor = factor;
     }
     _pointSize = shape.particleSize;
+    _particleShape = shape.particleShape;
     _topology = shape.topology;
     _noiseType = shape.noise.type;
     // A function kept for a later switch to custom noise survives styles that
@@ -405,6 +423,9 @@ class BlobController extends ChangeNotifier {
     _waveIntensity = colors.shimmer;
     _isRainbowMode = colors.isRainbow;
     _blendMode = colors.blendMode;
+    _glow = colors.glow;
+    _opacity = colors.opacity;
+    _rimLight = colors.rimLight;
 
     final interaction = value.interaction;
     _interactive = interaction.enabled;
@@ -416,6 +437,8 @@ class BlobController extends ChangeNotifier {
     _touchRadiusFactor = interaction.reach;
     _minScale = interaction.minZoom;
     _maxScale = interaction.maxZoom;
+    _touchMode = interaction.touchMode;
+    _stickyDrag = interaction.stickyDrag;
     _scale = _scale.clamp(_minScale, _maxScale);
 
     final performance = value.performance;
@@ -642,8 +665,17 @@ class BlobController extends ChangeNotifier {
   /// Adds an angular velocity impulse from a drag gesture.
   /// Delta is in screen pixels — sensitivity is applied internally.
   void addRotationImpulse(Offset delta) {
-    _dragRotationX += delta.dy * 0.005;
-    _dragRotationY += delta.dx * 0.005;
+    final double dy = delta.dy * 0.005;
+    final double dx = delta.dx * 0.005;
+    if (_stickyDrag) {
+      _baseRotationX += dy;
+      _baseRotationY += dx;
+      _stickyVelX = dy * 0.5;
+      _stickyVelY = dx * 0.5;
+    } else {
+      _dragRotationX += dy;
+      _dragRotationY += dx;
+    }
     notifyListeners();
   }
 
@@ -655,9 +687,18 @@ class BlobController extends ChangeNotifier {
   /// 60 Hz frame, so the decay is scaled to keep the same feel on 90/120 Hz
   /// displays or when [maxFps] is set. When omitted, one 60 Hz frame is assumed.
   bool applyDamping([double? dt]) {
+    final double dtScale = dt == null ? 1.0 : dt * 60.0;
     final double factor = dt == null
         ? _dampingFactor
-        : math.pow(_dampingFactor, dt * 60.0).toDouble();
+        : math.pow(_dampingFactor, dtScale).toDouble();
+    if (_stickyDrag && (_stickyVelX != 0.0 || _stickyVelY != 0.0)) {
+      _baseRotationX += _stickyVelX * dtScale;
+      _baseRotationY += _stickyVelY * dtScale;
+      _stickyVelX *= factor;
+      _stickyVelY *= factor;
+      if (_stickyVelX.abs() < 0.0001) _stickyVelX = 0.0;
+      if (_stickyVelY.abs() < 0.0001) _stickyVelY = 0.0;
+    }
     _dragRotationX *= factor;
     _dragRotationY *= factor;
 
@@ -665,7 +706,10 @@ class BlobController extends ChangeNotifier {
     if (_dragRotationX.abs() < 0.0001) _dragRotationX = 0.0;
     if (_dragRotationY.abs() < 0.0001) _dragRotationY = 0.0;
 
-    return _dragRotationX != 0.0 || _dragRotationY != 0.0;
+    return _dragRotationX != 0.0 ||
+        _dragRotationY != 0.0 ||
+        _stickyVelX != 0.0 ||
+        _stickyVelY != 0.0;
   }
 
   // ── Resets ────────────────────────────────────────────────────────────────
@@ -675,11 +719,15 @@ class BlobController extends ChangeNotifier {
     if (_baseRotationX != 0.0 ||
         _baseRotationY != 0.0 ||
         _dragRotationX != 0.0 ||
-        _dragRotationY != 0.0) {
+        _dragRotationY != 0.0 ||
+        _stickyVelX != 0.0 ||
+        _stickyVelY != 0.0) {
       _baseRotationX = 0.0;
       _baseRotationY = 0.0;
       _dragRotationX = 0.0;
       _dragRotationY = 0.0;
+      _stickyVelX = 0.0;
+      _stickyVelY = 0.0;
       notifyListeners();
     }
   }
@@ -705,11 +753,15 @@ class BlobController extends ChangeNotifier {
     if (_baseRotationX != 0.0 ||
         _baseRotationY != 0.0 ||
         _dragRotationX != 0.0 ||
-        _dragRotationY != 0.0) {
+        _dragRotationY != 0.0 ||
+        _stickyVelX != 0.0 ||
+        _stickyVelY != 0.0) {
       _baseRotationX = 0.0;
       _baseRotationY = 0.0;
       _dragRotationX = 0.0;
       _dragRotationY = 0.0;
+      _stickyVelX = 0.0;
+      _stickyVelY = 0.0;
       changed = true;
     }
     if (changed) notifyListeners();
@@ -729,11 +781,15 @@ class BlobController extends ChangeNotifier {
     if (_baseRotationX != 0.0 ||
         _baseRotationY != 0.0 ||
         _dragRotationX != 0.0 ||
-        _dragRotationY != 0.0) {
+        _dragRotationY != 0.0 ||
+        _stickyVelX != 0.0 ||
+        _stickyVelY != 0.0) {
       _baseRotationX = 0.0;
       _baseRotationY = 0.0;
       _dragRotationX = 0.0;
       _dragRotationY = 0.0;
+      _stickyVelX = 0.0;
+      _stickyVelY = 0.0;
       changed = true;
     }
     if (_dispersion != 0.0) {
@@ -820,6 +876,24 @@ class BlobController extends ChangeNotifier {
 
   /// Base 3D geometry topology of the particle distribution.
   BlobTopology get topology => _topology;
+
+  /// Visual primitive shape used to render particles.
+  BlobParticleShape get particleShape => _particleShape;
+
+  /// Physical reaction mode for touch and hover interactions.
+  BlobTouchMode get touchMode => _touchMode;
+
+  /// Whether drag rotation stays at the rotated angle after release.
+  bool get stickyDrag => _stickyDrag;
+
+  /// Whether soft aura glow rendering is enabled.
+  bool get glow => _glow;
+
+  /// Global particle opacity multiplier in `[0.0, 1.0]`.
+  double get opacity => _opacity;
+
+  /// 3D Fresnel rim lighting intensity in `[0.0, 2.0]`.
+  double get rimLight => _rimLight;
 
   /// Total number of 3D particles distributed on the sphere.
   @Deprecated('Use style.shape.particleCount instead. Will be removed in 2.0.')
