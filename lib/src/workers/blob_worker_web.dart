@@ -117,6 +117,8 @@ class BlobWorker {
       viewDistance: p.viewDistance,
       noiseType: BlobNoiseType.values[p.noiseTypeIndex],
       touchRadiusFactor: p.touchRadiusFactor,
+      touchMode: BlobTouchMode.values[
+          p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
       startIndex: startIndex,
       stride: stride,
       depths: enableDepthSort ? _depths : null,
