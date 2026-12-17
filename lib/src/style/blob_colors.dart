@@ -48,12 +48,24 @@ class BlobColors with Diagnosticable {
   /// Canvas blend mode; [BlendMode.plus] or [BlendMode.screen] produce vibrant neon glows.
   final BlendMode blendMode;
 
+  /// Whether particles render with a soft luminous aura around each point.
+  final bool glow;
+
+  /// Global opacity multiplier in `[0.0, 1.0]`. Applied without `saveLayer` overhead.
+  final double opacity;
+
+  /// 3D Fresnel rim lighting intensity in `[0.0, 2.0]` applied by the GPU shader.
+  final double rimLight;
+
   /// Creates a color description.
   const BlobColors({
     Gradient gradient = defaultGradient,
     this.flow = 1.0,
     this.shimmer = 1.0,
     this.blendMode = BlendMode.srcOver,
+    this.glow = false,
+    this.opacity = 1.0,
+    this.rimLight = 0.0,
   })  : _customGradient = gradient,
         _linearColors = null,
         _linearBegin = null,
@@ -63,7 +75,11 @@ class BlobColors with Diagnosticable {
         assert(flow >= 0.0 && flow <= 5.0,
             "BlobColors: 'flow' must be in [0, 5]."),
         assert(shimmer >= 0.0 && shimmer <= 5.0,
-            "BlobColors: 'shimmer' must be in [0, 5].");
+            "BlobColors: 'shimmer' must be in [0, 5]."),
+        assert(opacity >= 0.0 && opacity <= 1.0,
+            "BlobColors: 'opacity' must be in [0, 1]."),
+        assert(rimLight >= 0.0 && rimLight <= 2.0,
+            "BlobColors: 'rimLight' must be in [0, 2].");
 
   /// A diagonal linear gradient through [colors].
   const BlobColors.linear(
@@ -73,6 +89,9 @@ class BlobColors with Diagnosticable {
     this.flow = 1.0,
     this.shimmer = 1.0,
     this.blendMode = BlendMode.srcOver,
+    this.glow = false,
+    this.opacity = 1.0,
+    this.rimLight = 0.0,
   })  : _customGradient = null,
         _linearColors = colors,
         _linearBegin = begin,
@@ -82,7 +101,11 @@ class BlobColors with Diagnosticable {
         assert(flow >= 0.0 && flow <= 5.0,
             "BlobColors: 'flow' must be in [0, 5]."),
         assert(shimmer >= 0.0 && shimmer <= 5.0,
-            "BlobColors: 'shimmer' must be in [0, 5].");
+            "BlobColors: 'shimmer' must be in [0, 5]."),
+        assert(opacity >= 0.0 && opacity <= 1.0,
+            "BlobColors: 'opacity' must be in [0, 1]."),
+        assert(rimLight >= 0.0 && rimLight <= 2.0,
+            "BlobColors: 'rimLight' must be in [0, 2].");
 
   /// A radial gradient through [colors], from the center outward.
   BlobColors.radial(
@@ -90,11 +113,17 @@ class BlobColors with Diagnosticable {
     double flow = 1.0,
     double shimmer = 1.0,
     BlendMode blendMode = BlendMode.srcOver,
+    bool glow = false,
+    double opacity = 1.0,
+    double rimLight = 0.0,
   }) : this(
           gradient: RadialGradient(colors: colors),
           flow: flow,
           shimmer: shimmer,
           blendMode: blendMode,
+          glow: glow,
+          opacity: opacity,
+          rimLight: rimLight,
         );
 
   /// A sweep gradient through [colors], around the vertical axis.
@@ -103,17 +132,26 @@ class BlobColors with Diagnosticable {
     double flow = 1.0,
     double shimmer = 1.0,
     BlendMode blendMode = BlendMode.srcOver,
+    bool glow = false,
+    double opacity = 1.0,
+    double rimLight = 0.0,
   }) : this(
           gradient: SweepGradient(colors: colors),
           flow: flow,
           shimmer: shimmer,
           blendMode: blendMode,
+          glow: glow,
+          opacity: opacity,
+          rimLight: rimLight,
         );
 
   /// A single solid color.
   const BlobColors.solid(
     Color color, {
     this.blendMode = BlendMode.srcOver,
+    this.glow = false,
+    this.opacity = 1.0,
+    this.rimLight = 0.0,
   })  : _customGradient = null,
         _linearColors = null,
         _linearBegin = null,
@@ -121,13 +159,20 @@ class BlobColors with Diagnosticable {
         _solidColor = color,
         flow = 0.0,
         shimmer = 0.0,
-        isRainbow = false;
+        isRainbow = false,
+        assert(opacity >= 0.0 && opacity <= 1.0,
+            "BlobColors: 'opacity' must be in [0, 1]."),
+        assert(rimLight >= 0.0 && rimLight <= 2.0,
+            "BlobColors: 'rimLight' must be in [0, 2].");
 
   /// Colors dynamically cycling through the rainbow.
   const BlobColors.rainbow({
     this.flow = 1.0,
     this.shimmer = 1.0,
     this.blendMode = BlendMode.srcOver,
+    this.glow = false,
+    this.opacity = 1.0,
+    this.rimLight = 0.0,
   })  : _customGradient = defaultGradient,
         _linearColors = null,
         _linearBegin = null,
@@ -137,7 +182,11 @@ class BlobColors with Diagnosticable {
         assert(flow >= 0.0 && flow <= 5.0,
             "BlobColors: 'flow' must be in [0, 5]."),
         assert(shimmer >= 0.0 && shimmer <= 5.0,
-            "BlobColors: 'shimmer' must be in [0, 5].");
+            "BlobColors: 'shimmer' must be in [0, 5]."),
+        assert(opacity >= 0.0 && opacity <= 1.0,
+            "BlobColors: 'opacity' must be in [0, 1]."),
+        assert(rimLight >= 0.0 && rimLight <= 2.0,
+            "BlobColors: 'rimLight' must be in [0, 2].");
 
   /// Creates a copy with the given fields replaced.
   BlobColors copyWith({
@@ -145,12 +194,18 @@ class BlobColors with Diagnosticable {
     double? flow,
     double? shimmer,
     BlendMode? blendMode,
+    bool? glow,
+    double? opacity,
+    double? rimLight,
   }) {
     if (isRainbow && gradient == null) {
       return BlobColors.rainbow(
         flow: flow ?? this.flow,
         shimmer: shimmer ?? this.shimmer,
         blendMode: blendMode ?? this.blendMode,
+        glow: glow ?? this.glow,
+        opacity: opacity ?? this.opacity,
+        rimLight: rimLight ?? this.rimLight,
       );
     }
     return BlobColors(
@@ -158,6 +213,9 @@ class BlobColors with Diagnosticable {
       flow: flow ?? this.flow,
       shimmer: shimmer ?? this.shimmer,
       blendMode: blendMode ?? this.blendMode,
+      glow: glow ?? this.glow,
+      opacity: opacity ?? this.opacity,
+      rimLight: rimLight ?? this.rimLight,
     );
   }
 
@@ -170,6 +228,9 @@ class BlobColors with Diagnosticable {
         flow: _lerp(a.flow, b.flow, t),
         shimmer: _lerp(a.shimmer, b.shimmer, t),
         blendMode: _pick(a.blendMode, b.blendMode, t),
+        glow: _pick(a.glow, b.glow, t),
+        opacity: _lerp(a.opacity, b.opacity, t),
+        rimLight: _lerp(a.rimLight, b.rimLight, t),
       );
     }
     return BlobColors(
@@ -177,6 +238,9 @@ class BlobColors with Diagnosticable {
       flow: _lerp(a.flow, b.flow, t),
       shimmer: _lerp(a.shimmer, b.shimmer, t),
       blendMode: _pick(a.blendMode, b.blendMode, t),
+      glow: _pick(a.glow, b.glow, t),
+      opacity: _lerp(a.opacity, b.opacity, t),
+      rimLight: _lerp(a.rimLight, b.rimLight, t),
     );
   }
 
@@ -187,7 +251,10 @@ class BlobColors with Diagnosticable {
     if (flow != other.flow ||
         shimmer != other.shimmer ||
         isRainbow != other.isRainbow ||
-        blendMode != other.blendMode) {
+        blendMode != other.blendMode ||
+        glow != other.glow ||
+        opacity != other.opacity ||
+        rimLight != other.rimLight) {
       return false;
     }
     if (_solidColor != null && other._solidColor != null) {
@@ -204,7 +271,7 @@ class BlobColors with Diagnosticable {
   @override
   int get hashCode {
     if (_solidColor != null) {
-      return Object.hash(_solidColor, blendMode);
+      return Object.hash(_solidColor, blendMode, glow, opacity, rimLight);
     }
     final linearColors = _linearColors;
     if (linearColors != null) {
@@ -216,9 +283,21 @@ class BlobColors with Diagnosticable {
         shimmer,
         isRainbow,
         blendMode,
+        glow,
+        opacity,
+        rimLight,
       );
     }
-    return Object.hash(gradient, flow, shimmer, isRainbow, blendMode);
+    return Object.hash(
+      gradient,
+      flow,
+      shimmer,
+      isRainbow,
+      blendMode,
+      glow,
+      opacity,
+      rimLight,
+    );
   }
 
   @override
@@ -229,6 +308,9 @@ class BlobColors with Diagnosticable {
       ..add(DoubleProperty('flow', flow))
       ..add(DoubleProperty('shimmer', shimmer))
       ..add(FlagProperty('isRainbow', value: isRainbow, ifTrue: 'rainbow'))
-      ..add(EnumProperty<BlendMode>('blendMode', blendMode));
+      ..add(EnumProperty<BlendMode>('blendMode', blendMode))
+      ..add(FlagProperty('glow', value: glow, ifTrue: 'glow'))
+      ..add(DoubleProperty('opacity', opacity))
+      ..add(DoubleProperty('rimLight', rimLight));
   }
 }
