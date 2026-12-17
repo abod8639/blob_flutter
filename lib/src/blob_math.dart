@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'blob_audio.dart';
 import 'blob_noise_type.dart';
+import 'style/blob_interaction.dart' show BlobTouchMode;
 import 'style/blob_shape.dart' show BlobTopology;
 
 /// Function signature for a single-particle noise displacement function.
@@ -702,6 +703,7 @@ class BlobMath {
     BlobNoiseType noiseType = BlobNoiseType.harmonic,
     BlobCustomNoiseFunction? customNoise,
     double touchRadiusFactor = 1.0,
+    BlobTouchMode touchMode = BlobTouchMode.repel,
     int startIndex = 0,
     int stride = 1,
     Float32List? depths,
@@ -907,39 +909,108 @@ class BlobMath {
           final double screenX = centerX + rx * baseScale2;
           final double screenY = centerY + ry * baseScale2;
 
-          double extraPush = 0.0;
-          if (hasPointers) {
-            if (screenX >= touchMinX &&
-                screenX <= touchMaxX &&
-                screenY >= touchMinY &&
-                screenY <= touchMaxY) {
-              for (int t = 0; t < touchCount; t++) {
-                final double touchDx = activeTouches[t * 2];
-                final double touchDy = activeTouches[t * 2 + 1];
-                final double dx = screenX - touchDx;
-                final double dy = screenY - touchDy;
-                final double distSq = dx * dx + dy * dy;
-                if (distSq < effectiveTouchRadiusSq) {
-                  final double normDistSq = distSq / effectiveTouchRadiusSq;
-                  final double influence = 1.0 - normDistSq;
-                  final double smoothInfluence = influence * influence;
-                  extraPush += dispersion * smoothInfluence * 2.5;
+          final int outIndex = i * 2;
+          if (touchMode == BlobTouchMode.repel) {
+            double extraPush = 0.0;
+            if (hasPointers) {
+              if (screenX >= touchMinX &&
+                  screenX <= touchMaxX &&
+                  screenY >= touchMinY &&
+                  screenY <= touchMaxY) {
+                for (int t = 0; t < touchCount; t++) {
+                  final double dx = screenX - activeTouches[t * 2];
+                  final double dy = screenY - activeTouches[t * 2 + 1];
+                  final double distSq = dx * dx + dy * dy;
+                  if (distSq < effectiveTouchRadiusSq) {
+                    final double normDistSq = distSq / effectiveTouchRadiusSq;
+                    final double influence = 1.0 - normDistSq;
+                    final double smoothInfluence = influence * influence;
+                    extraPush += dispersion * smoothInfluence * 2.5;
+                  }
                 }
               }
+            } else if (dispersion > 0.0) {
+              extraPush = dispersion;
             }
-          } else if (dispersion > 0.0) {
-            extraPush = dispersion;
-          }
-
-          final int outIndex = i * 2;
-          if (extraPush > 0.0) {
-            final double pushScale = 1.0 + (extraPush > 4.0 ? 4.0 : extraPush);
-            final double scaledBase = baseScale2 * pushScale;
-            projectedPoints[outIndex] = centerX + rx * scaledBase;
-            projectedPoints[outIndex + 1] = centerY + ry * scaledBase;
+            if (extraPush > 0.0) {
+              final double pushScale =
+                  1.0 + (extraPush > 4.0 ? 4.0 : extraPush);
+              final double scaledBase = baseScale2 * pushScale;
+              projectedPoints[outIndex] = centerX + rx * scaledBase;
+              projectedPoints[outIndex + 1] = centerY + ry * scaledBase;
+            } else {
+              projectedPoints[outIndex] = screenX;
+              projectedPoints[outIndex + 1] = screenY;
+            }
+          } else if (touchMode == BlobTouchMode.attract) {
+            double outX = screenX;
+            double outY = screenY;
+            if (hasPointers) {
+              if (screenX >= touchMinX &&
+                  screenX <= touchMaxX &&
+                  screenY >= touchMinY &&
+                  screenY <= touchMaxY) {
+                for (int t = 0; t < touchCount; t++) {
+                  final double tx = activeTouches[t * 2];
+                  final double ty = activeTouches[t * 2 + 1];
+                  final double dx = tx - outX;
+                  final double dy = ty - outY;
+                  final double distSq = dx * dx + dy * dy;
+                  if (distSq < effectiveTouchRadiusSq) {
+                    final double influence =
+                        1.0 - (distSq / effectiveTouchRadiusSq);
+                    final double pull =
+                        (dispersion * influence * influence * 0.65)
+                            .clamp(0.0, 0.9);
+                    outX += dx * pull;
+                    outY += dy * pull;
+                  }
+                }
+              }
+            } else if (dispersion > 0.0) {
+              final double contract = 1.0 / (1.0 + dispersion * 0.5);
+              outX = centerX + (screenX - centerX) * contract;
+              outY = centerY + (screenY - centerY) * contract;
+            }
+            projectedPoints[outIndex] = outX;
+            projectedPoints[outIndex + 1] = outY;
           } else {
-            projectedPoints[outIndex] = screenX;
-            projectedPoints[outIndex + 1] = screenY;
+            double outX = screenX;
+            double outY = screenY;
+            if (hasPointers) {
+              if (screenX >= touchMinX &&
+                  screenX <= touchMaxX &&
+                  screenY >= touchMinY &&
+                  screenY <= touchMaxY) {
+                for (int t = 0; t < touchCount; t++) {
+                  final double tx = activeTouches[t * 2];
+                  final double ty = activeTouches[t * 2 + 1];
+                  final double dx = outX - tx;
+                  final double dy = outY - ty;
+                  final double distSq = dx * dx + dy * dy;
+                  if (distSq < effectiveTouchRadiusSq) {
+                    final double influence =
+                        1.0 - (distSq / effectiveTouchRadiusSq);
+                    final double angle =
+                        dispersion * influence * influence * 2.2;
+                    final double c = cos(angle);
+                    final double s = sin(angle);
+                    outX = tx + (dx * c - dy * s);
+                    outY = ty + (dx * s + dy * c);
+                  }
+                }
+              }
+            } else if (dispersion > 0.0) {
+              final double dx = screenX - centerX;
+              final double dy = screenY - centerY;
+              final double angle = dispersion * 1.5;
+              final double c = cos(angle);
+              final double s = sin(angle);
+              outX = centerX + (dx * c - dy * s);
+              outY = centerY + (dx * s + dy * c);
+            }
+            projectedPoints[outIndex] = outX;
+            projectedPoints[outIndex + 1] = outY;
           }
         }
       }
@@ -1012,39 +1083,107 @@ class BlobMath {
         final double screenX = centerX + rx * baseScale2;
         final double screenY = centerY + ry * baseScale2;
 
-        double extraPush = 0.0;
-        if (hasPointers) {
-          if (screenX >= touchMinX &&
-              screenX <= touchMaxX &&
-              screenY >= touchMinY &&
-              screenY <= touchMaxY) {
-            for (int t = 0; t < touchCount; t++) {
-              final double touchDx = activeTouches[t * 2];
-              final double touchDy = activeTouches[t * 2 + 1];
-              final double dx = screenX - touchDx;
-              final double dy = screenY - touchDy;
-              final double distSq = dx * dx + dy * dy;
-              if (distSq < effectiveTouchRadiusSq) {
-                final double normDistSq = distSq / effectiveTouchRadiusSq;
-                final double influence = 1.0 - normDistSq;
-                final double smoothInfluence = influence * influence;
-                extraPush += dispersion * smoothInfluence * 2.5;
+        final int outIndex = i * 2;
+        if (touchMode == BlobTouchMode.repel) {
+          double extraPush = 0.0;
+          if (hasPointers) {
+            if (screenX >= touchMinX &&
+                screenX <= touchMaxX &&
+                screenY >= touchMinY &&
+                screenY <= touchMaxY) {
+              for (int t = 0; t < touchCount; t++) {
+                final double dx = screenX - activeTouches[t * 2];
+                final double dy = screenY - activeTouches[t * 2 + 1];
+                final double distSq = dx * dx + dy * dy;
+                if (distSq < effectiveTouchRadiusSq) {
+                  final double normDistSq = distSq / effectiveTouchRadiusSq;
+                  final double influence = 1.0 - normDistSq;
+                  final double smoothInfluence = influence * influence;
+                  extraPush += dispersion * smoothInfluence * 2.5;
+                }
               }
             }
+          } else if (dispersion > 0.0) {
+            extraPush = dispersion;
           }
-        } else if (dispersion > 0.0) {
-          extraPush = dispersion;
-        }
-
-        final int outIndex = i * 2;
-        if (extraPush > 0.0) {
-          final double pushScale = 1.0 + (extraPush > 4.0 ? 4.0 : extraPush);
-          final double scaledBase = baseScale2 * pushScale;
-          projectedPoints[outIndex] = centerX + rx * scaledBase;
-          projectedPoints[outIndex + 1] = centerY + ry * scaledBase;
+          if (extraPush > 0.0) {
+            final double pushScale = 1.0 + (extraPush > 4.0 ? 4.0 : extraPush);
+            final double scaledBase = baseScale2 * pushScale;
+            projectedPoints[outIndex] = centerX + rx * scaledBase;
+            projectedPoints[outIndex + 1] = centerY + ry * scaledBase;
+          } else {
+            projectedPoints[outIndex] = screenX;
+            projectedPoints[outIndex + 1] = screenY;
+          }
+        } else if (touchMode == BlobTouchMode.attract) {
+          double outX = screenX;
+          double outY = screenY;
+          if (hasPointers) {
+            if (screenX >= touchMinX &&
+                screenX <= touchMaxX &&
+                screenY >= touchMinY &&
+                screenY <= touchMaxY) {
+              for (int t = 0; t < touchCount; t++) {
+                final double tx = activeTouches[t * 2];
+                final double ty = activeTouches[t * 2 + 1];
+                final double dx = tx - outX;
+                final double dy = ty - outY;
+                final double distSq = dx * dx + dy * dy;
+                if (distSq < effectiveTouchRadiusSq) {
+                  final double influence =
+                      1.0 - (distSq / effectiveTouchRadiusSq);
+                  final double pull =
+                      (dispersion * influence * influence * 0.65)
+                          .clamp(0.0, 0.9);
+                  outX += dx * pull;
+                  outY += dy * pull;
+                }
+              }
+            }
+          } else if (dispersion > 0.0) {
+            final double contract = 1.0 / (1.0 + dispersion * 0.5);
+            outX = centerX + (screenX - centerX) * contract;
+            outY = centerY + (screenY - centerY) * contract;
+          }
+          projectedPoints[outIndex] = outX;
+          projectedPoints[outIndex + 1] = outY;
         } else {
-          projectedPoints[outIndex] = screenX;
-          projectedPoints[outIndex + 1] = screenY;
+          double outX = screenX;
+          double outY = screenY;
+          if (hasPointers) {
+            if (screenX >= touchMinX &&
+                screenX <= touchMaxX &&
+                screenY >= touchMinY &&
+                screenY <= touchMaxY) {
+              for (int t = 0; t < touchCount; t++) {
+                final double tx = activeTouches[t * 2];
+                final double ty = activeTouches[t * 2 + 1];
+                final double dx = outX - tx;
+                final double dy = outY - ty;
+                final double distSq = dx * dx + dy * dy;
+                if (distSq < effectiveTouchRadiusSq) {
+                  final double influence =
+                      1.0 - (distSq / effectiveTouchRadiusSq);
+                  final double angle =
+                      dispersion * influence * influence * 2.2;
+                  final double c = cos(angle);
+                  final double s = sin(angle);
+                  outX = tx + (dx * c - dy * s);
+                  outY = ty + (dx * s + dy * c);
+                }
+              }
+            }
+          } else if (dispersion > 0.0) {
+            final double dx = screenX - centerX;
+            final double dy = screenY - centerY;
+            final double angle = dispersion * 1.5;
+            final double c = cos(angle);
+            final double s = sin(angle);
+            outX = centerX + (dx * c - dy * s);
+            outY = centerY + (dx * s + dy * c);
+          }
+          projectedPoints[outIndex] = outX;
+          projectedPoints[outIndex + 1] = outY;
         }
       }
     }
