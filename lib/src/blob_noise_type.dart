@@ -37,4 +37,10 @@ enum BlobNoiseType {
   /// Evaluates custom displacement using a provided `BlobCustomNoiseFunction`,
   /// giving full freedom to define custom mathematical 3D deformations.
   custom,
+
+  /// Faceted crystalline ridges built from three inexpensive harmonic waves.
+  crystalline,
+
+  /// Soft, layered cloud-like surface built from a small harmonic stack.
+  nebula,
 }
