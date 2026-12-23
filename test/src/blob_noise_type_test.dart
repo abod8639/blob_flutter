@@ -3,8 +3,8 @@ import 'package:blob_flutter/src/blob_noise_type.dart';
 
 void main() {
   group('BlobNoiseType Enum Tests', () {
-    test('contains exact 9 noise algorithm types', () {
-      expect(BlobNoiseType.values.length, 9);
+    test('contains exact 11 noise algorithm types', () {
+      expect(BlobNoiseType.values.length, 11);
       expect(BlobNoiseType.values, [
         BlobNoiseType.harmonic,
         BlobNoiseType.spiky,
@@ -15,6 +15,8 @@ void main() {
         BlobNoiseType.simplex,
         BlobNoiseType.wave,
         BlobNoiseType.custom,
+        BlobNoiseType.crystalline,
+        BlobNoiseType.nebula,
       ]);
     });
 
@@ -28,6 +30,8 @@ void main() {
       expect(BlobNoiseType.simplex.index, 6);
       expect(BlobNoiseType.wave.index, 7);
       expect(BlobNoiseType.custom.index, 8);
+      expect(BlobNoiseType.crystalline.index, 9);
+      expect(BlobNoiseType.nebula.index, 10);
     });
 
     test('recovers enum correctly from integer index', () {
@@ -46,6 +50,8 @@ void main() {
       expect(BlobNoiseType.simplex.name, 'simplex');
       expect(BlobNoiseType.wave.name, 'wave');
       expect(BlobNoiseType.custom.name, 'custom');
+      expect(BlobNoiseType.crystalline.name, 'crystalline');
+      expect(BlobNoiseType.nebula.name, 'nebula');
     });
   });
 }
