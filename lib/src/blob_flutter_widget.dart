@@ -537,6 +537,8 @@ class BlobFlutter extends StatefulWidget {
     if (w._depthCueingFactor != null) list.add('depthCueingFactor');
     if (w._blendMode != null) list.add('blendMode');
     if (w._maxFps != null) list.add('maxFps');
+    if (w._interactive != null) list.add('interactive');
+    if (w._hitTestBehavior != null) list.add('hitTestBehavior');
     return list;
   }
 

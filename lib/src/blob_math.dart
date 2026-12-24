@@ -388,6 +388,34 @@ class BlobMath {
     return displacement.clamp(0.1, 4.0);
   }
 
+  // Three harmonic evaluations create sharp, faceted ridges without the
+  // neighborhood searches used by cellular noise or the four-corner simplex
+  // evaluation. This keeps the cost close to the existing spiky model.
+  static double _crystallineNoise(double px, double py, double pz, double f,
+      double time, double time15, double blobiness) {
+    final double wave = (sin(px * 3.2 * f + time * 0.35) +
+            sin(py * 3.2 * f - time15 * 0.35) +
+            cos(pz * 3.2 * f + time * 0.25)) *
+        0.3333333333333333;
+    final double ridge = 1.0 - wave.abs();
+    final double facet = ridge * ridge;
+    return 1.0 + (facet - 0.22) * 0.72 * blobiness;
+  }
+
+  // A compact six-wave stack gives the sphere broad cloudy forms plus finer
+  // detail. It uses no allocations, square roots, or simplex lattice lookups.
+  static double _nebulaNoise(double px, double py, double pz, double f,
+      double time, double time15, double blobiness) {
+    final double broad = sin(px * 1.8 * f + time * 0.45) *
+        cos(py * 2.1 * f - time * 0.35);
+    final double detail = sin(py * 3.7 * f + pz * 1.3 * f + time15 * 0.5) *
+        cos(pz * 3.4 * f - px * 1.2 * f - time * 0.4);
+    final double fine = sin((px - pz) * 6.0 * f + time * 0.3) *
+        cos((py + pz) * 5.5 * f - time15 * 0.3);
+    return 1.0 + (broad * 0.52 + detail * 0.30 + fine * 0.12) *
+        0.42 * blobiness;
+  }
+
   /// Returns the noise function matching [type].
   ///
   /// Called **once per frame**, before the particle loop, so that the inner
@@ -411,6 +439,10 @@ class BlobMath {
         return _simplexNoise;
       case BlobNoiseType.wave:
         return _waveNoise;
+      case BlobNoiseType.crystalline:
+        return _crystallineNoise;
+      case BlobNoiseType.nebula:
+        return _nebulaNoise;
       case BlobNoiseType.custom:
         if (customNoise != null) {
           return (px, py, pz, f, time, time15, blobiness) {
@@ -796,16 +828,95 @@ class BlobMath {
     if (cached) {
       if (isWave) {
         final int lastRow = count - (waveRows - 1) * waveCols;
+        final double invRows = waveRows > 1 ? 2.0 / (waveRows - 1) : 0.0;
+        int r = startIndex ~/ waveCols;
+        int c = startIndex % waveCols;
         for (int i = startIndex; i < count; i += stride) {
-          final int r = i ~/ waveCols;
-          final int c = i % waveCols;
           final int ptsInRow = (r == waveRows - 1) ? lastRow : waveCols;
           final double u =
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
-          final double v =
-              waveRows > 1 ? (r / (waveRows - 1)) * 2.0 - 1.0 : 0.0;
+          final double v = waveRows > 1 ? r * invRows - 1.0 : 0.0;
           cache[i] =
               _waveDisplacement(audioField, u, v, f, time, time15, blobiness);
+          c += stride;
+          while (c >= waveCols && r < waveRows - 1) {
+            c -= waveCols;
+            r++;
+          }
+        }
+      } else if (audioField == null && noiseType != BlobNoiseType.custom) {
+        // Specialized per-noise loops eliminate indirect function calls so
+        // Dart AOT & Wasm inline trig directly inside each hot loop.
+        switch (noiseType) {
+          case BlobNoiseType.harmonic:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _harmonicNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.spiky:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _spikyNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.fractal:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _fractalNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.cellular:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _cellularNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.vortex:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _vortexNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.sphericalHarmonics:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _sphericalHarmonicsNoise(
+                  baseSphere[base],
+                  baseSphere[base + 1],
+                  baseSphere[base + 2],
+                  f,
+                  time,
+                  time15,
+                  blobiness);
+            }
+          case BlobNoiseType.simplex:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _simplexNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.crystalline:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _crystallineNoise(
+                  baseSphere[base],
+                  baseSphere[base + 1],
+                  baseSphere[base + 2],
+                  f,
+                  time,
+                  time15,
+                  blobiness);
+            }
+          case BlobNoiseType.nebula:
+            for (int i = startIndex; i < count; i += stride) {
+              final int base = i * 3;
+              cache[i] = _nebulaNoise(baseSphere[base], baseSphere[base + 1],
+                  baseSphere[base + 2], f, time, time15, blobiness);
+            }
+          case BlobNoiseType.wave:
+          case BlobNoiseType.custom:
+            break;
         }
       } else {
         for (int i = startIndex; i < count; i += stride) {
@@ -831,17 +942,18 @@ class BlobMath {
       final int cols = waveCols;
       final int rows = waveRows;
       final int lastRowPts = count - (rows - 1) * cols;
+      final double invRows = rows > 1 ? 2.0 / (rows - 1) : 0.0;
 
       if (!hasInteraction) {
-        // Fast path for wave (no touch / dispersion)
+        // Fast path for wave (no touch / dispersion, no per-particle ~/ or %)
+        int r = projectStart ~/ cols;
+        int c = projectStart % cols;
         for (int i = projectStart; i < count; i += projectStride) {
-          final int r = i ~/ cols;
-          final int c = i % cols;
           final int ptsInRow = (r == rows - 1) ? lastRowPts : cols;
 
           final double u =
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
-          final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
+          final double v = rows > 1 ? r * invRows - 1.0 : 0.0;
 
           final double h = cached
               ? cache[i]
@@ -870,17 +982,29 @@ class BlobMath {
           final int outIndex = i * 2;
           projectedPoints[outIndex] = centerX + rx * baseScale2;
           projectedPoints[outIndex + 1] = centerY + ry * baseScale2;
+
+          c += projectStride;
+          while (c >= cols && r < rows - 1) {
+            c -= cols;
+            r++;
+          }
         }
       } else {
-        // Interactive path for wave (touch interaction & dispersion)
+        // Interactive path for wave (touch interaction & dispersion, no ~/ or %)
+        int r = projectStart ~/ cols;
+        int c = projectStart % cols;
         for (int i = projectStart; i < count; i += projectStride) {
-          final int r = i ~/ cols;
-          final int c = i % cols;
           final int ptsInRow = (r == rows - 1) ? lastRowPts : cols;
 
           final double u =
               ptsInRow > 1 ? (c / (ptsInRow - 1)) * 2.0 - 1.0 : 0.0;
-          final double v = rows > 1 ? (r / (rows - 1)) * 2.0 - 1.0 : 0.0;
+          final double v = rows > 1 ? r * invRows - 1.0 : 0.0;
+
+          c += projectStride;
+          while (c >= cols && r < rows - 1) {
+            c -= cols;
+            r++;
+          }
 
           final double h = cached
               ? cache[i]
@@ -1016,38 +1140,218 @@ class BlobMath {
       }
     } else if (!hasInteraction) {
       // ── Ultra-Fast Path (Zero touch / dispersion branches - 99.9% of frames) ──
-      for (int i = projectStart; i < count; i += projectStride) {
-        final int base = i * 3;
-        double px = baseSphere[base];
-        double py = baseSphere[base + 1];
-        double pz = baseSphere[base + 2];
-
-        final double displacement = cached
-            ? cache[i]
-            : _sphereDisplacement(
-                noise, audioField, px, py, pz, f, time, time15, blobiness);
-        px *= displacement;
-        py *= displacement;
-        pz *= displacement;
-
-        final double rx = px * m00 + pz * m02;
-        final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-        final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
-        if (depths != null) {
-          depths[i] = rz;
+      if (!cached && audioField == null && noiseType != BlobNoiseType.custom) {
+        // Inline-friendly specialized loop per noise type (eliminates indirect calls).
+        switch (noiseType) {
+          case BlobNoiseType.harmonic:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _harmonicNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.simplex:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _simplexNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.spiky:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _spikyNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.fractal:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _fractalNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.cellular:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _cellularNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.vortex:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _vortexNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.sphericalHarmonics:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _sphericalHarmonicsNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.crystalline:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _crystallineNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.nebula:
+            for (int i = projectStart; i < count; i += projectStride) {
+              final int base = i * 3;
+              final double bx = baseSphere[base];
+              final double by = baseSphere[base + 1];
+              final double bz = baseSphere[base + 2];
+              final double d = _nebulaNoise(bx, by, bz, f, time, time15, blobiness);
+              final double px = bx * d, py = by * d, pz = bz * d;
+              final double rx = px * m00 + pz * m02;
+              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              if (depths != null) depths[i] = rz;
+              double safeZ = viewDistance + rz;
+              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              final double s = focalLength / safeZ;
+              final int o = i * 2;
+              projectedPoints[o] = centerX + rx * s;
+              projectedPoints[o + 1] = centerY + ry * s;
+            }
+          case BlobNoiseType.wave:
+          case BlobNoiseType.custom:
+            break;
         }
+      } else {
+        for (int i = projectStart; i < count; i += projectStride) {
+          final int base = i * 3;
+          double px = baseSphere[base];
+          double py = baseSphere[base + 1];
+          double pz = baseSphere[base + 2];
 
-        double safeZ = viewDistance + rz;
-        if (safeZ < 0.65) {
-          safeZ = 0.65;
-        } else if (safeZ > 20.0) {
-          safeZ = 20.0;
+          final double displacement = cached
+              ? cache[i]
+              : _sphereDisplacement(
+                  noise, audioField, px, py, pz, f, time, time15, blobiness);
+          px *= displacement;
+          py *= displacement;
+          pz *= displacement;
+
+          final double rx = px * m00 + pz * m02;
+          final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+          final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+          if (depths != null) {
+            depths[i] = rz;
+          }
+
+          double safeZ = viewDistance + rz;
+          if (safeZ < 0.65) {
+            safeZ = 0.65;
+          } else if (safeZ > 20.0) {
+            safeZ = 20.0;
+          }
+          final double baseScale2 = focalLength / safeZ;
+
+          final int outIndex = i * 2;
+          projectedPoints[outIndex] = centerX + rx * baseScale2;
+          projectedPoints[outIndex + 1] = centerY + ry * baseScale2;
         }
-        final double baseScale2 = focalLength / safeZ;
-
-        final int outIndex = i * 2;
-        projectedPoints[outIndex] = centerX + rx * baseScale2;
-        projectedPoints[outIndex + 1] = centerY + ry * baseScale2;
       }
     } else {
       // ── Interactive Path (Touch / Dispersion Active) ──
@@ -1281,9 +1585,9 @@ class BlobMath {
 class _AudioField {
   _AudioField(Float32List a, double m00, double m02, double m10, double m11,
       double m12, double m20, double m21, double m22)
-      : _bass = a[BlobAudioLayout.bass] * 0.12,
-        _mid = a[BlobAudioLayout.mid] * 0.09,
-        _treble = a[BlobAudioLayout.treble] * 0.05,
+      : bass = a[BlobAudioLayout.bass] * 0.12,
+        mid = a[BlobAudioLayout.mid] * 0.09,
+        treble = a[BlobAudioLayout.treble] * 0.05,
         _t = a[BlobAudioLayout.clock] {
     for (int k = 0; k < BlobAudioLayout.maxPulses; k++) {
       final int o = BlobAudioLayout.pulses + k * BlobAudioLayout.pulseStride;
@@ -1294,55 +1598,55 @@ class _AudioField {
       final double amp = strength *
           0.11 *
           exp(-age * 2.2) *
-          (age < _attack ? age / _attack : 1.0);
+          (age < attack ? age / attack : 1.0);
       if (amp < 1e-4) continue;
       // View-space origin (towards the camera is -z) into object space: Rᵀv.
       final double vx = a[o + 2], vy = a[o + 3];
       final double inv = 1.0 / sqrt(vx * vx + vy * vy + 1.0);
       final double x = vx * inv, y = vy * inv, z = -inv;
-      final int n = _pulseCount++;
-      _ox[n] = m00 * x + m10 * y + m20 * z;
-      _oy[n] = m11 * y + m21 * z;
-      _oz[n] = m02 * x + m12 * y + m22 * z;
-      _front[n] = 0.12 + age * _waveSpeed;
+      final int n = pulseCount++;
+      ox[n] = m00 * x + m10 * y + m20 * z;
+      oy[n] = m11 * y + m21 * z;
+      oz[n] = m02 * x + m12 * y + m22 * z;
+      front[n] = 0.12 + age * waveSpeed;
       _amp[n] = amp;
     }
   }
 
-  static const double _attack = 0.04;
+  static const double attack = 0.04;
 
   /// Angular speed of a beat ring (radians per second): it reaches the
   /// silhouette in about half a second.
-  static const double _waveSpeed = 2.6;
+  static const double waveSpeed = 2.6;
 
   /// Angular half-width of a beat ring.
-  static const double _ringWidth = 0.3;
+  static const double ringWidth = 0.3;
 
-  final double _bass;
-  final double _mid;
-  final double _treble;
+  final double bass;
+  final double mid;
+  final double treble;
   final double _t;
-  int _pulseCount = 0;
-  final Float64List _ox = Float64List(BlobAudioLayout.maxPulses);
-  final Float64List _oy = Float64List(BlobAudioLayout.maxPulses);
-  final Float64List _oz = Float64List(BlobAudioLayout.maxPulses);
-  final Float64List _front = Float64List(BlobAudioLayout.maxPulses);
+  int pulseCount = 0;
+  final Float64List ox = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List oy = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List oz = Float64List(BlobAudioLayout.maxPulses);
+  final Float64List front = Float64List(BlobAudioLayout.maxPulses);
   final Float64List _amp = Float64List(BlobAudioLayout.maxPulses);
 
-  double _bands(double x, double y, double z) {
+  double bands(double x, double y, double z) {
     final double t = _t;
     double d = 0.0;
-    if (_bass > 0.0) {
+    if (bass > 0.0) {
       // Mostly a swell, with a broad bulge drifting around the body.
       final double lobe =
           0.6 * sin(1.7 * x + 0.9 * t) + 0.4 * cos(1.9 * y + 1.2 * z - 0.7 * t);
-      d += _bass * (0.55 + 0.45 * lobe);
+      d += bass * (0.55 + 0.45 * lobe);
     }
-    if (_mid > 0.0) {
-      d += _mid * sin(3.3 * x + 2.0 * z + 1.7 * t) * cos(2.9 * y - 1.3 * t);
+    if (mid > 0.0) {
+      d += mid * sin(3.3 * x + 2.0 * z + 1.7 * t) * cos(2.9 * y - 1.3 * t);
     }
-    if (_treble > 0.0) {
-      d += _treble *
+    if (treble > 0.0) {
+      d += treble *
           sin(9.0 * x + 4.3 * t) *
           sin(8.0 * y - 3.7 * t) *
           sin(9.5 * z + 5.1 * t);
@@ -1352,8 +1656,8 @@ class _AudioField {
 
   /// Ricker ("Mexican hat") profile: a crest with a shallow trough on
   /// either side, which reads as a ripple instead of a bump.
-  static double _ring(double angle, double front, double amp) {
-    final double s = (angle - front) / _ringWidth;
+  double ring(double angle, double front, double amp) {
+    final double s = (angle - front) / ringWidth;
     if (s > 3.0 || s < -3.0) return 0.0;
     final double s2 = s * s;
     return amp * (1.0 - 2.0 * s2) * exp(-s2);
@@ -1366,12 +1670,12 @@ class _AudioField {
     final double nx = x * invLen;
     final double ny = y * invLen;
     final double nz = z * invLen;
-    double d = _bands(nx, ny, nz);
-    for (int k = 0; k < _pulseCount; k++) {
-      double c = nx * _ox[k] + ny * _oy[k] + nz * _oz[k];
+    double d = bands(nx, ny, nz);
+    for (int k = 0; k < pulseCount; k++) {
+      double c = nx * ox[k] + ny * oy[k] + nz * oz[k];
       if (c > 1.0) c = 1.0;
       if (c < -1.0) c = -1.0;
-      d += _ring(acos(c), _front[k], _amp[k]);
+      d += ring(acos(c), front[k], _amp[k]);
     }
     return d;
   }
@@ -1379,11 +1683,11 @@ class _AudioField {
   /// Height offset for the wave carpet at grid position ([u], [v]); beat
   /// rings spread from the carpet's centre.
   double carpet(double u, double v) {
-    double d = _bands(u, v, 0.0);
-    if (_pulseCount > 0) {
+    double d = bands(u, v, 0.0);
+    if (pulseCount > 0) {
       final double angle = sqrt(u * u + v * v) * 1.3;
-      for (int k = 0; k < _pulseCount; k++) {
-        d += _ring(angle, _front[k], _amp[k]);
+      for (int k = 0; k < pulseCount; k++) {
+        d += ring(angle, front[k], _amp[k]);
       }
     }
     return d;
