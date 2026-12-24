@@ -120,9 +120,9 @@ void _validateAndReportLegacyControllerParams({
     "BlobController: 'waveIntensity' must be non-negative (received $waveIntensity).",
   );
   final double effectiveMin =
-      minScale ?? (style ?? BlobController._defaultStyle).interaction.minZoom;
+      minScale ?? (style ?? BlobController._defaultStyle).interaction.minScale;
   final double effectiveMax =
-      maxScale ?? (style ?? BlobController._defaultStyle).interaction.maxZoom;
+      maxScale ?? (style ?? BlobController._defaultStyle).interaction.maxScale;
   assert(
     effectiveMin > 0.0 && effectiveMin <= effectiveMax,
     "BlobController: 'minScale' ($effectiveMin) must be greater than 0.0 and less than or equal to 'maxScale' ($effectiveMax).",
@@ -158,7 +158,6 @@ void _validateAndReportLegacyControllerParams({
       'noiseType': noiseType,
       'customNoise': customNoise,
       'gradient': gradient,
-      'blendMode': blendMode,
       'autoFit': autoFit,
       'radiusFactor': radiusFactor,
       'webTemporalInterleaving': webTemporalInterleaving,
@@ -167,7 +166,6 @@ void _validateAndReportLegacyControllerParams({
       'enableDepthSort': enableDepthSort,
       'enableDepthCueing': enableDepthCueing,
       'depthCueingFactor': depthCueingFactor,
-      'maxFps': maxFps,
     },
     hasStyle: style != null,
   );
