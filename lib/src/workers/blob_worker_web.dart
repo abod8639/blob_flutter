@@ -34,6 +34,7 @@ class BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) async {
     _sphere = baseSphere;
@@ -44,7 +45,7 @@ class BlobWorker {
     _particleBins = Uint8List(count);
     _disposed = false;
     _frameIndex = 0;
-    _topologyIndex = 0;
+    _topologyIndex = initialTopologyIndex;
   }
 
   /// Runs [BlobMath.projectParticles] synchronously and returns a completed
@@ -115,7 +116,8 @@ class BlobWorker {
       autoRotationSpeed: p.autoRotationSpeed,
       noiseFrequency: p.noiseFrequency,
       viewDistance: p.viewDistance,
-      noiseType: BlobNoiseType.values[p.noiseTypeIndex],
+      noiseType: BlobNoiseType.values[
+          p.noiseTypeIndex.clamp(0, BlobNoiseType.values.length - 1)],
       touchRadiusFactor: p.touchRadiusFactor,
       touchMode: BlobTouchMode.values[
           p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],

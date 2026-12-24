@@ -69,6 +69,7 @@ class BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) {
     _rx.listen(_onMessage);
@@ -103,7 +104,7 @@ class BlobWorker {
 
     isolateSpawner(
       _workerEntry,
-      [_rx.sendPort, baseSphere, count],
+      [_rx.sendPort, baseSphere, count, initialTopologyIndex],
       debugName: 'blob_particle_worker',
       errorsAreFatal: false,
       onError: _errorPort.sendPort,
@@ -135,8 +136,24 @@ class BlobWorker {
     if (msg is TransferableTypedData && _pending.isNotEmpty) {
       // Result: materialise zero-copy and fulfil the oldest pending completer.
       _pending.removeAt(0).complete(msg.materialize().asFloat32List());
+      return;
+    }
+    if (msg is List &&
+        msg.length >= 2 &&
+        msg[0] == _workerErrorTag &&
+        _pending.isNotEmpty) {
+      final String errMsg = msg[1]?.toString() ?? 'Unknown worker error';
+      final StackTrace? st = msg.length > 2 && msg[2] != null
+          ? StackTrace.fromString(msg[2].toString())
+          : null;
+      _pending.removeAt(0).completeError(
+            BlobWorkerException.computeFailed(cause: errMsg, stackTrace: st),
+            st,
+          );
     }
   }
+
+  static const String _workerErrorTag = '__blob_worker_error__';
 
   final List<Object?> _paramsBuffer = List<Object?>.filled(24, null);
 
@@ -194,7 +211,7 @@ class BlobWorker {
     mainPort.send(rx.sendPort);
 
     int frameIndex = 0;
-    int topologyIndex = 0;
+    int topologyIndex = args.length > 3 ? (args[3] as int? ?? 0) : 0;
     Float32List rawPoints = Float32List(0);
     Float32List depths = Float32List(0);
     Float32List displacements = Float32List(0);
@@ -205,116 +222,124 @@ class BlobWorker {
     await for (final msg in rx) {
       if (msg is! List) continue;
 
-      final Object? first = msg.isNotEmpty ? msg[0] : null;
-      final List<dynamic> paramsList;
-      final TransferableTypedData? recycledTransferable;
+      try {
+        final Object? first = msg.isNotEmpty ? msg[0] : null;
+        final List<dynamic> paramsList;
+        final TransferableTypedData? recycledTransferable;
 
-      if (first is List) {
-        paramsList = first;
-        recycledTransferable =
-            msg.length > 1 ? msg[1] as TransferableTypedData? : null;
-      } else {
-        paramsList = msg;
-        recycledTransferable = null;
-      }
+        if (first is List) {
+          paramsList = first;
+          recycledTransferable =
+              msg.length > 1 ? msg[1] as TransferableTypedData? : null;
+        } else {
+          paramsList = msg;
+          recycledTransferable = null;
+        }
 
-      final p = ProjectParamsFlat.fromMessage(paramsList);
+        final p = ProjectParamsFlat.fromMessage(paramsList);
 
-      final int safeTopology =
-          p.topologyIndex.clamp(0, BlobTopology.values.length - 1);
-      if (p.count != count || safeTopology != topologyIndex) {
-        count = p.count;
-        topologyIndex = safeTopology;
-        sphere = BlobMath.generateTopology(
-          BlobTopology.values[topologyIndex],
-          count,
-        );
-      }
+        final int safeTopology =
+            p.topologyIndex.clamp(0, BlobTopology.values.length - 1);
+        if (p.count != count || safeTopology != topologyIndex) {
+          count = p.count;
+          topologyIndex = safeTopology;
+          sphere = BlobMath.generateTopology(
+            BlobTopology.values[topologyIndex],
+            count,
+          );
+        }
 
-      // Reuse recycled buffer if available and matches dimensions, otherwise allocate.
-      Float32List output;
-      if (recycledTransferable != null) {
-        output = recycledTransferable.materialize().asFloat32List();
-        if (output.length != count * 2) {
+        // Reuse recycled buffer if available and matches dimensions, otherwise allocate.
+        Float32List output;
+        if (recycledTransferable != null) {
+          output = recycledTransferable.materialize().asFloat32List();
+          if (output.length != count * 2) {
+            output = Float32List(count * 2);
+          }
+        } else {
           output = Float32List(count * 2);
         }
-      } else {
-        output = Float32List(count * 2);
-      }
 
-      if (rawPoints.length != count * 2) {
-        rawPoints = Float32List(count * 2);
-        depths = Float32List(count);
-        displacements = Float32List(count);
-        particleBins = Uint8List(count);
-        frameIndex = 0;
-      }
-
-      final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
-      int startIndex = 0;
-      int stride = 1;
-
-      if (shouldInterleave) {
-        if (frameIndex > 0) {
-          startIndex = frameIndex % 2;
-          stride = 2;
+        if (rawPoints.length != count * 2) {
+          rawPoints = Float32List(count * 2);
+          depths = Float32List(count);
+          displacements = Float32List(count);
+          particleBins = Uint8List(count);
+          frameIndex = 0;
         }
-        frameIndex++;
-      } else {
-        frameIndex = 0;
-      }
 
-      final bool enableDepthSort = p.enableDepthSort;
-      // Interleaved frames refresh the noise of half of the particles; the
-      // cache in [displacements] lets every particle be projected anyway, so
-      // the recycled [output] buffer is always fully rewritten.
-      final Float32List targetBuffer = enableDepthSort ? rawPoints : output;
+        final bool shouldInterleave = p.isComplex || p.webTemporalInterleaving;
+        int startIndex = 0;
+        int stride = 1;
 
-      BlobMath.projectParticles(
-        count: p.count,
-        radius: p.radius,
-        scale: p.scale,
-        centerOffsetX: p.centerOffsetX,
-        centerOffsetY: p.centerOffsetY,
-        blobiness: p.blobiness,
-        dispersion: p.dispersion,
-        rotationX: p.rotationX,
-        rotationY: p.rotationY,
-        time: p.time,
-        viewportWidth: p.viewportWidth,
-        viewportHeight: p.viewportHeight,
-        activeTouches: p.encodedTouches,
-        baseSphere: sphere,
-        projectedPoints: targetBuffer,
-        autoRotationSpeed: p.autoRotationSpeed,
-        noiseFrequency: p.noiseFrequency,
-        viewDistance: p.viewDistance,
-        noiseType: BlobNoiseType.values[p.noiseTypeIndex],
-        touchRadiusFactor: p.touchRadiusFactor,
-        touchMode: BlobTouchMode.values[
-            p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
-        startIndex: startIndex,
-        stride: stride,
-        depths: enableDepthSort ? depths : null,
-        displacements: shouldInterleave ? displacements : null,
-        audio: p.audio,
-      );
+        if (shouldInterleave) {
+          if (frameIndex > 0) {
+            startIndex = frameIndex % 2;
+            stride = 2;
+          }
+          frameIndex++;
+        } else {
+          frameIndex = 0;
+        }
 
-      if (enableDepthSort) {
-        BlobMath.sortParticlesByDepth(
+        final bool enableDepthSort = p.enableDepthSort;
+        // Interleaved frames refresh the noise of half of the particles; the
+        // cache in [displacements] lets every particle be projected anyway, so
+        // the recycled [output] buffer is always fully rewritten.
+        final Float32List targetBuffer = enableDepthSort ? rawPoints : output;
+
+        final int safeNoiseIndex =
+            p.noiseTypeIndex.clamp(0, BlobNoiseType.values.length - 1);
+
+        BlobMath.projectParticles(
           count: p.count,
-          sourcePoints: rawPoints,
-          depths: depths,
-          sortedPoints: output,
-          scratchBinCounts: binCounts,
-          scratchBinOffsets: binOffsets,
-          scratchParticleBins: particleBins,
-          numBins: 64,
+          radius: p.radius,
+          scale: p.scale,
+          centerOffsetX: p.centerOffsetX,
+          centerOffsetY: p.centerOffsetY,
+          blobiness: p.blobiness,
+          dispersion: p.dispersion,
+          rotationX: p.rotationX,
+          rotationY: p.rotationY,
+          time: p.time,
+          viewportWidth: p.viewportWidth,
+          viewportHeight: p.viewportHeight,
+          activeTouches: p.encodedTouches,
+          baseSphere: sphere,
+          projectedPoints: targetBuffer,
+          autoRotationSpeed: p.autoRotationSpeed,
+          noiseFrequency: p.noiseFrequency,
+          viewDistance: p.viewDistance,
+          noiseType: BlobNoiseType.values[safeNoiseIndex],
+          touchRadiusFactor: p.touchRadiusFactor,
+          touchMode: BlobTouchMode.values[
+              p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
+          startIndex: startIndex,
+          stride: stride,
+          depths: enableDepthSort ? depths : null,
+          displacements: shouldInterleave ? displacements : null,
+          audio: p.audio,
         );
-      }
 
-      // Transfer ownership back to main isolate — zero-copy on native.
-      mainPort.send(TransferableTypedData.fromList([output]));
+        if (enableDepthSort) {
+          BlobMath.sortParticlesByDepth(
+            count: p.count,
+            sourcePoints: rawPoints,
+            depths: depths,
+            sortedPoints: output,
+            scratchBinCounts: binCounts,
+            scratchBinOffsets: binOffsets,
+            scratchParticleBins: particleBins,
+            numBins: 64,
+          );
+        }
+
+        // Transfer ownership back to main isolate — zero-copy on native.
+        mainPort.send(TransferableTypedData.fromList([output]));
+      } catch (err, st) {
+        // Always reply so the pending completer never hangs permanently.
+        mainPort.send([_workerErrorTag, err.toString(), st.toString()]);
+      }
     }
   }
 }
