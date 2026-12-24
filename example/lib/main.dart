@@ -43,6 +43,7 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
   void initState() {
     super.initState();
     _controller = BlobController(
+      
       style: BlobStyle.neon.copyWith(
         interaction: BlobInteraction.full,
       ),
@@ -173,7 +174,7 @@ class _BlobShowcasePageState extends State<BlobShowcasePage> {
                             onTap: () => _selectPreset('calm', BlobStyle.calm),
                           ),
                           _PresetChip(
-                            label: 'AI Idle',
+                            label: 'AI Idle', 
                             selected: _selectedMode == 'ai_idle',
                             onTap: () => _selectPreset(
                               'ai_idle',

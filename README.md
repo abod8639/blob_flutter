@@ -45,7 +45,7 @@ _Powered by procedural noise algorithms, multi-threaded Isolate computation, and
 
 - **Zero-Jank Architecture**: Heavy 3D math and vertex projections run in a background `Isolate` for sustained 60/120 FPS.
 - **Hardware-Accelerated Shaders**: High-performance GPU fragment shaders for fluid color gradients and shimmer effects.
-- **9 Procedural Noise Models**: Smooth waves, spiky crystals, cosmic vortex, cellular bubbles, carpet nets, and custom math formulas.
+- **11 Procedural Noise Models**: Smooth waves, crystalline ridges, nebula-like layers, cosmic vortex, cellular bubbles, carpet nets, and custom math formulas.
 - **Fluid Touch Interaction**: Natural drag rotation, mouse hover tracking, and tap dispersion with customizable hit testing.
 - **Sound-Reactive Surface**: Feed bass, mid and treble levels and beats; each band moves the surface at its own scale and beats send ripples across it.
 - **Zero-Allocation Pipeline**: Pre-allocated typed buffers prevent Garbage Collection (GC) pauses during animation.
@@ -130,7 +130,7 @@ BlobFlutter(
 | `BlobMotion`      | speed, intensity, spin, drag inertia                | `BlobMotion.still`                                               |
 | `BlobColors`      | gradient, flow, shimmer, rainbow, blend mode        | `.linear([...])`, `.radial`, `.sweep`, `.solid(c)`, `.rainbow()` |
 | `BlobInteraction` | tap push, drag rotate, pinch zoom, hover            | `.none` (pass-through), `.touch` (default), `.full`              |
-| `BlobPerformance` | max fps, particle caps, interleaving, depth effects | `.balanced` (default), `.battery`, `.quality`, `.auto`           |
+| `BlobPerformance` | max fps, interleaving, depth slices, glow, lighting | `.battery`, `.low`, `.high` (default), `.quality`                 |
 
 #### Level 3 — change it while running
 
@@ -254,7 +254,7 @@ BlobFlutter(
 // BlobFrameStats(fps: 59.8, compute: 0.42 ms, particles: 5000, worker: true)
 ```
 
-With `BlobPerformance.auto` the blob uses the same measurements to step down by itself (interleaved frames, then 30 fps) when a device cannot keep up.
+With `BlobPerformance(adaptive: true)` the blob uses the same measurements to step down by itself (interleaved frames, then 30 fps) when a device cannot keep up.
 
 ### Audio Reactivity
 
@@ -401,7 +401,7 @@ Move them into `style:`:
       shape: BlobShape(noise: BlobNoise.vortex),
       motion: BlobMotion(speed: 0.6, intensity: 1.2),
       colors: BlobColors(gradient: …),
-      interaction: BlobInteraction(zoom: false, hover: true),
+      interaction: BlobInteraction(gestures: {BlobGesture.hover}),
     ),
   )
 blob_flutter: BlobController.setSpeed() is deprecated and will be removed in blob_flutter 2.0.
@@ -417,7 +417,7 @@ Nothing is printed in profile or release builds. To silence the warnings while y
 
 ## Procedural Noise Algorithms
 
-Choose from 9 distinct mathematical displacement models with `BlobNoise` (e.g. `BlobShape(noise: BlobNoise.vortex)`):
+Choose from 11 distinct mathematical displacement models with `BlobNoise` (e.g. `BlobShape(noise: BlobNoise.vortex)`):
 
 | Algorithm              | Visual Characteristics                                    | Best For                                              |
 | :--------------------- | :-------------------------------------------------------- | :---------------------------------------------------- |
@@ -429,6 +429,8 @@ Choose from 9 distinct mathematical displacement models with `BlobNoise` (e.g. `
 | `sphericalHarmonics`   | Acoustic cymatics, nodal patterns, quantum fields.        | High-tech, futuristic UI                              |
 | `simplex`              | Omni-directional, artifact-free smooth flow.              | Clean, continuous deformation                         |
 | `wave`                 | Flat full square carpet/net with undulating wave ripples. | Floating wave nets, square carpets, audio grids       |
+| `crystalline`          | Faceted, branching-looking ridges on a spherical surface. | Crystal or high-energy orb visuals                    |
+| `nebula`               | Soft broad clouds layered with finer spherical detail.    | Atmospheric, cosmic orb visuals                       |
 | `BlobNoise.custom(fn)` | User-defined mathematical procedural noise algorithm.     | Custom 3D shapes, stars, toruses, hearts, custom math |
 
 ---
@@ -552,7 +554,7 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `gradient`  | blue → purple | Linear, radial or sweep gradient (up to 8 colors) wrapped around the 3D surface. |
 | `flow`      | `1`           | Speed of the color flow; `0` keeps colors static.                                |
 | `shimmer`   | `1`           | Liquid shimmer strength.                                                         |
-| `blendMode` | `srcOver`     | `BlendMode.plus` / `screen` for neon glows.                                      |
+| `blendMode` | `srcOver`     | `BlendMode.plus` / `screen` for neon glows on dark backgrounds (prefer `srcOver` on light themes). |
 | `glow`      | `false`       | Soft luminous aura around each particle.                                         |
 | `opacity`   | `1.0`         | Direct opacity multiplier in `[0, 1]` without `saveLayer` overhead.              |
 | `rimLight`  | `0.0`         | 3D Fresnel edge highlight intensity in `[0, 2]` in `blob.frag`.                 |
@@ -561,33 +563,37 @@ Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spect
 
 ### `BlobInteraction`
 
-| Property             | Default       | Description                                         |
-| :------------------- | :------------ | :-------------------------------------------------- |
-| `enabled`            | `true`        | `false` lets touches pass through to widgets below. |
-| `rotate`             | `false`       | Drag to rotate.                                     |
-| `zoom`               | `false`       | Pinch to zoom between `minZoom` and `maxZoom`.      |
-| `hover`              | `false`       | Mouse hover pushes particles away.                  |
-| `tilt`               | `false`       | Mouse hover tilts the blob.                         |
-| `strength` / `reach` | `0.4` / `0.3` | How far and how wide touches push particles.        |
-| `touchMode`          | `repel`       | Pointer reaction (`repel`, `attract`, or `swirl`).  |
-| `stickyDrag`         | `false`       | Keeps drag orientation after release when `true`.   |
+| Property             | Default       | Description                                                            |
+| :------------------- | :------------ | :--------------------------------------------------------------------- |
+| `gestures`           | `{}`          | Set of enabled `BlobGesture` values (`rotate`, `zoom`, `hover`, `tilt`). |
+| `sensitivity` / `hoverRadius` | `0.4` / `0.3` | How far and how wide touches push particles.                   |
+| `minScale` / `maxScale` | `0.1` / `10.0` | Allowed zoom range when `BlobGesture.zoom` is active.                 |
+| `touchMode`          | `repel`       | Pointer reaction (`repel`, `attract`, or `swirl`).                     |
+| `stickyDrag`         | `false`       | Keeps drag orientation after release when `true`.                      |
+
+Use `BlobInteraction.none` to let touches pass through, or `BlobInteraction.full` to enable all gestures.
 
 ### `BlobPerformance`
 
-| Property                            | Default         | Description                                                                                                                                    |
-| :---------------------------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maxFps`                            | `null`          | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display.                                                                        |
-| `interleave`                        | `false`         | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
-| `depthEffects`                      | `true`          | Allow `BlobShape.depth` (one sorting pass per frame).                                                                                          |
-| `webInterleave`                     | `true`          | Flutter Web safeguards (temporal interleaving on web).                                                         |
-| `adaptive`                          | `false`         | Step down automatically on slow devices (`BlobPerformance.auto`).                                                                              |
+`BlobPerformance` controls frame-rate, interleaving, depth slices, glow layers, and GPU shader lighting fidelity — it **never** overrides or caps `BlobShape.particleCount` unless you explicitly set `web: BlobPerformanceOverride(maxParticles: ...)`.
 
-| Preset               | Settings                                                 |
-| :------------------- | :------------------------------------------------------- |
-| `balanced` (default) | Full frame rate and detail.                              |
-| `battery`            | 30 fps, interleaved, no depth effects.                   |
-| `quality`            | Full detail, also on the web.                            |
-| `auto`               | `balanced`, stepping down when frames take too long.     |
+| Property               | Default | Description                                                                                                                                    |
+| :--------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxFrameRate`         | `null`  | Frame-rate cap (e.g. `30` for backgrounds); `null` follows the display.                                                                        |
+| `temporalInterleaving` | `false` | Refresh the noise of half of the particles per frame (roughly halves CPU work); every particle is still rotated and drawn in place each frame. |
+| `allowDepthCueing`     | `true`  | Allow `BlobShape.depthCueing` (one sorting pass per frame).                                                                                    |
+| `depthSliceCount`      | `12`    | Number of cached back-to-front depth slices (`0` = single draw call, `4` / `12` / `16` smooth tiers).                                          |
+| `glowPasses`           | `2`     | Concentric soft glow aura layers (`0` = off, `1..3` = smooth Gaussian-like falloff without blur/saveLayer).                                    |
+| `lightingQuality`      | `2`     | Fragment shader lighting tier (`0` = fast 2D, `1` = 3D gradient, `2` = Fresnel + specular, `3` = dual-tone specular + core depth).             |
+| `web`                  | `null`  | Optional `BlobPerformanceOverride` applied on Flutter Web only.                                                                                |
+| `adaptive`             | `false` | Step down automatically on slow devices.                                                                                                       |
+
+| Preset           | Settings                                                                                           |
+| :--------------- | :------------------------------------------------------------------------------------------------- |
+| `battery`        | 30 fps, interleaved, no depth slices (`0`), no glow (`0`), fast 2D shading (`0`).                  |
+| `low`            | 60 fps, interleaved, 4 depth slices, 1 glow pass, basic 3D gradient (`1`).                         |
+| `high` (default) | Display rate, full native updates (web interleaved), 12 slices, 2 glow passes, Fresnel + specular. |
+| `quality`        | Display rate, full updates on native & web, 16 slices, 3 glow passes, dual specular + core depth.  |
 
 > [!TIP]
 > **Particle count:** 1,000–3,000 suits low-end devices and backgrounds; 3,000–6,000 (default 5000) is smooth on most modern phones; 8,000+ is for flagships, desktop and capable GPUs.
@@ -626,7 +632,7 @@ Use `BlobColors.rainbow()` to cycle colors dynamically through the rainbow spect
 
 1. **Persistent Worker Isolate**: 3D math, trigonometric deformations, and matrix rotations execute in a dedicated background worker (`BlobWorker`). The UI receives data via zero-copy `TransferableTypedData`.
 2. **True 3D Object-Space Fragment Shaders (`blob.frag`)**: Rather than projecting flat 2D color coordinates across screen pixels, the GLSL fragment program reconstructs the 3D surface normal $\vec{n} = (\hat{p}_x, \hat{p}_y, \hat{p}_z)$ for each point and multiplies by the inverse pitch/yaw rotation matrix ($R^T$). Colors rotate synchronously with the 3D object in space.
-3. **$O(N)$ Linear Depth Bucket Sorting**: To preserve 60/120 FPS without Garbage Collection pauses, the worker isolate sorts particles using a 64-bin linear bucket sort ($O(N)$ vs $O(N \log N)$ quicksort). Combined with 8-layer atmospheric depth-cueing in `BlobPainter`, particles render back-to-front with depth-dependent scale and opacity.
+3. **$O(N)$ Linear Depth Bucket Sorting**: To preserve 60/120 FPS without Garbage Collection pauses, the worker isolate sorts particles using a 64-bin linear bucket sort ($O(N)$ vs $O(N \log N)$ quicksort). Combined with tiered cached depth-cueing slices (`0` / `4` / `12` / `16`) and zero-allocation view caching in `BlobPainter`, particles render back-to-front with smooth depth-dependent scale and opacity.
 4. **Single GPU Draw Call**: Particle coordinates are flattened and drawn directly to graphics hardware using `Canvas.drawRawPoints`.
 5. **Zero Heap Allocation**: Coordinate caches, depth sorting bins, and calculation buffers are pre-allocated during initialization, avoiding Garbage Collector (GC) stutters.
 6. **Web Temporal Striding (`isComplex`)**: On Flutter Web, where Dart executes on a single JavaScript event loop, temporal interleaving splits the noise evaluation across alternating odd/even frames while every particle is still rotated and projected each frame, so CPU time drops sharply without tearing the shape.
