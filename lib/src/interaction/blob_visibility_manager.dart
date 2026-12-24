@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -19,6 +20,8 @@ class BlobVisibilityManager implements RouteAware {
   List<ScrollPosition> _scrollPositions = const [];
   int _visibilityTickCounter = 0;
   VoidCallback? _scrollListener;
+  Timer? _offscreenRecheckTimer;
+  BuildContext? _lastContext;
 
   ModalRoute<dynamic>? _modalRoute;
   Animation<double>? _secondaryAnimation;
@@ -46,6 +49,7 @@ class BlobVisibilityManager implements RouteAware {
     RouteObserver<ModalRoute<dynamic>>? routeObserver,
     bool respectReducedMotion = true,
   }) {
+    _lastContext = context;
     _updateReducedMotion(context, respectReducedMotion);
     _updateScrollListener(context, autoPauseOffscreen);
     _updateRouteDependencies(
@@ -216,22 +220,53 @@ class BlobVisibilityManager implements RouteAware {
     checkVisibility(context: context, autoPauseOffscreen: autoPauseOffscreen);
   }
 
+  void _setOffscreen(bool isOff, {required bool autoPauseOffscreen}) {
+    if (isOff == _isOffscreen) return;
+    _isOffscreen = isOff;
+    if (_isOffscreen && autoPauseOffscreen) {
+      _startOffscreenRecheckTimer();
+    } else {
+      _stopOffscreenRecheckTimer();
+    }
+    onStateChanged();
+  }
+
+  void _startOffscreenRecheckTimer() {
+    if (_offscreenRecheckTimer != null) return;
+    _offscreenRecheckTimer = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) {
+        final ctx = _lastContext;
+        if (ctx == null || !ctx.mounted) {
+          _stopOffscreenRecheckTimer();
+          return;
+        }
+        if (isRenderObjectVisible(ctx)) {
+          _setOffscreen(false, autoPauseOffscreen: true);
+        }
+      },
+    );
+  }
+
+  void _stopOffscreenRecheckTimer() {
+    _offscreenRecheckTimer?.cancel();
+    _offscreenRecheckTimer = null;
+  }
+
   /// Checks if the widget's render object overlaps the screen viewport.
   void checkVisibility({
     required BuildContext context,
     required bool autoPauseOffscreen,
   }) {
+    _lastContext = context;
     if (!autoPauseOffscreen) return;
     final visible = isRenderObjectVisible(context);
-    final isOff = !visible;
-    if (isOff != _isOffscreen) {
-      _isOffscreen = isOff;
-      onStateChanged();
-    }
+    _setOffscreen(!visible, autoPauseOffscreen: autoPauseOffscreen);
   }
 
   /// Evaluates whether the widget's render object is inside or overlapping the screen bounds,
-  /// and not concealed beneath an opaque route on the navigation stack.
+  /// not hidden by an ancestor [Offstage]/[IndexedStack], and not concealed beneath
+  /// an opaque route on the navigation stack.
   bool isRenderObjectVisible(BuildContext context) {
     if (_isRouteHidden) return false;
 
@@ -242,6 +277,22 @@ class BlobVisibilityManager implements RouteAware {
         return false;
       }
     }
+
+    // Detect Offstage / IndexedStack inactive tabs so hidden blobs stop burning CPU/GPU.
+    bool hiddenByOffstage = false;
+    try {
+      context.visitAncestorElements((element) {
+        final widget = element.widget;
+        if (widget is Offstage && widget.offstage) {
+          hiddenByOffstage = true;
+          return false;
+        }
+        return true;
+      });
+    } catch (_) {
+      // Mock/fake BuildContexts in unit tests may not implement visitAncestorElements.
+    }
+    if (hiddenByOffstage) return false;
 
     final renderObject = context.findRenderObject();
     if (renderObject == null || !renderObject.attached) return true;
@@ -290,9 +341,9 @@ class BlobVisibilityManager implements RouteAware {
     _visibilityTickCounter++;
     if (_visibilityTickCounter >= 30) {
       _visibilityTickCounter = 0;
+      _lastContext = context;
       if (!isRenderObjectVisible(context)) {
-        _isOffscreen = true;
-        onStateChanged();
+        _setOffscreen(true, autoPauseOffscreen: autoPauseOffscreen);
         return true;
       }
     }
@@ -344,6 +395,7 @@ class BlobVisibilityManager implements RouteAware {
 
     if (oldAutoPauseOffscreen != newAutoPauseOffscreen) {
       if (!newAutoPauseOffscreen) {
+        _stopOffscreenRecheckTimer();
         _isOffscreen = false;
       } else {
         checkVisibility(
@@ -369,8 +421,10 @@ class BlobVisibilityManager implements RouteAware {
     }
   }
 
-  /// Disposes scroll listeners and references.
+  /// Disposes scroll listeners, timers, and references.
   void dispose() {
+    _stopOffscreenRecheckTimer();
+    _lastContext = null;
     _removeScrollListeners();
 
     _routeObserver?.unsubscribe(this);

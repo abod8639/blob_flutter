@@ -20,9 +20,11 @@ class BlobTouchManager {
   }
 
   RenderBox? _cachedBox;
+  Size _lastBoxSize = Size.zero;
 
   /// Recomputes [_localTouches] and [_encodedTouches] only when global touch
-  /// positions actually change.
+  /// positions actually change, reusing the flat typed buffer when the pointer
+  /// count is unchanged to avoid per-move allocations.
   void updateLocalTouches(BuildContext context) {
     if (_activeTouches.isEmpty) {
       if (_localTouches.isNotEmpty) {
@@ -33,16 +35,14 @@ class BlobTouchManager {
       return;
     }
 
-    if (_offsetListEquals(_activeTouches, _lastGlobalTouches)) return;
-    _lastGlobalTouches = List<Offset>.of(_activeTouches);
-
     RenderBox? box = _cachedBox;
-    if (box == null || !box.attached) {
+    if (box == null || !box.attached || !box.hasSize || box.size != _lastBoxSize) {
       try {
         final ro = context.findRenderObject();
         if (ro is RenderBox && ro.attached) {
           box = ro;
           _cachedBox = box;
+          if (box.hasSize) _lastBoxSize = box.size;
         } else {
           box = null;
         }
@@ -50,6 +50,9 @@ class BlobTouchManager {
         box = null;
       }
     }
+
+    if (_offsetListEquals(_activeTouches, _lastGlobalTouches)) return;
+    _lastGlobalTouches = List<Offset>.of(_activeTouches);
 
     final int count = _activeTouches.length;
     final List<Offset> localList = List<Offset>.generate(
@@ -61,7 +64,10 @@ class BlobTouchManager {
     );
     _localTouches = localList;
 
-    final buf = Float32List(count * 2);
+    final int requiredLen = count * 2;
+    final Float32List buf = _encodedTouches.length == requiredLen
+        ? _encodedTouches
+        : Float32List(requiredLen);
     for (int i = 0; i < count; i++) {
       buf[i * 2] = localList[i].dx;
       buf[i * 2 + 1] = localList[i].dy;

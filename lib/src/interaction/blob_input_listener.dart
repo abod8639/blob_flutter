@@ -37,8 +37,10 @@ class BlobInputListener extends StatefulWidget {
 class _BlobInputListenerState extends State<BlobInputListener> {
   final Map<int, Offset> _touchPoints = {};
   Offset? _hoverPosition;
+  Offset? _lastNotifiedHover;
   DateTime? _lastTouchEndTime;
   double _baseScale = 1.0;
+  bool _ownsDispersion = false;
 
   bool get _isHoverEffective => widget.hover || widget.controller.hover;
 
@@ -143,26 +145,39 @@ class _BlobInputListenerState extends State<BlobInputListener> {
       if (_touchPoints.isNotEmpty || _hoverPosition != null) {
         _touchPoints.clear();
         _hoverPosition = null;
+        _lastNotifiedHover = null;
       }
-      widget.controller.setDispersion(0.0);
+      if (_ownsDispersion) {
+        _ownsDispersion = false;
+        widget.controller.setDispersion(0.0);
+      }
       widget.onTouchesChanged(const []);
       return;
     }
 
     if (_touchPoints.isNotEmpty) {
+      _lastNotifiedHover = null;
+      _ownsDispersion = true;
       // Scale dispersion based on the number of active fingers and the tap scale factor
       widget.controller.setDispersion(
         (0.4 + 0.2 * _touchPoints.length) * widget.controller.tapScaleFactor,
       );
-      widget.onTouchesChanged(_touchPoints.values.toList());
+      widget.onTouchesChanged(_touchPoints.values.toList(growable: false));
     } else if (_isHoverEffective && _hoverPosition != null) {
+      if (_hoverPosition == _lastNotifiedHover) return;
+      _lastNotifiedHover = _hoverPosition;
+      _ownsDispersion = true;
       // Hover interaction without clicking: disperse particles around hover cursor
       widget.controller.setDispersion(
         0.5 * widget.controller.tapScaleFactor,
       );
       widget.onTouchesChanged([_hoverPosition!]);
     } else {
-      widget.controller.setDispersion(0.0);
+      _lastNotifiedHover = null;
+      if (_ownsDispersion) {
+        _ownsDispersion = false;
+        widget.controller.setDispersion(0.0);
+      }
       widget.onTouchesChanged(const []);
     }
   }
