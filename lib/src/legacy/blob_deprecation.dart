@@ -85,7 +85,7 @@ class BlobDeprecation {
         final String use = switch (name) {
           'setScale' => 'controller.zoomTo(value);',
           'setScaleLimits' => 'controller.interaction = controller.interaction'
-              '.copyWith(minZoom: min, maxZoom: max);',
+              '.copyWith(minScale: min, maxScale: max);',
           'setRotation' => 'controller.shape = controller.shape'
               '.copyWith(initialRotation: BlobRotation(x: x, y: y));',
           'setMaxWebParticles' => 'controller.performance = '
@@ -121,7 +121,8 @@ class BlobDeprecation {
           'autoPlay' => 'widget.playback.autoPlay',
           'maxWebParticles' =>
             'widget.effectiveStyle.performance.web?.maxParticles',
-          'interactive' => 'widget.effectiveStyle.interaction.enabled',
+          'interactive' =>
+            'widget.effectiveStyle.interaction.gestures.isNotEmpty',
           'hitTestBehavior' =>
             'widget.effectiveStyle.interaction.hitTestBehavior',
           _ => () {
@@ -139,17 +140,9 @@ class BlobDeprecation {
     }());
   }
 
-  static const String _yellow = '\x1B[33m';
-  static const String _reset = '\x1B[0m';
-
-  static String _colorize(String text) => text
-      .split('\n')
-      .map((line) => line.isEmpty ? line : '$_yellow$line$_reset')
-      .join('\n');
-
   static void _report(String key, String Function() message) {
     if (!enabled || _silentDepth > 0 || !_reported.add(key)) return;
-    final formatted = _colorize(message());
+    final formatted = message();
     final log = debugLog;
     if (log != null) {
       log(formatted);
@@ -193,20 +186,24 @@ class BlobDeprecation {
     'waveIntensity': ('colors', 'shimmer', 'value'),
     'blendMode': ('colors', 'blendMode', 'value'),
     'isRainbowMode': ('colors', 'isRainbow', 'value'),
-    'pinchToScale': ('interaction', 'zoom', 'value'),
-    'dragRotation': ('interaction', 'rotate', 'value'),
-    'hover': ('interaction', 'hover', 'value'),
-    'hoverRotation': ('interaction', 'tilt', 'value'),
-    'tapScaleFactor': ('interaction', 'strength', 'value'),
-    'touchRadiusFactor': ('interaction', 'reach', 'value'),
-    'minScale': ('interaction', 'minZoom', 'value'),
-    'maxScale': ('interaction', 'maxZoom', 'value'),
-    'interactive': ('interaction', 'enabled', 'value'),
+    'pinchToScale': ('interaction', 'gestures', '{BlobGesture.zoom}'),
+    'dragRotation': ('interaction', 'gestures', '{BlobGesture.rotate}'),
+    'hover': ('interaction', 'gestures', '{BlobGesture.hover}'),
+    'hoverRotation': ('interaction', 'gestures', '{BlobGesture.tilt}'),
+    'tapScaleFactor': ('interaction', 'sensitivity', 'value'),
+    'touchRadiusFactor': ('interaction', 'hoverRadius', 'value'),
+    'minScale': ('interaction', 'minScale', 'value'),
+    'maxScale': ('interaction', 'maxScale', 'value'),
+    'interactive': ('interaction', 'gestures', '{} /* or BlobInteraction.none */'),
     'hitTestBehavior': ('interaction', 'hitTestBehavior', 'value'),
-    'maxFps': ('performance', 'maxFps', 'value'),
-    'isComplex': ('performance', 'interleave', 'value'),
-    'enableDepthSort': ('performance', 'depthEffects', 'value'),
-    'webTemporalInterleaving': ('performance', 'webInterleave', 'value'),
+    'maxFps': ('performance', 'maxFrameRate', 'value'),
+    'isComplex': ('performance', 'temporalInterleaving', 'value'),
+    'enableDepthSort': ('performance', 'allowDepthCueing', 'value'),
+    'webTemporalInterleaving': (
+      'performance',
+      'web',
+      'BlobPerformanceOverride(temporalInterleaving: value)'
+    ),
     'maxWebParticles': (
       'performance',
       'web',
@@ -246,6 +243,15 @@ class BlobDeprecation {
       case 'depthCueing':
         if (used['enableDepthCueing'] == false) return '0';
         return _format(used['depthCueingFactor'] ?? 0.4);
+      case 'gestures':
+        if (used['interactive'] == false) return '{}';
+        final list = <String>[
+          if (used['dragRotation'] == true) 'BlobGesture.rotate',
+          if (used['pinchToScale'] == true) 'BlobGesture.zoom',
+          if (used['hover'] == true) 'BlobGesture.hover',
+          if (used['hoverRotation'] == true) 'BlobGesture.tilt',
+        ];
+        return '{${list.join(', ')}}';
       case 'web':
         if (used['maxWebParticles'] != null) {
           return 'BlobPerformanceOverride(maxParticles: ${_format(used['maxWebParticles'])})';
