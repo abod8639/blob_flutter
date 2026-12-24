@@ -33,20 +33,22 @@ const BlobStyle _rich = BlobStyle(
     blendMode: BlendMode.plus,
   ),
   interaction: BlobInteraction(
-    rotate: true,
-    zoom: true,
-    hover: true,
-    tilt: true,
-    strength: 0.7,
-    reach: 0.5,
-    minZoom: 0.5,
-    maxZoom: 4.0,
+    gestures: {
+      BlobGesture.rotate,
+      BlobGesture.zoom,
+      BlobGesture.hover,
+      BlobGesture.tilt,
+    },
+    sensitivity: 0.7,
+    hoverRadius: 0.5,
+    minScale: 0.5,
+    maxScale: 4.0,
   ),
   performance: BlobPerformance(
-    maxFps: 24,
-    interleave: true,
-    depthEffects: false,
-    webInterleave: false,
+    maxFrameRate: 24,
+    temporalInterleaving: true,
+    allowDepthCueing: false,
+    web: BlobPerformanceOverride(temporalInterleaving: false),
     adaptive: true,
   ),
 );
@@ -138,16 +140,18 @@ void main() {
     });
 
     test('interaction and performance presets', () {
-      expect(BlobInteraction.none.enabled, isFalse);
+      expect(BlobInteraction.none.gestures, isEmpty);
+      expect(BlobInteraction.none.sensitivity, 0.0);
       expect(BlobInteraction.touch, const BlobInteraction());
-      expect(BlobInteraction.full.rotate && BlobInteraction.full.zoom, isTrue);
+      expect(BlobInteraction.full.gestures,
+          containsAll([BlobGesture.rotate, BlobGesture.zoom]));
 
-      expect(BlobPerformance.battery.maxFps, 30);
-      expect(BlobPerformance.battery.depthEffects, isFalse);
-      expect(BlobPerformance.low.maxFps, 60);
+      expect(BlobPerformance.battery.maxFrameRate, 30);
+      expect(BlobPerformance.battery.allowDepthCueing, isFalse);
+      expect(BlobPerformance.low.maxFrameRate, 60);
       expect(BlobPerformance.high.depthSliceCount, 12);
       expect(BlobPerformance.quality.depthSliceCount, 16);
-      expect(BlobStyle.calm.performance.maxFps, 30);
+      expect(BlobStyle.calm.performance.maxFrameRate, 30);
       expect(BlobStyle.neon.colors.blendMode, BlendMode.plus);
       expect(const BlobShape.fill().size is BlobSizeFit, isTrue);
       expect(BlobMotion.still.speed, 0.0);
@@ -162,9 +166,9 @@ void main() {
       expect(() => BlobShape.fill(particleCount: 0), throwsAssertionError);
       expect(() => BlobShape.fill(particleSize: 0.0), throwsAssertionError);
       expect(() => BlobMotion(inertia: 2), throwsAssertionError);
-      expect(() => BlobPerformance(maxFps: 0), throwsAssertionError);
+      expect(() => BlobPerformance(maxFrameRate: 0), throwsAssertionError);
       expect(
-          () => BlobInteraction(minZoom: 2, maxZoom: 1), throwsAssertionError);
+          () => BlobInteraction(minScale: 2, maxScale: 1), throwsAssertionError);
     });
 
     test('BlobFrameStats toString is readable', () {
@@ -294,54 +298,41 @@ void main() {
     test(
         'BlobInteraction.lerp interpolates continuous and discrete properties (L747-L757)',
         () {
-      const interaction = BlobInteraction(rotate: true, strength: 1.5);
+      const interaction = BlobInteraction(
+        gestures: {BlobGesture.rotate},
+        sensitivity: 1.5,
+      );
       expect(BlobInteraction.lerp(interaction, interaction, 0.5),
           same(interaction));
 
       const a = BlobInteraction(
-        enabled: true,
-        rotate: true,
-        zoom: false,
-        hover: true,
-        tilt: false,
-        strength: 1.0,
-        reach: 0.5,
-        minZoom: 0.5,
-        maxZoom: 3.0,
+        gestures: {BlobGesture.rotate, BlobGesture.hover},
+        sensitivity: 1.0,
+        hoverRadius: 0.5,
+        minScale: 0.5,
+        maxScale: 3.0,
       );
       const b = BlobInteraction(
-        enabled: false,
-        rotate: false,
-        zoom: true,
-        hover: false,
-        tilt: true,
-        strength: 3.0,
-        reach: 1.5,
-        minZoom: 1.0,
-        maxZoom: 5.0,
+        gestures: {BlobGesture.zoom, BlobGesture.tilt},
+        sensitivity: 3.0,
+        hoverRadius: 1.5,
+        minScale: 1.0,
+        maxScale: 5.0,
       );
 
       final at025 = BlobInteraction.lerp(a, b, 0.25);
-      expect(at025.enabled, isTrue);
-      expect(at025.rotate, isTrue);
-      expect(at025.zoom, isFalse);
-      expect(at025.hover, isTrue);
-      expect(at025.tilt, isFalse);
-      expect(at025.strength, closeTo(1.5, 0.01));
-      expect(at025.reach, closeTo(0.75, 0.01));
-      expect(at025.minZoom, closeTo(0.625, 0.01));
-      expect(at025.maxZoom, closeTo(3.5, 0.01));
+      expect(at025.gestures, {BlobGesture.rotate, BlobGesture.hover});
+      expect(at025.sensitivity, closeTo(1.5, 0.01));
+      expect(at025.hoverRadius, closeTo(0.75, 0.01));
+      expect(at025.minScale, closeTo(0.625, 0.01));
+      expect(at025.maxScale, closeTo(3.5, 0.01));
 
       final at075 = BlobInteraction.lerp(a, b, 0.75);
-      expect(at075.enabled, isFalse);
-      expect(at075.rotate, isFalse);
-      expect(at075.zoom, isTrue);
-      expect(at075.hover, isFalse);
-      expect(at075.tilt, isTrue);
-      expect(at075.strength, closeTo(2.5, 0.01));
-      expect(at075.reach, closeTo(1.25, 0.01));
-      expect(at075.minZoom, closeTo(0.875, 0.01));
-      expect(at075.maxZoom, closeTo(4.5, 0.01));
+      expect(at075.gestures, {BlobGesture.zoom, BlobGesture.tilt});
+      expect(at075.sensitivity, closeTo(2.5, 0.01));
+      expect(at075.hoverRadius, closeTo(1.25, 0.01));
+      expect(at075.minScale, closeTo(0.875, 0.01));
+      expect(at075.maxScale, closeTo(4.5, 0.01));
     });
 
     test(
@@ -349,22 +340,21 @@ void main() {
         () {
       final builder = DiagnosticPropertiesBuilder();
       const interaction = BlobInteraction(
-        enabled: true,
-        rotate: true,
-        zoom: true,
-        hover: true,
-        tilt: true,
-        strength: 1.2,
-        reach: 0.8,
+        gestures: {
+          BlobGesture.rotate,
+          BlobGesture.zoom,
+          BlobGesture.hover,
+          BlobGesture.tilt,
+        },
+        sensitivity: 1.2,
+        hoverRadius: 0.8,
       );
       interaction.debugFillProperties(builder);
-      expect(builder.properties.any((p) => p.name == 'enabled'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'rotate'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'zoom'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'hover'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'tilt'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'strength'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'reach'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'gestures'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'sensitivity'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'hoverRadius'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'minScale'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'maxScale'), isTrue);
     });
 
     test(
@@ -372,15 +362,17 @@ void main() {
         () {
       final builder = DiagnosticPropertiesBuilder();
       const performance = BlobPerformance(
-        maxFps: 30,
-        interleave: true,
-        depthEffects: false,
+        maxFrameRate: 30,
+        temporalInterleaving: true,
+        allowDepthCueing: false,
         adaptive: true,
       );
       performance.debugFillProperties(builder);
-      expect(builder.properties.any((p) => p.name == 'maxFps'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'interleave'), isTrue);
-      expect(builder.properties.any((p) => p.name == 'depthEffects'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'maxFrameRate'), isTrue);
+      expect(builder.properties.any((p) => p.name == 'temporalInterleaving'),
+          isTrue);
+      expect(
+          builder.properties.any((p) => p.name == 'allowDepthCueing'), isTrue);
       expect(builder.properties.any((p) => p.name == 'adaptive'), isTrue);
     });
   });
@@ -501,7 +493,7 @@ void main() {
     test('zoomTo clamps to the interaction zoom limits', () {
       final blob = BlobController(
         style: const BlobStyle(
-            interaction: BlobInteraction(minZoom: 0.5, maxZoom: 2.0)),
+            interaction: BlobInteraction(minScale: 0.5, maxScale: 2.0)),
       );
       blob.zoomTo(5.0);
       expect(blob.scale, 2.0);
