@@ -80,6 +80,7 @@ class _ParticleBlobState extends State<BlobFlutter>
   bool _ownsController = false;
   int _lastParticleCount = 5000;
   BlobTopology _lastTopology = BlobTopology.sphere;
+  int _lastConfigRevision = -1;
 
   // ── Layout & Paint ─────────────────────────────────────────────────────────
 
@@ -96,6 +97,8 @@ class _ParticleBlobState extends State<BlobFlutter>
   late final BlobPainter _painter;
 
   BlobFlutterException? _lastError;
+  BlobCustomNoiseFunction? _reportedCustomNoiseFailure;
+  bool _warnedMissingCustomNoise = false;
 
   /// Gradient used when the controller has none (external controllers).
   late Gradient _fallbackGradient;
@@ -235,6 +238,7 @@ class _ParticleBlobState extends State<BlobFlutter>
 
     _lastParticleCount = _controller.effectiveParticleCount;
     _lastTopology = _controller.topology;
+    _lastConfigRevision = _controller.configRevision;
     _controller.addListener(_onControllerChanged);
 
     _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
@@ -423,21 +427,24 @@ class _ParticleBlobState extends State<BlobFlutter>
   }
 
   void _onControllerChanged() {
-    _updateCombinedOffset();
-    // Static uniforms (color speed, wave intensity, gradient geometry) and
-    // colors (e.g. leaving rainbow mode) may have changed; re-pushing them is
-    // a few dozen setFloat calls.
-    _shaderCoordinator.markDirty();
-    if (_controller.effectiveParticleCount != _lastParticleCount ||
-        _controller.topology != _lastTopology) {
-      final bool countChanged =
-          _controller.effectiveParticleCount != _lastParticleCount;
-      _lastParticleCount = _controller.effectiveParticleCount;
-      _lastTopology = _controller.topology;
-      _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
-      if (countChanged) _restartWorker();
+    final bool configChanged = _controller.configRevision != _lastConfigRevision;
+    if (configChanged) {
+      _lastConfigRevision = _controller.configRevision;
+      _updateCombinedOffset();
+      // Static uniforms (color speed, wave intensity, gradient geometry) only
+      // need re-pushing when configuration actually changes, not on every touch
+      // move / dispersion / drag impulse.
+      _shaderCoordinator.markDirty();
+      if (_controller.effectiveParticleCount != _lastParticleCount ||
+          _controller.topology != _lastTopology) {
+        _lastParticleCount = _controller.effectiveParticleCount;
+        _lastTopology = _controller.topology;
+        _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
+        // The persistent worker isolate dynamically resizes its buffers when
+        // count or topology changes, avoiding costly OS thread teardown/respawn.
+      }
+      if (!_controller.adaptive && _adaptiveLevel != 0) _setAdaptiveLevel(0);
     }
-    if (!_controller.adaptive && _adaptiveLevel != 0) _setAdaptiveLevel(0);
     _isIdle = false;
     _syncTickerState();
     if (_controller.isPaused && mounted) {
@@ -475,7 +482,7 @@ class _ParticleBlobState extends State<BlobFlutter>
     final int interval = 1000000 ~/ maxFps;
     // At or near the display rate there is nothing to skip.
     if (interval < _framePeriodMicros * 3 ~/ 2) return;
-    _throttleTimer?.cancel();
+    if (_throttleTimer?.isActive ?? false) return;
     _ticker.muted = true;
     // Wake half a frame early so the ticker catches the vsync the frame is
     // due on, not the one after it.
@@ -515,6 +522,8 @@ class _ParticleBlobState extends State<BlobFlutter>
       ..radius = _controller.radius * _controller.scale
       ..enableDepthCueing = _controller.effectiveDepthCueing
       ..depthCueingFactor = _controller.depthCueingFactor
+      ..depthSliceCount = _controller.depthSliceCount
+      ..glowPasses = _controller.glowPasses
       ..cameraDistance = _controller.viewDistance
       ..enableGlow = _controller.glow
       ..particleShape = _controller.particleShape
@@ -595,6 +604,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         widgetGradient: _fallbackGradient,
         cachedSize: _cachedSize,
         time: _time,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
         onError: (renderError) {
           if (mounted) {
             setState(() => _lastError = renderError);
@@ -644,6 +654,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       _controller = widget.controller ?? _createOwnedController();
       _lastParticleCount = _controller.effectiveParticleCount;
       _lastTopology = _controller.topology;
+      _lastConfigRevision = _controller.configRevision;
       _controller.addListener(_onControllerChanged);
       _particleCoordinator.generateBuffers(_lastParticleCount, _lastTopology);
       _restartWorker();
@@ -812,12 +823,16 @@ class _ParticleBlobState extends State<BlobFlutter>
       _time = BlobMath.wrapTime(_time + dt * _controller.speed);
       final bool isSpinning = _controller.applyDamping(dt);
 
-      // With zero speed, time (and with it noise, auto-rotation and color
-      // animation) is frozen; once inertia settles and no pointer is active,
-      // every further frame would be identical. Waiting for an in-flight worker
-      // result avoids it later overwriting the final static frame.
+      // With zero speed (or zero spin, deformation, and color flow), every
+      // further frame would be identical once inertia settles and no pointer
+      // or audio input is active.
+      final bool effectivelyFrozen = _controller.speed == 0.0 ||
+          (_controller.autoRotationSpeed == 0.0 &&
+              _controller.blobiness == 0.0 &&
+              !_controller.isColorAnimated &&
+              !_controller.isRainbowMode);
       if (widget.playback.pauseWhen.contains(BlobPauseReason.idle) &&
-          _controller.speed == 0.0 &&
+          effectivelyFrozen &&
           !isSpinning &&
           !_controller.isAudioActive &&
           _touchManager.activeTouches.isEmpty &&
@@ -833,6 +848,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         widgetGradient: _fallbackGradient,
         cachedSize: _cachedSize,
         time: _time,
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
         onError: (renderError) {
           if (mounted) {
             setState(() => _lastError = renderError);
@@ -842,6 +858,23 @@ class _ParticleBlobState extends State<BlobFlutter>
         },
       );
 
+      // Guard missing or throwing customNoise so onError is never spammed 60x/sec.
+      if (_controller.noiseType == BlobNoiseType.custom &&
+          _controller.customNoise == null) {
+        if (!_warnedMissingCustomNoise) {
+          _warnedMissingCustomNoise = true;
+          assert(() {
+            debugPrint(
+              'blob_flutter: BlobNoiseType.custom selected without a customNoise '
+              'function; falling back to harmonic noise.',
+            );
+            return true;
+          }());
+        }
+      } else {
+        _warnedMissingCustomNoise = false;
+      }
+
       _particleCoordinator.processTick(
         controller: _controller,
         touchManager: _touchManager,
@@ -849,6 +882,7 @@ class _ParticleBlobState extends State<BlobFlutter>
         time: _time,
         context: context,
         isStillMounted: mounted,
+        hasActiveShader: _shaderCoordinator.shader != null,
         onFrameUpdated: _onAnimationFrameUpdated,
         onComputeError: (exception, st) {
           widget.onError?.call(exception, st ?? StackTrace.current);
@@ -856,8 +890,18 @@ class _ParticleBlobState extends State<BlobFlutter>
       );
       _reportStats(elapsed);
     } catch (err, st) {
+      final isCustomNoise = _controller.noiseType == BlobNoiseType.custom &&
+          _controller.customNoise != null;
+      if (isCustomNoise) {
+        if (identical(_reportedCustomNoiseFailure, _controller.customNoise)) {
+          return;
+        }
+        _reportedCustomNoiseFailure = _controller.customNoise;
+      }
       final exception = BlobFlutterException(
-        message: 'Unexpected error during animation tick.',
+        message: isCustomNoise
+            ? 'Custom noise function threw an exception. Further identical errors are suppressed until the function changes.'
+            : 'Unexpected error during animation tick.',
         cause: err,
         stackTrace: st,
       );
@@ -874,10 +918,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       return widget.errorBuilder!(context, error);
     }
 
-    return Semantics(
-      label: 'Animated 3D particle blob',
-      excludeSemantics: true,
-      child: LayoutBuilder(
+    return LayoutBuilder(
         builder: (context, constraints) {
           final bool hasBoundedWidth = constraints.hasBoundedWidth;
           final bool hasBoundedHeight = constraints.hasBoundedHeight;
@@ -892,12 +933,19 @@ class _ParticleBlobState extends State<BlobFlutter>
                 math.min(constraints.maxWidth, constraints.maxHeight);
             if (minDim > 0.0) {
               responsiveRadius = (minDim / 2.0) * effectiveRadiusFactor;
-              if ((_controller.radius - responsiveRadius).abs() > 0.5) {
+              final double clampedRadius = responsiveRadius.clamp(1.0, 5000.0);
+              _painter.radius = responsiveRadius * _controller.scale;
+              // Sync back only for owned controllers and compare against the
+              // clamped domain [1.0, 5000.0] to prevent infinite post-frame loops
+              // on tiny (< 2px) containers or mutating shared external controllers.
+              if (_ownsController &&
+                  (_controller.radius - clampedRadius).abs() > 0.5) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted &&
-                      (_controller.radius - responsiveRadius).abs() > 0.5) {
+                      _ownsController &&
+                      (_controller.radius - clampedRadius).abs() > 0.5) {
                     BlobDeprecation.silently(
-                        () => _controller.setRadius(responsiveRadius));
+                        () => _controller.setRadius(clampedRadius));
                   }
                 });
               }
@@ -940,6 +988,7 @@ class _ParticleBlobState extends State<BlobFlutter>
                   widget._interactive ?? _controller.style.interaction.enabled,
               onTouchesChanged: (touches) {
                 _touchManager.updateActiveTouches(touches);
+                _particleCoordinator.markTouchDirty();
                 _wakeFromIdle();
               },
               child: RepaintBoundary(
@@ -949,22 +998,21 @@ class _ParticleBlobState extends State<BlobFlutter>
                         child: CustomPaint(
                           painter: _painter,
                           size: Size.infinite,
-                          willChange: true,
+                          willChange: _shouldTickerRun && !_isIdle,
                         ),
                       )
                     : ExcludeSemantics(
                         child: CustomPaint(
                           painter: _painter,
                           size: Size.infinite,
-                          willChange: true,
+                          willChange: _shouldTickerRun && !_isIdle,
                         ),
                       ),
               ),
             ),
           );
         },
-      ),
-    );
+      );
   }
 }
 
@@ -1031,6 +1079,9 @@ BlobStyle _rebaseStyle(
       maxFrameRate: performance((p) => p.maxFrameRate),
       temporalInterleaving: performance((p) => p.temporalInterleaving),
       allowDepthCueing: performance((p) => p.allowDepthCueing),
+      depthSliceCount: performance((p) => p.depthSliceCount),
+      glowPasses: performance((p) => p.glowPasses),
+      lightingQuality: performance((p) => p.lightingQuality),
       adaptive: performance((p) => p.adaptive),
       web: performance((p) => p.web),
     ),
