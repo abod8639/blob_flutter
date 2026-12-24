@@ -282,8 +282,8 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthSort,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthCueing,
     @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
-    @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
-    @Deprecated(_kLegacyParamDeprecation) int? maxFps,
+    BlendMode? blendMode,
+    int? maxFps,
     @Deprecated(
         'Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
     this.testShaderAssetPath,
@@ -569,26 +569,29 @@ class BlobFlutter extends StatefulWidget {
   @Deprecated(_kLegacyGetterDeprecation)
   bool get webTemporalInterleaving => BlobFlutter._legacyGetter(
       'webTemporalInterleaving',
-      _webTemporalInterleaving ?? effectiveStyle.performance.webInterleave);
+      _webTemporalInterleaving ??
+          effectiveStyle.performance.web?.temporalInterleaving ??
+          effectiveStyle.performance.temporalInterleaving);
 
   /// Clamping limit applied to particle count on Flutter Web to protect performance.
   @Deprecated(_kLegacyGetterDeprecation)
   int get maxWebParticles => BlobFlutter._legacyGetter(
       'maxWebParticles',
       _maxWebParticles ??
-          controller?.performance.webMaxParticles ??
-          effectiveStyle.performance.webMaxParticles ??
+          controller?.performance.web?.maxParticles ??
+          effectiveStyle.performance.web?.maxParticles ??
           3000);
 
   /// Whether temporal interleaving / striding across frames is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get isComplex => BlobFlutter._legacyGetter(
-      'isComplex', _isComplex ?? effectiveStyle.performance.interleave);
+      'isComplex',
+      _isComplex ?? effectiveStyle.performance.temporalInterleaving);
 
   /// Whether depth sorting is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get enableDepthSort => BlobFlutter._legacyGetter('enableDepthSort',
-      _enableDepthSort ?? effectiveStyle.performance.depthEffects);
+      _enableDepthSort ?? effectiveStyle.performance.allowDepthCueing);
 
   /// Whether depth-cueing is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -610,9 +613,7 @@ class BlobFlutter extends StatefulWidget {
   }
 
   /// Upper bound on animation frames computed per second.
-  @Deprecated(_kLegacyGetterDeprecation)
-  int? get maxFps => BlobFlutter._legacyGetter(
-      'maxFps', _maxFps ?? effectiveStyle.performance.maxFps);
+  int? get maxFps => _maxFps ?? effectiveStyle.performance.maxFrameRate;
 
   /// Total number of particles.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -644,13 +645,13 @@ class BlobFlutter extends StatefulWidget {
 
   /// Impulse intensity multiplier applied to particle dispersion upon touch/tap.
   @Deprecated(_kLegacyGetterDeprecation)
-  double get tapScaleFactor => BlobFlutter._legacyGetter(
-      'tapScaleFactor', _tapScaleFactor ?? effectiveStyle.interaction.strength);
+  double get tapScaleFactor => BlobFlutter._legacyGetter('tapScaleFactor',
+      _tapScaleFactor ?? effectiveStyle.interaction.sensitivity);
 
   /// Area of influence multiplier for interactive pointer touches.
   @Deprecated(_kLegacyGetterDeprecation)
   double get touchRadiusFactor => BlobFlutter._legacyGetter('touchRadiusFactor',
-      _touchRadiusFactor ?? effectiveStyle.interaction.reach);
+      _touchRadiusFactor ?? effectiveStyle.interaction.hoverRadius);
 
   /// The color gradient applied to particles via the GPU fragment shader.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -658,9 +659,7 @@ class BlobFlutter extends StatefulWidget {
       'gradient', _gradient ?? effectiveStyle.colors.gradient);
 
   /// The canvas blend mode applied when drawing particle points.
-  @Deprecated(_kLegacyGetterDeprecation)
-  BlendMode get blendMode => BlobFlutter._legacyGetter(
-      'blendMode', _blendMode ?? effectiveStyle.colors.blendMode);
+  BlendMode get blendMode => _blendMode ?? effectiveStyle.colors.blendMode;
 
   /// Playback speed multiplier for procedural noise deformations.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -693,23 +692,29 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether particles disperse and react to mouse cursor hovering.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get hover => BlobFlutter._legacyGetter(
-      'hover', _hover ?? effectiveStyle.interaction.hover);
+  bool get hover => BlobFlutter._legacyGetter('hover',
+      _hover ?? effectiveStyle.interaction.gestures.contains(BlobGesture.hover));
 
   /// Whether mouse/touch drag gestures rotate the 3D object.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get dragRotation => BlobFlutter._legacyGetter(
-      'dragRotation', _dragRotation ?? effectiveStyle.interaction.rotate);
+      'dragRotation',
+      _dragRotation ??
+          effectiveStyle.interaction.gestures.contains(BlobGesture.rotate));
 
   /// Whether moving the mouse cursor applies subtle 3D tilt.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get hoverRotation => BlobFlutter._legacyGetter(
-      'hoverRotation', _hoverRotation ?? effectiveStyle.interaction.tilt);
+      'hoverRotation',
+      _hoverRotation ??
+          effectiveStyle.interaction.gestures.contains(BlobGesture.tilt));
 
   /// Whether multi-touch pinch-to-scale zooming is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
   bool get pinchToScale => BlobFlutter._legacyGetter(
-      'pinchToScale', _pinchToScale ?? effectiveStyle.interaction.zoom);
+      'pinchToScale',
+      _pinchToScale ??
+          effectiveStyle.interaction.gestures.contains(BlobGesture.zoom));
 
   /// Initial orientation angle around the X-axis in radians.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -734,11 +739,13 @@ class BlobFlutter extends StatefulWidget {
   /// Whether the blob responds to touch, drag, and mouse interactions.
   @Deprecated(
       'Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
-  bool get interactive => BlobFlutter._legacyGetter(
+  bool get interactive {
+    final i = controller?.style.interaction ?? effectiveStyle.interaction;
+    return BlobFlutter._legacyGetter(
       'interactive',
-      _interactive ??
-          controller?.style.interaction.enabled ??
-          effectiveStyle.interaction.enabled);
+      _interactive ?? (i.gestures.isNotEmpty || i.sensitivity > 0.0),
+    );
+  }
 
   /// How pointer events should be hit-tested by the blob container.
   @Deprecated(

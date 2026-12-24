@@ -36,10 +36,9 @@ void main() {
       ];
 
       for (final tier in tiers) {
-        expect(tier.webMaxParticles, isNull);
         expect(tier.web?.maxParticles, isNull);
-        expect(tier.resolve(isWeb: true).webMaxParticles, isNull);
-        expect(tier.resolve(isWeb: false).webMaxParticles, isNull);
+        expect(tier.resolve(isWeb: true).web?.maxParticles, isNull);
+        expect(tier.resolve(isWeb: false).web?.maxParticles, isNull);
       }
 
       expect(const BlobStyle().performance, BlobPerformance.high);
