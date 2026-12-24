@@ -4,6 +4,7 @@ import 'package:blob_flutter/blob_flutter.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart' show HitTestBehavior;
 import 'package:flutter/scheduler.dart';
 
 import 'blob_audio.dart';
@@ -51,14 +52,29 @@ class BlobController extends ChangeNotifier {
   bool _enableDepthCueing = true;
   double _depthCueingFactor = 0.4;
   int? _maxFps;
-  int? _maxWebParticles = 3000;
+  int? _maxWebParticles;
+  int _depthSliceCount = 12;
+  int _glowPasses = 2;
+  int _lightingQuality = 2;
   BlobPerformanceOverride? _web;
   bool _adaptive = false;
   bool _interactive = true;
 
+  /// Incremented only on configuration/style changes (never on high-frequency
+  /// runtime updates like `dispersion`, `scale`, or drag impulses), so widgets
+  /// can skip expensive static shader uniform uploads during gestures.
+  int _configRevision = 0;
+
+  /// Monotonic counter incremented when configuration or style properties change.
+  int get configRevision => _configRevision;
+
   /// Test hook to simulate Flutter Web environment in unit tests.
   @visibleForTesting
   static bool debugOverrideIsWeb = false;
+
+  /// Effective web platform check honoring [debugOverrideIsWeb] in tests.
+  @internal
+  static bool get isWebEnvironment => kIsWeb || debugOverrideIsWeb;
 
   // ── Dynamics & Noise ──────────────────────────────────────────────────────
   double _blobiness = 1.0;
@@ -81,6 +97,7 @@ class BlobController extends ChangeNotifier {
   bool _hoverRotation = false;
   BlobTouchMode _touchMode = BlobTouchMode.repel;
   bool _stickyDrag = false;
+  HitTestBehavior _hitTestBehavior = HitTestBehavior.translucent;
 
   // ── Color & Shaders ───────────────────────────────────────────────────────
   bool _isRainbowMode = false;
@@ -111,6 +128,8 @@ class BlobController extends ChangeNotifier {
   }
 
   // ── Orientation / Rotation Angles ──────────────────────────────────────────
+  double _styleInitialRotationX = 0.0;
+  double _styleInitialRotationY = 0.0;
   double _baseRotationX = 0.0;
   double _baseRotationY = 0.0;
   double _dragRotationX = 0.0;
@@ -118,10 +137,10 @@ class BlobController extends ChangeNotifier {
   double _stickyVelX = 0.0;
   double _stickyVelY = 0.0;
 
-  /// The configuration a plain `BlobController()` starts with: the library
-  /// defaults, with pinch-to-zoom enabled as in earlier releases.
-  static const BlobStyle _defaultStyle =
-      BlobStyle(interaction: BlobInteraction(zoom: true));
+  /// Matches `BlobFlutter()` default style so upgrading to
+  /// `BlobFlutter.controlled(controller: BlobController())` never unexpectedly
+  /// changes gesture behavior.
+  static const BlobStyle _defaultStyle = BlobStyle();
 
   /// Creates a controller for a [BlobFlutter].
   ///
@@ -333,11 +352,15 @@ class BlobController extends ChangeNotifier {
           maxZoom: _maxScale,
           touchMode: _touchMode,
           stickyDrag: _stickyDrag,
+          hitTestBehavior: _hitTestBehavior,
         ),
         performance: BlobPerformance(
           maxFps: _maxFps,
           interleave: _isComplex,
           depthEffects: _enableDepthSort,
+          depthSliceCount: _depthSliceCount,
+          glowPasses: _glowPasses,
+          lightingQuality: _lightingQuality,
           web: _web,
           webInterleave: _webTemporalInterleaving,
           webMaxParticles: _maxWebParticles,
@@ -407,6 +430,8 @@ class BlobController extends ChangeNotifier {
     _viewDistance = shape.cameraDistance;
     _alignment = shape.alignment;
     _centerOffset = shape.offset;
+    _styleInitialRotationX = shape.initialRotation.x;
+    _styleInitialRotationY = shape.initialRotation.y;
     _baseRotationX = shape.initialRotation.x;
     _baseRotationY = shape.initialRotation.y;
 
@@ -439,12 +464,16 @@ class BlobController extends ChangeNotifier {
     _maxScale = interaction.maxZoom;
     _touchMode = interaction.touchMode;
     _stickyDrag = interaction.stickyDrag;
+    _hitTestBehavior = interaction.hitTestBehavior;
     _scale = _scale.clamp(_minScale, _maxScale);
 
     final performance = value.performance;
     _maxFps = performance.maxFps;
     _isComplex = performance.interleave;
     _enableDepthSort = performance.depthEffects;
+    _depthSliceCount = performance.depthSliceCount;
+    _glowPasses = performance.glowPasses;
+    _lightingQuality = performance.lightingQuality;
     _web = performance.web;
     _webTemporalInterleaving = performance.webInterleave;
     _adaptive = performance.adaptive;
@@ -478,6 +507,18 @@ class BlobController extends ChangeNotifier {
   @override
   void notifyListeners() {
     _styleCache = null;
+    _configRevision++;
+    if (_batchDepth > 0) {
+      _hasPendingNotification = true;
+      return;
+    }
+    super.notifyListeners();
+  }
+
+  /// Notifies listeners for high-frequency runtime gesture updates
+  /// (`dispersion`, `scale`, `rotationImpulse`) without invalidating the
+  /// cached [style] or bumping [configRevision] (avoids static shader re-uploads).
+  void _notifyRuntimeOnly() {
     if (_batchDepth > 0) {
       _hasPendingNotification = true;
       return;
@@ -587,7 +628,7 @@ class BlobController extends ChangeNotifier {
     final clamped = scale.clamp(_minScale, _maxScale);
     if (_scale != clamped) {
       _scale = clamped;
-      notifyListeners();
+      _notifyRuntimeOnly();
     }
   }
 
@@ -607,7 +648,7 @@ class BlobController extends ChangeNotifier {
     final clamped = value.clamp(0.0, 3.0);
     if (_dispersion != clamped) {
       _dispersion = clamped;
-      notifyListeners();
+      _notifyRuntimeOnly();
     }
   }
 
@@ -676,7 +717,7 @@ class BlobController extends ChangeNotifier {
       _dragRotationX += dy;
       _dragRotationY += dx;
     }
-    notifyListeners();
+    _notifyRuntimeOnly();
   }
 
   /// LOGIC-02: Called every tick from the widget's animation loop.
@@ -714,16 +755,16 @@ class BlobController extends ChangeNotifier {
 
   // ── Resets ────────────────────────────────────────────────────────────────
 
-  /// Resets accumulated rotation to zero immediately.
+  /// Resets interactive rotation back to the style's `initialRotation`.
   void resetRotation() {
-    if (_baseRotationX != 0.0 ||
-        _baseRotationY != 0.0 ||
+    if (_baseRotationX != _styleInitialRotationX ||
+        _baseRotationY != _styleInitialRotationY ||
         _dragRotationX != 0.0 ||
         _dragRotationY != 0.0 ||
         _stickyVelX != 0.0 ||
         _stickyVelY != 0.0) {
-      _baseRotationX = 0.0;
-      _baseRotationY = 0.0;
+      _baseRotationX = _styleInitialRotationX;
+      _baseRotationY = _styleInitialRotationY;
       _dragRotationX = 0.0;
       _dragRotationY = 0.0;
       _stickyVelX = 0.0;
@@ -894,6 +935,15 @@ class BlobController extends ChangeNotifier {
 
   /// 3D Fresnel rim lighting intensity in `[0.0, 2.0]`.
   double get rimLight => _rimLight;
+
+  /// Number of depth slices used for back-to-front cueing (`0` = single draw call).
+  int get depthSliceCount => _depthSliceCount;
+
+  /// Number of concentric soft glow aura passes (`0..3`).
+  int get glowPasses => _glowPasses;
+
+  /// GPU shader lighting fidelity tier (`0=battery, 1=low, 2=high, 3=quality`).
+  int get lightingQuality => _lightingQuality;
 
   /// Total number of 3D particles distributed on the sphere.
   @Deprecated('Use style.shape.particleCount instead. Will be removed in 2.0.')
