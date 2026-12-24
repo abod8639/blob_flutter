@@ -320,10 +320,11 @@ class _ParticleBlobState extends State<BlobFlutter>
     }
     if (old._speed != w._speed) c.setSpeed(w._speed ?? base.motion.speed);
     if (old._tapScaleFactor != w._tapScaleFactor) {
-      c.setTapScaleFactor(w._tapScaleFactor ?? base.interaction.strength);
+      c.setTapScaleFactor(w._tapScaleFactor ?? base.interaction.sensitivity);
     }
     if (old._touchRadiusFactor != w._touchRadiusFactor) {
-      c.setTouchRadiusFactor(w._touchRadiusFactor ?? base.interaction.reach);
+      c.setTouchRadiusFactor(
+          w._touchRadiusFactor ?? base.interaction.hoverRadius);
     }
     if (old._gradient != w._gradient) {
       c.setGradient(w._gradient ?? base.colors.gradient);
@@ -338,15 +339,20 @@ class _ParticleBlobState extends State<BlobFlutter>
     if (old._waveIntensity != w._waveIntensity) {
       c.setWaveIntensity(w._waveIntensity ?? base.colors.shimmer);
     }
-    if (old._hover != w._hover) c.setHover(w._hover ?? base.interaction.hover);
+    if (old._hover != w._hover) {
+      c.setHover(w._hover ?? base.interaction.gestures.contains(BlobGesture.hover));
+    }
     if (old._dragRotation != w._dragRotation) {
-      c.setDragRotation(w._dragRotation ?? base.interaction.rotate);
+      c.setDragRotation(
+          w._dragRotation ?? base.interaction.gestures.contains(BlobGesture.rotate));
     }
     if (old._hoverRotation != w._hoverRotation) {
-      c.setHoverRotation(w._hoverRotation ?? base.interaction.tilt);
+      c.setHoverRotation(
+          w._hoverRotation ?? base.interaction.gestures.contains(BlobGesture.tilt));
     }
     if (old._pinchToScale != w._pinchToScale) {
-      c.setPinchToScale(w._pinchToScale ?? base.interaction.zoom);
+      c.setPinchToScale(
+          w._pinchToScale ?? base.interaction.gestures.contains(BlobGesture.zoom));
     }
     if (old._rotationX != w._rotationX) {
       c.setRotationX(w._rotationX ?? base.shape.initialRotation.x);
@@ -373,17 +379,20 @@ class _ParticleBlobState extends State<BlobFlutter>
     }
     if (old._webTemporalInterleaving != w._webTemporalInterleaving) {
       c.setWebTemporalInterleaving(
-          w._webTemporalInterleaving ?? base.performance.webInterleave);
+          w._webTemporalInterleaving ??
+              base.performance.web?.temporalInterleaving ??
+              base.performance.temporalInterleaving);
     }
     if (old._maxWebParticles != w._maxWebParticles) {
       c.setMaxWebParticles(
-          w._maxWebParticles ?? base.performance.webMaxParticles);
+          w._maxWebParticles ?? base.performance.web?.maxParticles);
     }
     if (old._isComplex != w._isComplex) {
-      c.setIsComplex(w._isComplex ?? base.performance.interleave);
+      c.setIsComplex(w._isComplex ?? base.performance.temporalInterleaving);
     }
     if (old._enableDepthSort != w._enableDepthSort) {
-      c.setEnableDepthSort(w._enableDepthSort ?? base.performance.depthEffects);
+      c.setEnableDepthSort(
+          w._enableDepthSort ?? base.performance.allowDepthCueing);
     }
     if (old._enableDepthCueing != w._enableDepthCueing) {
       c.setEnableDepthCueing(
@@ -397,7 +406,7 @@ class _ParticleBlobState extends State<BlobFlutter>
       c.setBlendMode(w._blendMode ?? base.colors.blendMode);
     }
     if (old._maxFps != w._maxFps) {
-      c.setMaxFps(w._maxFps ?? base.performance.maxFps);
+      c.setMaxFps(w._maxFps ?? base.performance.maxFrameRate);
     }
   }
 
@@ -981,11 +990,14 @@ class _ParticleBlobState extends State<BlobFlutter>
             height: height,
             child: BlobInputListener(
               controller: _controller,
-              hover: widget._hover ?? _controller.style.interaction.hover,
+              hover: widget._hover ??
+                  _controller.style.interaction.gestures
+                      .contains(BlobGesture.hover),
               hitTestBehavior: widget._hitTestBehavior ??
                   _controller.style.interaction.hitTestBehavior,
-              interactive:
-                  widget._interactive ?? _controller.style.interaction.enabled,
+              interactive: widget._interactive ??
+                  (_controller.style.interaction.gestures.isNotEmpty ||
+                      _controller.style.interaction.sensitivity > 0.0),
               onTouchesChanged: (touches) {
                 _touchManager.updateActiveTouches(touches);
                 _particleCoordinator.markTouchDirty();

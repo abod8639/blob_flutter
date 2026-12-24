@@ -70,7 +70,7 @@ void main() {
       expect(widget.speed, 2.5);
       expect(widget.autoFit, isTrue);
       expect(widget.radiusFactor, 0.90);
-      expect(widget.effectiveStyle.performance.webMaxParticles, 1200);
+      expect(widget.effectiveStyle.performance.web?.maxParticles, 1200);
     });
 
     test('BlobController maxWebParticles clamps effectiveParticleCount on web', () {
@@ -201,13 +201,13 @@ void main() {
       expect(widget.autoPlay, isFalse);
     });
 
-    test('BlobPerformance.copyWith preserves webMaxParticles with web override', () {
+    test('BlobPerformance.copyWith preserves web maxParticles override', () {
       const perf = BlobPerformance(
         web: BlobPerformanceOverride(maxParticles: 1500),
       );
-      expect(perf.webMaxParticles, 1500);
+      expect(perf.web?.maxParticles, 1500);
       final copied = perf.copyWith(adaptive: true);
-      expect(copied.webMaxParticles, 1500);
+      expect(copied.web?.maxParticles, 1500);
       expect(copied.adaptive, isTrue);
     });
 
