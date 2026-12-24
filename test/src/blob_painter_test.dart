@@ -272,13 +272,15 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      expect(canvas.drawRawPointsCallCount, 2);
-      expect(canvas.recordedStrokeWidths.length, 2);
-      expect(canvas.recordedStrokeWidths[0], closeTo(4.0 * 2.2, 0.001));
-      expect(canvas.recordedColors[0].toARGB32(),
-          const Color(0x33000000).toARGB32());
-      expect(canvas.recordedStrokeWidths[1], 4.0);
-      expect(canvas.recordedColors[1].toARGB32(),
+      // Default high tier uses 2-layer soft glow aura + core = 3 passes.
+      expect(canvas.drawRawPointsCallCount, 3);
+      expect(canvas.recordedStrokeWidths.length, 3);
+      expect(canvas.recordedStrokeWidths[0], closeTo(4.0 * 3.0, 0.001));
+      expect(canvas.recordedColors[0].a, closeTo(0.06, 0.01));
+      expect(canvas.recordedStrokeWidths[1], closeTo(4.0 * 1.8, 0.001));
+      expect(canvas.recordedColors[1].a, closeTo(0.16, 0.01));
+      expect(canvas.recordedStrokeWidths[2], 4.0);
+      expect(canvas.recordedColors[2].toARGB32(),
           const Color(0xFF000000).toARGB32());
     });
 
@@ -405,12 +407,12 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      // 4 slices rendered
-      expect(canvas.drawRawPointsCallCount, 4);
-      expect(canvas.recordedStrokeWidths.length, 4);
+      // Default depthSliceCount (12) clamped to totalPoints (8) = 8 slices
+      expect(canvas.drawRawPointsCallCount, 8);
+      expect(canvas.recordedStrokeWidths.length, 8);
 
       // Farthest slice stroke width should be smaller than nearest slice stroke width
-      expect(canvas.recordedStrokeWidths[0] < canvas.recordedStrokeWidths[3],
+      expect(canvas.recordedStrokeWidths[0] < canvas.recordedStrokeWidths[7],
           true);
     });
 
@@ -485,31 +487,36 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      // 4 slices * 2 passes = 8 calls
-      expect(canvas.drawRawPointsCallCount, 8);
-      expect(canvas.recordedStrokeWidths.length, 8);
-      expect(canvas.recordedColors.length, 8);
+      // 8 slices * 3 passes (2 glow + core) = 24 calls
+      expect(canvas.drawRawPointsCallCount, 24);
+      expect(canvas.recordedStrokeWidths.length, 24);
+      expect(canvas.recordedColors.length, 24);
 
-      for (int s = 0; s < 4; s++) {
-        final int auraIndex = s * 2;
-        final int coreIndex = s * 2 + 1;
+      for (int s = 0; s < 8; s++) {
+        final int outerIndex = s * 3;
+        final int innerIndex = s * 3 + 1;
+        final int coreIndex = s * 3 + 2;
 
-        // Core pass alpha follows depth; the aura is a fifth of it.
-        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 8);
         expect(
             canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
-        expect(canvas.recordedColors[auraIndex].a,
-            closeTo(expectedAlpha * 0.2, 0.01));
+        expect(canvas.recordedColors[outerIndex].a,
+            closeTo(expectedAlpha * 0.06, 0.01));
+        expect(canvas.recordedColors[innerIndex].a,
+            closeTo(expectedAlpha * 0.16, 0.01));
 
-        // Aura stroke width is 2.2x core stroke width
         expect(
-          canvas.recordedStrokeWidths[auraIndex],
-          closeTo(canvas.recordedStrokeWidths[coreIndex] * 2.2, 0.001),
+          canvas.recordedStrokeWidths[outerIndex],
+          closeTo(canvas.recordedStrokeWidths[coreIndex] * 3.0, 0.001),
+        );
+        expect(
+          canvas.recordedStrokeWidths[innerIndex],
+          closeTo(canvas.recordedStrokeWidths[coreIndex] * 1.8, 0.001),
         );
       }
 
       // Slices increase in stroke width from farthest to nearest
-      expect(canvas.recordedStrokeWidths[1] < canvas.recordedStrokeWidths[7],
+      expect(canvas.recordedStrokeWidths[2] < canvas.recordedStrokeWidths[23],
           true);
     });
 
@@ -548,30 +555,36 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      // 4 slices * 2 passes = 8 calls
-      expect(canvas.drawRawPointsCallCount, 8);
-      expect(canvas.recordedStrokeWidths.length, 8);
-      expect(canvas.recordedColors.length, 8);
+      // 8 slices * 3 passes (2 glow + core) = 24 calls
+      expect(canvas.drawRawPointsCallCount, 24);
+      expect(canvas.recordedStrokeWidths.length, 24);
+      expect(canvas.recordedColors.length, 24);
 
-      for (int s = 0; s < 4; s++) {
-        final int auraIndex = s * 2;
-        final int coreIndex = s * 2 + 1;
+      for (int s = 0; s < 8; s++) {
+        final int outerIndex = s * 3;
+        final int innerIndex = s * 3 + 1;
+        final int coreIndex = s * 3 + 2;
 
-        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
-        expect(canvas.recordedColors[auraIndex].a,
-            closeTo(expectedAlpha * 0.2, 0.01));
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 8);
+        expect(canvas.recordedColors[outerIndex].a,
+            closeTo(expectedAlpha * 0.06, 0.01));
+        expect(canvas.recordedColors[innerIndex].a,
+            closeTo(expectedAlpha * 0.16, 0.01));
         expect(
             canvas.recordedColors[coreIndex].a, closeTo(expectedAlpha, 0.01));
 
-        // Aura stroke width is 2.2x core stroke width
         expect(
-          canvas.recordedStrokeWidths[auraIndex],
-          closeTo(canvas.recordedStrokeWidths[coreIndex] * 2.2, 0.001),
+          canvas.recordedStrokeWidths[outerIndex],
+          closeTo(canvas.recordedStrokeWidths[coreIndex] * 3.0, 0.001),
+        );
+        expect(
+          canvas.recordedStrokeWidths[innerIndex],
+          closeTo(canvas.recordedStrokeWidths[coreIndex] * 1.8, 0.001),
         );
       }
 
       // Core alpha rises from the farthest slice to the nearest one.
-      expect(canvas.recordedColors[1].a < canvas.recordedColors[7].a, true);
+      expect(canvas.recordedColors[2].a < canvas.recordedColors[23].a, true);
     });
 
     test(
@@ -609,11 +622,11 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      expect(canvas.drawRawPointsCallCount, 4);
-      expect(canvas.recordedColors.length, 4);
+      expect(canvas.drawRawPointsCallCount, 8);
+      expect(canvas.recordedColors.length, 8);
 
-      for (int s = 0; s < 4; s++) {
-        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 4);
+      for (int s = 0; s < 8; s++) {
+        final double expectedAlpha = painter.depthOpacity((s + 0.5) / 8);
         expect(canvas.recordedColors[s].a, closeTo(expectedAlpha, 0.01));
       }
     });
@@ -653,9 +666,9 @@ void main() {
 
       painter.paint(canvas, const Size(100.0, 100.0));
 
-      // Slice point size clamped to <= 1.0, so single pass per slice
-      expect(canvas.drawRawPointsCallCount, 4);
-      expect(canvas.recordedStrokeWidths.length, 4);
+      // Slice point size clamped to <= 1.0, so single pass per slice (8 slices)
+      expect(canvas.drawRawPointsCallCount, 8);
+      expect(canvas.recordedStrokeWidths.length, 8);
       for (final width in canvas.recordedStrokeWidths) {
         expect(width <= 1.0, true);
       }
@@ -701,12 +714,12 @@ void main() {
         }
       });
 
-      test('large buffers are drawn in 8 graded layers', () {
+      test('large buffers are drawn in 12 graded layers by default', () {
         final canvas = _MockCanvas();
         final painter = build(factor: 0.6)..positions = Float32List(512 * 2);
         painter.paint(canvas, const Size(100, 100));
-        expect(canvas.drawRawPointsCallCount, 8);
-        for (int i = 1; i < 8; i++) {
+        expect(canvas.drawRawPointsCallCount, 12);
+        for (int i = 1; i < 12; i++) {
           expect(canvas.recordedStrokeWidths[i],
               greaterThan(canvas.recordedStrokeWidths[i - 1]));
           expect(canvas.recordedColors[i].a,

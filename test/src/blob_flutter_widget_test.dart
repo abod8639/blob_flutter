@@ -1785,11 +1785,11 @@ void main() {
     });
 
     testWidgets(
-        '_restartWorker handles sync error, async error, and successful worker readiness (L704-L715)',
+        'worker handles sync/async init errors and does not respawn on particleCount change',
         (tester) async {
       final controller = BlobController(particleCount: 200);
 
-      // 1. Successful restart worker -> calls onWorkerReady (L714-L715)
+      // 1. Successful worker -> particleCount changes reuse the existing isolate.
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -1801,15 +1801,16 @@ void main() {
         ),
       );
       await tester.pump();
-      controller.setParticleCount(300); // Triggers _restartWorker
+      controller.setParticleCount(300);
       await tester.pump();
 
-      // 2. Sync error in workerFactory -> calls onError with isAsync: false (L710-L712)
+      // 2. Sync error in workerFactory -> calls onError with isAsync: false
       BlobFlutterException? syncError;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: BlobFlutter.test(
+              key: UniqueKey(),
               controller: controller,
               workerFactory: () =>
                   throw Exception('Sync factory restart failure'),
@@ -1819,16 +1820,15 @@ void main() {
         ),
       );
       await tester.pump();
-      controller.setParticleCount(400); // Triggers _restartWorker
-      await tester.pump();
       expect(syncError, isA<BlobWorkerException>());
 
-      // 3. Async error in worker.init -> calls onError with isAsync: true (L705-L707)
+      // 3. Async error in worker.init -> calls onError with isAsync: true
       BlobFlutterException? asyncError;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: BlobFlutter.test(
+              key: UniqueKey(),
               controller: controller,
               workerFactory: () => _FailingInitBlobWorker(),
               onError: (err, st) => asyncError = err,
@@ -1836,8 +1836,6 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      controller.setParticleCount(500); // Triggers _restartWorker
       await tester.pump();
       expect(asyncError, isA<BlobWorkerException>());
 
@@ -1989,20 +1987,16 @@ void main() {
 
     testWidgets('autoFit: true dynamically fits radius to container bounds',
         (tester) async {
-      final controller = BlobController(
-        radius: 150.0,
-        autoFit: true,
-        radiusFactor: 0.8,
-      );
-
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SizedBox(
               width: 100,
               height: 100,
-              child: BlobFlutter.controlled(
-                controller: controller,
+              child: BlobFlutter(
+                radius: 150.0,
+                autoFit: true,
+                radiusFactor: 0.8,
                 playback: const BlobPlayback(autoPlay: false),
               ),
             ),
@@ -2012,9 +2006,9 @@ void main() {
       await tester.pump();
       await tester.pump(); // allow post-frame callback
 
+      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
       // min(100, 100) / 2 * 0.8 = 40.0
-      expect(controller.radius, closeTo(40.0, 0.5));
-      controller.dispose();
+      expect((state.controller as BlobController).radius, closeTo(40.0, 0.5));
     });
 
     testWidgets(
@@ -2508,7 +2502,7 @@ void main() {
                 playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
                   shape: BlobShape(particleCount: 300),
-                  performance: BlobPerformance.auto,
+                  performance: BlobPerformance(adaptive: true),
                 ),
                 onStats: reports.add,
               ),
@@ -2700,7 +2694,7 @@ void main() {
                 playback: BlobPlayback(autoPlay: true),
                 style: const BlobStyle(
                   shape: BlobShape(particleCount: 300),
-                  performance: BlobPerformance.auto,
+                  performance: BlobPerformance(adaptive: true),
                 ),
               ),
             ),
@@ -2824,6 +2818,7 @@ class _SuccessfulMockBlobWorker extends BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) async {}
 
@@ -2836,6 +2831,7 @@ class _FailingComputeBlobWorker extends BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) async {}
 
@@ -2861,6 +2857,7 @@ class _FailingInitBlobWorker extends BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) {
     return Future.error(Exception('Simulated worker init failure'));

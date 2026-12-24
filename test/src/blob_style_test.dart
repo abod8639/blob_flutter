@@ -103,7 +103,7 @@ void main() {
       expect(quarter.motion.speed, 0.5);
       expect(quarter.shape.particleCount, 1000);
       expect(quarter.shape.noise, BlobNoise.harmonic);
-      expect(quarter.performance, BlobPerformance.balanced);
+      expect(quarter.performance, BlobPerformance.high);
 
       final half = BlobStyle.lerp(a, b, 0.5);
       expect(half.shape.particleCount, 3000);
@@ -113,7 +113,7 @@ void main() {
     });
 
     test('BlobNoise built-ins, custom functions and fromType', () {
-      expect(BlobNoise.values, hasLength(8));
+      expect(BlobNoise.values, hasLength(10));
       expect(const BlobNoise.custom(_customNoise),
           const BlobNoise.custom(_customNoise));
       expect(const BlobNoise.custom(_customNoise), isNot(BlobNoise.harmonic));
@@ -144,7 +144,9 @@ void main() {
 
       expect(BlobPerformance.battery.maxFps, 30);
       expect(BlobPerformance.battery.depthEffects, isFalse);
-      expect(BlobPerformance.auto.adaptive, isTrue);
+      expect(BlobPerformance.low.maxFps, 60);
+      expect(BlobPerformance.high.depthSliceCount, 12);
+      expect(BlobPerformance.quality.depthSliceCount, 16);
       expect(BlobStyle.calm.performance.maxFps, 30);
       expect(BlobStyle.neon.colors.blendMode, BlendMode.plus);
       expect(const BlobShape.fill().size is BlobSizeFit, isTrue);
@@ -391,10 +393,9 @@ void main() {
       blob.dispose();
     });
 
-    test('plain constructor keeps the legacy defaults', () {
+    test('plain constructor matches BlobStyle default', () {
       final blob = BlobController();
-      expect(blob.style,
-          const BlobStyle(interaction: BlobInteraction(zoom: true)));
+      expect(blob.style, const BlobStyle());
       expect(blob.gradient, isNull);
       blob.dispose();
 
@@ -651,7 +652,11 @@ void main() {
     testWidgets('BlobInteraction.none lets touches pass through',
         (tester) async {
       int taps = 0;
-      final blob = BlobController(style: const BlobStyle());
+      final blob = BlobController(
+        style: const BlobStyle(
+          interaction: BlobInteraction(hitTestBehavior: HitTestBehavior.opaque),
+        ),
+      );
       await tester.pumpWidget(MaterialApp(
         home: Stack(
           children: [
@@ -662,10 +667,7 @@ void main() {
               ),
             ),
             Positioned.fill(
-              child: BlobFlutter(
-                controller: blob,
-                hitTestBehavior: HitTestBehavior.opaque,
-              ),
+              child: BlobFlutter.controlled(controller: blob),
             ),
           ],
         ),
@@ -724,7 +726,8 @@ void main() {
       addTearDown(() => BlobFlutter.debugAdaptiveComputeBudget = previous);
 
       final reports = <BlobFrameStats>[];
-      final state = await run(tester, BlobPerformance.auto, reports);
+      final state = await run(
+          tester, const BlobPerformance(adaptive: true), reports);
       for (int i = 0; i < 200; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -740,7 +743,7 @@ void main() {
 
       // Leaving adaptive mode restores full quality.
       (state.controller as BlobController).performance =
-          BlobPerformance.balanced;
+          BlobPerformance.high;
       expect(state.adaptiveLevel, 0);
     });
 
@@ -750,7 +753,7 @@ void main() {
       addTearDown(() => BlobFlutter.debugAdaptiveComputeBudget = previous);
 
       final reports = <BlobFrameStats>[];
-      final state = await run(tester, BlobPerformance.balanced, reports);
+      final state = await run(tester, BlobPerformance.high, reports);
       for (int i = 0; i < 300; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }

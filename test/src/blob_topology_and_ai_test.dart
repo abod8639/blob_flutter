@@ -226,7 +226,8 @@ void main() {
       expect(smoother.treble, closeTo(0.1, 0.001));
       expect(controller.isAudioActive, isTrue);
 
-      // Release decays slower than attack rises
+      // Release decays slower than attack rises (1 frame at 60 Hz).
+      now += 1.0 / 60.0;
       smoother.update(controller, bass: 0.0, mid: 0.0, treble: 0.0);
       expect(smoother.bass, closeTo(0.45, 0.001));
 

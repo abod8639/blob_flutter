@@ -325,7 +325,7 @@ void main() {
       controller.setAlignment(Alignment.topCenter);
       expect(notifyCount, 6);
 
-      controller.setPinchToScale(false);
+      controller.setPinchToScale(true);
       expect(notifyCount, 7);
 
       controller.setBlobiness(2.0);

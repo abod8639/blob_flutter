@@ -45,6 +45,7 @@ void main() {
 
       // Now enable drag rotation and test
       controller.setDragRotation(true);
+      await tester.pump();
       final gesture2 = await tester.startGesture(const Offset(100, 100));
       await gesture2.moveBy(const Offset(20, 30));
       await tester.pump();

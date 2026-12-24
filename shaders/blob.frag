@@ -23,13 +23,15 @@
 ///   42   : uColorCount          (float) — number of active colors (1.0 to 8.0)
 ///   43-46: uStops1              (vec4)  — color stops 1 to 4 [0.0, 1.0]
 ///   47-50: uStops2              (vec4)  — color stops 5 to 8 [0.0, 1.0]
-///   51-52: uRotation            (vec2)  — rotation angles (pitch X, yaw Y) in radians
-///   53-54: uBlobCenter          (vec2)  — center coordinates in canvas pixels
-///   55   : uBlobRadius          (float) — effective sphere radius in canvas pixels
-///   56   : uColor3D             (float) — 1.0 = 3D object-space shading, 0.0 = 2D fallback
-///   57   : uRimLight            (float) — Fresnel edge highlight intensity (0.0 = off)
+///   51-54: uRotTrig             (vec4)  — precomputed (cos(-rotY), sin(-rotY), cos(-rotX), sin(-rotX))
+///   55-56: uBlobCenter          (vec2)  — center coordinates in canvas pixels
+///   57   : uBlobRadius          (float) — effective sphere radius in canvas pixels
+///   58   : uColor3D             (float) — 1.0 = 3D object-space shading, 0.0 = 2D fallback
+///   59   : uRimLight            (float) — extra Fresnel edge highlight intensity (0.0 = tier default)
+///   60-61: uGradUnitDir         (vec2)  — precomputed unit direction of linear gradient
+///   62   : uLightingQuality     (float) — 0=battery(2D), 1=low(3D), 2=high(Rim+Spec), 3=quality(Dual+Core)
 ///
-/// Total: 58 floats.
+/// Total: 63 floats.
 
 #version 460 core
 
@@ -60,11 +62,13 @@ uniform float uWaveIntensity;
 uniform float uColorCount;
 uniform vec4  uStops1;
 uniform vec4  uStops2;
-uniform vec2  uRotation;
+uniform vec4  uRotTrig;
 uniform vec2  uBlobCenter;
 uniform float uBlobRadius;
 uniform float uColor3D;
 uniform float uRimLight;
+uniform vec2  uGradUnitDir;
+uniform float uLightingQuality;
 
 out vec4 fragColor;
 
@@ -128,64 +132,66 @@ vec4 evaluateColor(float t) {
     return mix(uColor7, uColor8, f);
 }
 
+// Pre-normalized Blinn-Phong half-vectors for zero per-pixel normalize() calls.
+const vec3 KEY_HALF_DIR = vec3(-0.2030, -0.2778, 0.9389);
+const vec3 FILL_HALF_DIR = vec3(0.3204, 0.2803, 0.9048);
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 void main() {
     vec2 fragCoord = FlutterFragCoord().xy;
     vec2 uv = fragCoord / uResolution;
 
     float t = 0.0;
+    vec2 offset = vec2(0.0);
+    float edgeSq = 0.0;
+    vec3 viewNormal = vec3(0.0, 0.0, 1.0);
+    bool use3D = uColor3D > 0.5 && uBlobRadius > 0.001 && uLightingQuality >= 0.5;
 
-    if (uColor3D > 0.5 && uBlobRadius > 0.001) {
-        // Normalized 2D offset from blob center in [-1.0, 1.0] range
-        vec2 offset = (fragCoord - uBlobCenter) / uBlobRadius;
+    if (use3D) {
+        // Normalized 2D offset from blob center in [-1.0, 1.0] range (computed once).
+        offset = (fragCoord - uBlobCenter) / uBlobRadius;
+        edgeSq = dot(offset, offset);
 
-        // Soft front-facing normal. A hard hemisphere (z = sqrt(1 - d²)) has
-        // an infinitely steep edge at the base radius, which showed up as a
-        // ring once noise pushed particles past it. This stays smooth for any
-        // distance, approaches the silhouette asymptotically and keeps every
-        // component in [-1, 1] so the gradient never clamps.
-        vec3 normal = normalize(vec3(offset.x, offset.y, 0.8));
+        // Soft front-facing normal. Stays smooth past the base radius so noise
+        // displacement never creates a hard ring at the silhouette.
+        viewNormal = normalize(vec3(offset.x, offset.y, 0.8));
 
-        // Inverse 3D Rotation to transform from view-space back to object-space:
-        // 1. Rotate around Y (yaw) by -uRotation.y
-        float cosY = cos(-uRotation.y);
-        float sinY = sin(-uRotation.y);
-        vec3 rotY = vec3(
-            normal.x * cosY + normal.z * sinY,
-            normal.y,
-            -normal.x * sinY + normal.z * cosY
+        // Inverse 3D Rotation matching forward matrix R = Rx * Ry, so R^T = Ry^T * Rx^T.
+        // Apply -rotX FIRST, then -rotY, using precomputed CPU trig (cosY, sinY, cosX, sinX):
+        float cosX = uRotTrig.z;
+        float sinX = uRotTrig.w;
+        vec3 rotX = vec3(
+            viewNormal.x,
+            viewNormal.y * cosX - viewNormal.z * sinX,
+            viewNormal.y * sinX + viewNormal.z * cosX
         );
 
-        // 2. Rotate around X (pitch) by -uRotation.x
-        float cosX = cos(-uRotation.x);
-        float sinX = sin(-uRotation.x);
+        float cosY = uRotTrig.x;
+        float sinY = uRotTrig.y;
         vec3 objSpace = vec3(
-            rotY.x,
-            rotY.y * cosX - rotY.z * sinX,
-            rotY.y * sinX + rotY.z * cosX
+            rotX.x * cosY + rotX.z * sinY,
+            rotX.y,
+            -rotX.x * sinY + rotX.z * cosY
         );
 
         if (uGradientType < 0.5) {
-            // Linear gradient in 3D: projected along gradient direction
-            vec2 dir = uGradientEnd - uGradientStart;
-            float len = length(dir);
-            vec2 unitDir = len > 0.0001 ? (dir / len) : vec2(0.0, 1.0);
-            t = (dot(objSpace.xy, unitDir) + 1.0) * 0.5;
+            // Linear gradient in 3D along precomputed unit direction.
+            t = (dot(objSpace.xy, uGradUnitDir) + 1.0) * 0.5;
         } else if (uGradientType < 1.5) {
-            // Radial gradient in 3D: distance from 3D object center
+            // Radial gradient in 3D: distance from 3D object center.
             float r = max(uGradientEnd.x, 0.001);
             t = length(objSpace.xy) / r;
         } else {
-            // Sweep / Angular gradient in 3D: rotates 360° around object Y-axis
-            float angle = atan(objSpace.z, objSpace.x); // [-PI, PI]
+            // Sweep / Angular gradient in 3D: rotates 360° around object Y-axis.
+            float angle = atan(objSpace.z, objSpace.x);
             t = (angle + PI) / TWO_PI;
         }
 
         // 3D Organic Wave Shimmer
         if (uColorAnimationSpeed > 0.0 && uWaveIntensity > 0.0) {
             float anim    = uTime * uColorAnimationSpeed;
-            float wave1   = sin(objSpace.x * PI * 2.0 + anim * 0.8) * 0.08;
-            float wave2   = cos(objSpace.y * PI * 2.0 - anim * 0.6) * 0.06;
+            float wave1   = sin(objSpace.x * TWO_PI + anim * 0.8) * 0.08;
+            float wave2   = cos(objSpace.y * TWO_PI - anim * 0.6) * 0.06;
             float shimmer = sin((objSpace.x + objSpace.y + objSpace.z) * TWO_PI + anim * 1.5) * 0.03;
             t += (wave1 + wave2 + shimmer) * min(uWaveIntensity, 2.0);
         }
@@ -197,35 +203,60 @@ void main() {
             t = lenSq > 0.00001
                 ? dot(uv - uGradientStart, dir) / lenSq
                 : uv.y;
-
         } else if (uGradientType < 1.5) {
             // Radial gradient centred on uGradientStart, radius = uGradientEnd.x
             float r = max(uGradientEnd.x, 0.001);
             t = length(uv - uGradientStart) / r;
-
         } else {
             // Sweep / Angular gradient around uGradientStart
             vec2  dir   = uv - uGradientStart;
-            float angle = atan(dir.y, dir.x);          // [-PI, PI]
+            float angle = atan(dir.y, dir.x);
             t = (angle + PI) / TWO_PI;
         }
 
-        // Wave shimmer — smooth, organic chromatic liquid effect
+        // Lightweight shimmer (skipped on battery tier when speed or intensity is 0)
         if (uColorAnimationSpeed > 0.0 && uWaveIntensity > 0.0) {
             float anim    = uTime * uColorAnimationSpeed;
-            float wave1   = sin(uv.x * PI * 2.0 + anim * 0.8) * 0.08;
-            float wave2   = cos(uv.y * PI * 2.0 - anim * 0.6) * 0.06;
-            float shimmer = sin((uv.x + uv.y) * TWO_PI + anim * 1.5) * 0.03;
-            t += (wave1 + wave2 + shimmer) * min(uWaveIntensity, 2.0);
+            float wave1   = sin(uv.x * TWO_PI + anim * 0.8) * 0.08;
+            float wave2   = cos(uv.y * TWO_PI - anim * 0.6) * 0.06;
+            t += (wave1 + wave2) * min(uWaveIntensity, 2.0);
         }
     }
 
     vec4 col = evaluateColor(clamp(t, 0.0, 1.0));
-    if (uColor3D > 0.5 && uBlobRadius > 0.001 && uRimLight > 0.0) {
-        vec2 offset = (fragCoord - uBlobCenter) / uBlobRadius;
-        float edge = clamp(dot(offset, offset), 0.0, 1.0);
-        float fresnel = pow(edge, 1.5) * uRimLight * 0.65;
-        col.rgb = clamp(col.rgb + vec3(fresnel) * mix(col.rgb, vec3(1.0), 0.5), 0.0, 1.0);
+
+    // Tiered 3D lighting: Fresnel rim + Blinn-Phong specular sheen + core volume.
+    if (use3D && uLightingQuality >= 1.5) {
+        bool isMaxQuality = uLightingQuality >= 2.5;
+        float edge = clamp(edgeSq, 0.0, 1.0);
+
+        // Smooth Fresnel edge glow (avoids expensive pow() via fast polynomial curve).
+        float rimCurve = edge * sqrt(edge);
+        float rimStrength = (isMaxQuality ? 0.30 : 0.22) + uRimLight * 0.65;
+        float fresnel = rimCurve * rimStrength;
+
+        // Soft key-light Blinn-Phong specular (power 8 via multiplies, no pow()).
+        float ndh = max(dot(viewNormal, KEY_HALF_DIR), 0.0);
+        float s2 = ndh * ndh;
+        float s4 = s2 * s2;
+        float spec = s4 * s4 * (isMaxQuality ? 0.32 : 0.20);
+
+        vec3 tint = mix(col.rgb, vec3(1.0), 0.55);
+        vec3 lightAdd = tint * (fresnel + spec);
+
+        if (isMaxQuality) {
+            // Subtle secondary fill specular + soft front-center depth luminance.
+            float fdh = max(dot(viewNormal, FILL_HALF_DIR), 0.0);
+            float f2 = fdh * fdh;
+            float f4 = f2 * f2;
+            lightAdd += col.rgb * (f4 * 0.16);
+
+            float coreBoost = (1.0 - smoothstep(0.0, 1.15, edgeSq)) * 0.09;
+            lightAdd += col.rgb * coreBoost;
+        }
+
+        col.rgb = clamp(col.rgb + lightAdd, 0.0, 1.0);
     }
+
     fragColor = col;
 }

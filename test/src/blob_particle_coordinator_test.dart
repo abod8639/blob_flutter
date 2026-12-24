@@ -21,6 +21,7 @@ class MockBlobWorker implements BlobWorker {
   Future<void> init(
     Float32List baseSphere,
     int count, {
+    int initialTopologyIndex = 0,
     void Function(BlobWorkerException error)? onError,
   }) async {
     registeredOnError = onError;

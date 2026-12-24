@@ -41,8 +41,7 @@ void main() {
       expect(log, contains('shape: BlobShape(noise: BlobNoise.vortex)'));
       expect(log, contains('motion: BlobMotion(speed: 0.6, intensity: 1.2)'));
       expect(log, contains('colors: BlobColors(gradient: …)'));
-      expect(log,
-          contains('interaction: BlobInteraction(zoom: false, hover: true)'));
+      expect(log, contains('interaction: BlobInteraction(gestures: {BlobGesture.hover})'));
       expect(log, isNot(contains('performance:')));
     });
 
@@ -79,11 +78,10 @@ void main() {
       expect(logs, isEmpty);
     });
 
-    test('formats deprecation warnings in yellow ANSI color', () {
+    test('formats deprecation warnings without raw ANSI escape codes', () {
       BlobController(speed: 1.0).dispose();
       expect(logs, hasLength(1));
-      expect(logs.single, startsWith('\x1B[33m'));
-      expect(logs.single, endsWith('\x1B[0m'));
+      expect(logs.single, isNot(contains('\x1B[')));
     });
   });
 
@@ -110,7 +108,7 @@ void main() {
       c.setIsHoverEnabled(true);
       expect(logs, hasLength(1));
       expect(logs.single, contains('setIsHoverEnabled()'));
-      expect(logs.single, contains('copyWith(hover: value)'));
+      expect(logs.single, contains('copyWith(gestures: {BlobGesture.hover})'));
       c.dispose();
     });
 
@@ -142,7 +140,7 @@ void main() {
       expect(logs.single, contains('override the matching values'));
       expect(logs.single, contains('shape: BlobShape(particleCount: 2000)'));
       expect(logs.single,
-          contains('performance: BlobPerformance(interleave: true)'));
+          contains('performance: BlobPerformance(temporalInterleaving: true)'));
     });
 
     testWidgets('changing deprecated parameters forwards them silently',

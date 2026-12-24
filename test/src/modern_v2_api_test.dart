@@ -234,9 +234,19 @@ void main() {
 
   group('Modern v2.0 API - BlobPerformance and BlobColors presets', () {
     test('BlobPerformance presets and getters', () {
-      expect(BlobPerformance.balanced.temporalInterleaving, isFalse);
-      expect(BlobPerformance.balanced.depthCueing, isTrue);
-      expect(BlobPerformance.balanced.maxFrameRate, isNull);
+      expect(BlobPerformance.high.temporalInterleaving, isFalse);
+      expect(BlobPerformance.high.depthCueing, isTrue);
+      expect(BlobPerformance.high.maxFrameRate, isNull);
+      expect(BlobPerformance.high.depthSliceCount, 12);
+      expect(BlobPerformance.high.glowPasses, 2);
+      expect(BlobPerformance.high.lightingQuality, 2);
+
+      expect(BlobPerformance.low.temporalInterleaving, isTrue);
+      expect(BlobPerformance.low.depthCueing, isTrue);
+      expect(BlobPerformance.low.maxFrameRate, 60);
+      expect(BlobPerformance.low.depthSliceCount, 4);
+      expect(BlobPerformance.low.glowPasses, 1);
+      expect(BlobPerformance.low.lightingQuality, 1);
 
       expect(BlobPerformance.battery.temporalInterleaving, isTrue);
       expect(BlobPerformance.battery.depthCueing, isFalse);
