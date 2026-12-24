@@ -113,6 +113,29 @@ class BlobPerformance with Diagnosticable {
   /// Optional overrides applied specifically when running on Flutter Web.
   final BlobPerformanceOverride? web;
 
+  /// Number of back-to-front depth slices used for perspective cueing.
+  ///
+  /// `0` draws all particles in a single draw call (lowest GPU cost).
+  /// Higher values produce smoother size/opacity transitions with zero
+  /// per-frame buffer view allocations.
+  final int depthSliceCount;
+
+  /// Maximum number of soft concentric glow passes rendered when
+  /// `BlobColors.glow` is enabled (or softly applied in higher tiers).
+  ///
+  /// - `0`: no glow aura (single crisp core pass).
+  /// - `1`: single lightweight soft halo.
+  /// - `2`: two-layer smooth Gaussian-like aura.
+  /// - `3`: three-layer soft aura with bright core emphasis.
+  final int glowPasses;
+
+  /// GPU fragment-shader lighting fidelity level:
+  /// - `0`: ultra-light 2D shading (battery).
+  /// - `1`: 3D object-space gradient with shimmer (low).
+  /// - `2`: 3D gradient + smooth Fresnel rim light + soft specular (high).
+  /// - `3`: 3D gradient + enhanced Fresnel + dual-tone specular + core depth (quality).
+  final int lightingQuality;
+
   /// Whether the blob automatically steps down quality (interleaving, then 30 fps)
   /// when the device fails to meet its frame budget.
   ///
@@ -160,6 +183,9 @@ class BlobPerformance with Diagnosticable {
       temporalInterleaving:
           override.temporalInterleaving ?? temporalInterleaving,
       allowDepthCueing: override.allowDepthCueing ?? allowDepthCueing,
+      depthSliceCount: depthSliceCount,
+      glowPasses: glowPasses,
+      lightingQuality: lightingQuality,
       adaptive: override.adaptive ?? adaptive,
       webMaxParticles: override.maxParticles ?? webMaxParticles,
     );
@@ -189,10 +215,16 @@ class BlobPerformance with Diagnosticable {
       web?.temporalInterleaving ?? _legacyWebInterleave ?? temporalInterleaving;
 
   /// Creates a performance description.
+  ///
+  /// [BlobPerformance] never overrides or caps `BlobShape.particleCount` unless
+  /// an explicit web cap is provided via `web: BlobPerformanceOverride(maxParticles: ...)`.
   const BlobPerformance({
     int? maxFrameRate,
     bool temporalInterleaving = false,
     bool allowDepthCueing = true,
+    this.depthSliceCount = 12,
+    this.glowPasses = 2,
+    this.lightingQuality = 2,
     this.adaptive = false,
     this.web,
     // Deprecated legacy aliases:
@@ -214,6 +246,12 @@ class BlobPerformance with Diagnosticable {
         _legacyWebInterleave = webInterleave,
         assert(maxFrameRate == null || maxFrameRate > 0,
             "BlobPerformance: 'maxFrameRate' must be positive or null."),
+        assert(depthSliceCount >= 0 && depthSliceCount <= 32,
+            "BlobPerformance: 'depthSliceCount' must be in [0, 32]."),
+        assert(glowPasses >= 0 && glowPasses <= 3,
+            "BlobPerformance: 'glowPasses' must be in [0, 3]."),
+        assert(lightingQuality >= 0 && lightingQuality <= 3,
+            "BlobPerformance: 'lightingQuality' must be in [0, 3]."),
         assert(maxFps == null || maxFps > 0,
             "BlobPerformance: 'maxFps' must be positive or null."),
         assert(webMaxParticles == null || webMaxParticles > 0,
@@ -224,13 +262,19 @@ class BlobPerformance with Diagnosticable {
     int? maxFrameRate,
     bool temporalInterleaving = true,
     bool allowDepthCueing = true,
+    int depthSliceCount = 4,
+    int glowPasses = 1,
+    int lightingQuality = 1,
     bool adaptive = false,
-    int? maxParticles = 3000,
+    int? maxParticles,
     @Deprecated('Use allowDepthCueing instead.') bool? depthCueing,
   }) : this(
           maxFrameRate: maxFrameRate,
           temporalInterleaving: temporalInterleaving,
           allowDepthCueing: depthCueing ?? allowDepthCueing,
+          depthSliceCount: depthSliceCount,
+          glowPasses: glowPasses,
+          lightingQuality: lightingQuality,
           adaptive: adaptive,
           webMaxParticles: maxParticles,
           web: BlobPerformanceOverride(
@@ -242,84 +286,156 @@ class BlobPerformance with Diagnosticable {
           ),
         );
 
-  /// Full frame rate and detail; web interleaved by default (inheriting particle limit unless overridden).
-  static const BlobPerformance balanced = BlobPerformance(
-    webMaxParticles: 3000,
-    web: BlobPerformanceOverride(
-      temporalInterleaving: true,
-      maxParticles: 3000,
-    ),
-  );
-
-  /// 30 fps, interleaved noise, no depth effects.
+  /// Maximum battery savings: 30 fps, interleaved noise, flat 2D shading,
+  /// single draw call (no depth slices), and no glow passes.
+  ///
+  /// Never caps or alters `BlobShape.particleCount`.
   static const BlobPerformance battery = BlobPerformance(
     maxFrameRate: 30,
     temporalInterleaving: true,
     allowDepthCueing: false,
+    depthSliceCount: 0,
+    glowPasses: 0,
+    lightingQuality: 0,
     maxFps: 30,
     interleave: true,
     depthEffects: false,
-    webMaxParticles: 2000,
     web: BlobPerformanceOverride(
       temporalInterleaving: true,
-      maxParticles: 2000,
     ),
   );
 
-  /// Highest fidelity, including on the web.
+  /// Lightweight fidelity: 60 fps cap, interleaved noise, 4 cached depth slices,
+  /// single subtle glow pass, and basic 3D gradient shading.
+  ///
+  /// Never caps or alters `BlobShape.particleCount`.
+  static const BlobPerformance low = BlobPerformance(
+    maxFrameRate: 60,
+    temporalInterleaving: true,
+    allowDepthCueing: true,
+    depthSliceCount: 4,
+    glowPasses: 1,
+    lightingQuality: 1,
+    maxFps: 60,
+    interleave: true,
+    depthEffects: true,
+    web: BlobPerformanceOverride(
+      temporalInterleaving: true,
+    ),
+  );
+
+  /// Default recommended tier: display refresh rate, full native particle updates,
+  /// 12 smooth depth slices, 2-layer Gaussian-like glow, and Fresnel + Specular
+  /// 3D lighting. Web enables temporal interleaving without capping particle count.
+  ///
+  /// Never caps or alters `BlobShape.particleCount`.
+  static const BlobPerformance high = BlobPerformance(
+    maxFrameRate: null,
+    temporalInterleaving: false,
+    allowDepthCueing: true,
+    depthSliceCount: 12,
+    glowPasses: 2,
+    lightingQuality: 2,
+    web: BlobPerformanceOverride(
+      temporalInterleaving: true,
+    ),
+  );
+
+  /// Highest visual fidelity on both native and web: display refresh rate,
+  /// full particle updates every frame, 16 smooth depth slices, 3-layer soft
+  /// glow aura, and dual-tone specular + enhanced Fresnel depth lighting.
+  ///
+  /// Never caps or alters `BlobShape.particleCount`.
   static const BlobPerformance quality = BlobPerformance(
-    webMaxParticles: 6000,
+    maxFrameRate: null,
+    temporalInterleaving: false,
+    allowDepthCueing: true,
+    depthSliceCount: 16,
+    glowPasses: 3,
+    lightingQuality: 3,
     web: BlobPerformanceOverride(
       temporalInterleaving: false,
-      maxParticles: 6000,
     ),
   );
 
-  /// Like [balanced], but automatically steps down fidelity when frame budgets are exceeded.
-  static const BlobPerformance auto = BlobPerformance(
-    adaptive: true,
-    webMaxParticles: 3000,
-    web: BlobPerformanceOverride(
-      temporalInterleaving: true,
-      maxParticles: 3000,
-    ),
-  );
+  static const Object _unset = Object();
 
   /// Creates a copy with the given fields replaced.
+  ///
+  /// Pass `maxFrameRate: null` or `web: null` explicitly to clear them.
   BlobPerformance copyWith({
-    int? maxFrameRate,
+    Object? maxFrameRate = _unset,
     bool? temporalInterleaving,
     bool? allowDepthCueing,
-    BlobPerformanceOverride? web,
+    int? depthSliceCount,
+    int? glowPasses,
+    int? lightingQuality,
+    Object? web = _unset,
     bool? adaptive,
     // Deprecated overrides:
     @Deprecated('Use allowDepthCueing instead.') bool? depthCueing,
     @Deprecated('Use allowDepthCueing instead.') bool? depthEffects,
     int? maxFps,
     bool? interleave,
-    int? webMaxParticles,
-    bool? webInterleave,
+    Object? webMaxParticles = _unset,
+    Object? webInterleave = _unset,
   }) {
+    final bool hasNewWeb = !identical(web, _unset);
+    final BlobPerformanceOverride? resolvedWeb;
+    if (hasNewWeb) {
+      resolvedWeb = web as BlobPerformanceOverride?;
+    } else if (!identical(webInterleave, _unset) ||
+        !identical(webMaxParticles, _unset)) {
+      resolvedWeb = this.web?.copyWith(
+            temporalInterleaving: identical(webInterleave, _unset)
+                ? null
+                : webInterleave as bool?,
+            maxParticles: identical(webMaxParticles, _unset)
+                ? null
+                : webMaxParticles as int?,
+          ) ??
+          BlobPerformanceOverride(
+            temporalInterleaving: identical(webInterleave, _unset)
+                ? null
+                : webInterleave as bool?,
+            maxParticles: identical(webMaxParticles, _unset)
+                ? null
+                : webMaxParticles as int?,
+          );
+    } else {
+      resolvedWeb = this.web;
+    }
+
+    final int? resolvedMaxFrameRate = maxFps ??
+        (identical(maxFrameRate, _unset)
+            ? this.maxFrameRate
+            : maxFrameRate as int?);
+
+    final int? resolvedLegacyWebMax = hasNewWeb
+        ? resolvedWeb?.maxParticles
+        : (identical(webMaxParticles, _unset)
+            ? _legacyWebMaxParticles
+            : webMaxParticles as int?);
+
+    final bool? resolvedLegacyWebInterleave = hasNewWeb
+        ? resolvedWeb?.temporalInterleaving
+        : (identical(webInterleave, _unset)
+            ? _legacyWebInterleave
+            : webInterleave as bool?);
+
     return BlobPerformance(
-      maxFrameRate: maxFrameRate ?? maxFps ?? this.maxFrameRate,
+      maxFrameRate: resolvedMaxFrameRate,
       temporalInterleaving:
           temporalInterleaving ?? interleave ?? this.temporalInterleaving,
       allowDepthCueing:
           allowDepthCueing ?? depthCueing ?? depthEffects ?? this.allowDepthCueing,
-      web: web ??
-          ((webInterleave != null || webMaxParticles != null)
-              ? (this.web?.copyWith(
-                        temporalInterleaving: webInterleave,
-                        maxParticles: webMaxParticles,
-                      ) ??
-                  BlobPerformanceOverride(
-                    temporalInterleaving: webInterleave,
-                    maxParticles: webMaxParticles,
-                  ))
-              : this.web),
+      depthSliceCount: depthSliceCount ?? this.depthSliceCount,
+      glowPasses: glowPasses ?? this.glowPasses,
+      lightingQuality: lightingQuality ?? this.lightingQuality,
+      web: resolvedWeb,
       adaptive: adaptive ?? this.adaptive,
-      webMaxParticles: webMaxParticles ?? this.webMaxParticles,
-      webInterleave: webInterleave ?? this.webInterleave,
+      webMaxParticles: resolvedLegacyWebMax,
+      webInterleave: resolvedLegacyWebInterleave,
     );
   }
   @override
@@ -329,6 +445,9 @@ class BlobPerformance with Diagnosticable {
           other.maxFrameRate == maxFrameRate &&
           other.temporalInterleaving == temporalInterleaving &&
           other.allowDepthCueing == allowDepthCueing &&
+          other.depthSliceCount == depthSliceCount &&
+          other.glowPasses == glowPasses &&
+          other.lightingQuality == lightingQuality &&
           other.web == web &&
           other.webMaxParticles == webMaxParticles &&
           other.webInterleave == webInterleave &&
@@ -339,6 +458,9 @@ class BlobPerformance with Diagnosticable {
         maxFrameRate,
         temporalInterleaving,
         allowDepthCueing,
+        depthSliceCount,
+        glowPasses,
+        lightingQuality,
         web,
         webMaxParticles,
         webInterleave,
@@ -354,6 +476,9 @@ class BlobPerformance with Diagnosticable {
           value: temporalInterleaving, ifTrue: 'interleaved'))
       ..add(FlagProperty('allowDepthCueing',
           value: allowDepthCueing, ifFalse: 'no depth cueing'))
+      ..add(IntProperty('depthSliceCount', depthSliceCount))
+      ..add(IntProperty('glowPasses', glowPasses))
+      ..add(IntProperty('lightingQuality', lightingQuality))
       ..add(FlagProperty('adaptive', value: adaptive, ifTrue: 'adaptive'))
       ..add(IntProperty('maxFps', maxFps, ifNull: 'display rate'))
       ..add(FlagProperty('interleave', value: interleave, ifTrue: 'interleave'))

@@ -189,6 +189,8 @@ class BlobColors with Diagnosticable {
             "BlobColors: 'rimLight' must be in [0, 2].");
 
   /// Creates a copy with the given fields replaced.
+  ///
+  /// Pass [isRainbow] explicitly (e.g. `isRainbow: false`) to exit rainbow mode.
   BlobColors copyWith({
     Gradient? gradient,
     double? flow,
@@ -197,8 +199,11 @@ class BlobColors with Diagnosticable {
     bool? glow,
     double? opacity,
     double? rimLight,
+    bool? isRainbow,
   }) {
-    if (isRainbow && gradient == null) {
+    final bool effectiveRainbow =
+        isRainbow ?? (this.isRainbow && gradient == null);
+    if (effectiveRainbow) {
       return BlobColors.rainbow(
         flow: flow ?? this.flow,
         shimmer: shimmer ?? this.shimmer,
@@ -223,24 +228,28 @@ class BlobColors with Diagnosticable {
   static BlobColors lerp(BlobColors a, BlobColors b, double t) {
     if (identical(a, b)) return a;
     final bool rainbow = _pick(a.isRainbow, b.isRainbow, t);
+    final double flow = _lerp(a.flow, b.flow, t).clamp(0.0, 5.0);
+    final double shimmer = _lerp(a.shimmer, b.shimmer, t).clamp(0.0, 5.0);
+    final double opacity = _lerp(a.opacity, b.opacity, t).clamp(0.0, 1.0);
+    final double rimLight = _lerp(a.rimLight, b.rimLight, t).clamp(0.0, 2.0);
     if (rainbow) {
       return BlobColors.rainbow(
-        flow: _lerp(a.flow, b.flow, t),
-        shimmer: _lerp(a.shimmer, b.shimmer, t),
+        flow: flow,
+        shimmer: shimmer,
         blendMode: _pick(a.blendMode, b.blendMode, t),
         glow: _pick(a.glow, b.glow, t),
-        opacity: _lerp(a.opacity, b.opacity, t),
-        rimLight: _lerp(a.rimLight, b.rimLight, t),
+        opacity: opacity,
+        rimLight: rimLight,
       );
     }
     return BlobColors(
       gradient: Gradient.lerp(a.gradient, b.gradient, t) ?? b.gradient,
-      flow: _lerp(a.flow, b.flow, t),
-      shimmer: _lerp(a.shimmer, b.shimmer, t),
+      flow: flow,
+      shimmer: shimmer,
       blendMode: _pick(a.blendMode, b.blendMode, t),
       glow: _pick(a.glow, b.glow, t),
-      opacity: _lerp(a.opacity, b.opacity, t),
-      rimLight: _lerp(a.rimLight, b.rimLight, t),
+      opacity: opacity,
+      rimLight: rimLight,
     );
   }
 
@@ -248,37 +257,19 @@ class BlobColors with Diagnosticable {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! BlobColors) return false;
-    if (flow != other.flow ||
-        shimmer != other.shimmer ||
-        isRainbow != other.isRainbow ||
-        blendMode != other.blendMode ||
-        glow != other.glow ||
-        opacity != other.opacity ||
-        rimLight != other.rimLight) {
-      return false;
-    }
-    if (_solidColor != null && other._solidColor != null) {
-      return _solidColor == other._solidColor;
-    }
-    if (_linearColors != null && other._linearColors != null) {
-      return listEquals(_linearColors, other._linearColors) &&
-          _linearBegin == other._linearBegin &&
-          _linearEnd == other._linearEnd;
-    }
-    return gradient == other.gradient;
+    return flow == other.flow &&
+        shimmer == other.shimmer &&
+        isRainbow == other.isRainbow &&
+        blendMode == other.blendMode &&
+        glow == other.glow &&
+        opacity == other.opacity &&
+        rimLight == other.rimLight &&
+        gradient == other.gradient;
   }
 
   @override
-  int get hashCode {
-    if (_solidColor != null) {
-      return Object.hash(_solidColor, blendMode, glow, opacity, rimLight);
-    }
-    final linearColors = _linearColors;
-    if (linearColors != null) {
-      return Object.hash(
-        Object.hashAll(linearColors),
-        _linearBegin,
-        _linearEnd,
+  int get hashCode => Object.hash(
+        gradient,
         flow,
         shimmer,
         isRainbow,
@@ -287,18 +278,6 @@ class BlobColors with Diagnosticable {
         opacity,
         rimLight,
       );
-    }
-    return Object.hash(
-      gradient,
-      flow,
-      shimmer,
-      isRainbow,
-      blendMode,
-      glow,
-      opacity,
-      rimLight,
-    );
-  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

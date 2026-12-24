@@ -259,12 +259,21 @@ class BlobInteraction with Diagnosticable {
   /// Interpolates between two interaction descriptions.
   static BlobInteraction lerp(BlobInteraction a, BlobInteraction b, double t) {
     if (identical(a, b)) return a;
+    final double sensitivity =
+        _lerp(a.sensitivity, b.sensitivity, t).clamp(0.0, double.infinity);
+    final double hoverRadius =
+        _lerp(a.hoverRadius, b.hoverRadius, t).clamp(0.0, double.infinity);
+    final double minScale =
+        _lerp(a.minScale, b.minScale, t).clamp(1e-4, double.infinity);
+    final double rawMaxScale =
+        _lerp(a.maxScale, b.maxScale, t).clamp(1e-4, double.infinity);
+    final double maxScale = rawMaxScale < minScale ? minScale : rawMaxScale;
     return BlobInteraction(
       gestures: _pick(a.gestures, b.gestures, t),
-      sensitivity: _lerp(a.sensitivity, b.sensitivity, t),
-      hoverRadius: _lerp(a.hoverRadius, b.hoverRadius, t),
-      minScale: _lerp(a.minScale, b.minScale, t),
-      maxScale: _lerp(a.maxScale, b.maxScale, t),
+      sensitivity: sensitivity,
+      hoverRadius: hoverRadius,
+      minScale: minScale,
+      maxScale: maxScale,
       hitTestBehavior: _pick(a.hitTestBehavior, b.hitTestBehavior, t),
       touchMode: _pick(a.touchMode, b.touchMode, t),
       stickyDrag: _pick(a.stickyDrag, b.stickyDrag, t),
@@ -273,10 +282,10 @@ class BlobInteraction with Diagnosticable {
       zoom: _pick(a.zoom, b.zoom, t),
       hover: _pick(a.hover, b.hover, t),
       tilt: _pick(a.tilt, b.tilt, t),
-      strength: _lerp(a.strength, b.strength, t),
-      reach: _lerp(a.reach, b.reach, t),
-      minZoom: _lerp(a.minZoom, b.minZoom, t),
-      maxZoom: _lerp(a.maxZoom, b.maxZoom, t),
+      strength: sensitivity,
+      reach: hoverRadius,
+      minZoom: minScale,
+      maxZoom: maxScale,
     );
   }
 
@@ -295,7 +304,7 @@ class BlobInteraction with Diagnosticable {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(gestures),
+        Object.hashAllUnordered(gestures),
         sensitivity,
         hoverRadius,
         minScale,

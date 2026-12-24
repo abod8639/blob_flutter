@@ -63,7 +63,7 @@ class BlobStyle with Diagnosticable {
     this.motion = const BlobMotion(),
     this.colors = const BlobColors(),
     this.interaction = BlobInteraction.touch,
-    this.performance = BlobPerformance.balanced,
+    this.performance = BlobPerformance.high,
   });
 
   // ── Presets ─────────────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ class BlobStyle with Diagnosticable {
       gradient: LinearGradient(colors: [Color(0xFF7B2CBF), Color(0xFF4ECDC4)]),
       flow: 0.5,
     ),
-    performance: BlobPerformance(maxFrameRate: 30, maxFps: 30),
+    performance: BlobPerformance.battery,
   );
 
   // ── AI Voice Assistant Presets ──────────────────────────────────────────────

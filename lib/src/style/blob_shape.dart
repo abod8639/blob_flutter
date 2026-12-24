@@ -203,6 +203,12 @@ class BlobNoise {
   /// A flat, tilted ocean-like surface.
   static const BlobNoise wave = BlobNoise._(BlobNoiseType.wave);
 
+  /// Faceted crystalline ridges with low per-particle cost.
+  static const BlobNoise crystalline = BlobNoise._(BlobNoiseType.crystalline);
+
+  /// Soft, layered cloud-like spherical surface.
+  static const BlobNoise nebula = BlobNoise._(BlobNoiseType.nebula);
+
   /// All built-in algorithms.
   static const List<BlobNoise> values = [
     harmonic,
@@ -213,6 +219,8 @@ class BlobNoise {
     sphericalHarmonics,
     simplex,
     wave,
+    crystalline,
+    nebula,
   ];
 
   @override
@@ -370,12 +378,14 @@ class BlobShape with Diagnosticable {
     if (a.size is BlobSizeFixed && b.size is BlobSizeFixed) {
       lerpedSize = BlobSize.fixed(
         _lerp((a.size as BlobSizeFixed).radius,
-            (b.size as BlobSizeFixed).radius, t),
+                (b.size as BlobSizeFixed).radius, t)
+            .clamp(1e-4, double.infinity),
       );
     } else if (a.size is BlobSizeFit && b.size is BlobSizeFit) {
       lerpedSize = BlobSize.fit(
         factor: _lerp(
-            (a.size as BlobSizeFit).factor, (b.size as BlobSizeFit).factor, t),
+                (a.size as BlobSizeFit).factor, (b.size as BlobSizeFit).factor, t)
+            .clamp(1e-4, 2.0),
       );
     } else {
       lerpedSize = _pick(a.size, b.size, t);
@@ -384,13 +394,16 @@ class BlobShape with Diagnosticable {
     return BlobShape(
       size: lerpedSize,
       particleCount: _pick(a.particleCount, b.particleCount, t),
-      particleSize: _lerp(a.particleSize, b.particleSize, t),
+      particleSize:
+          _lerp(a.particleSize, b.particleSize, t).clamp(0.1, double.infinity),
       particleShape: _pick(a.particleShape, b.particleShape, t),
       topology: _pick(a.topology, b.topology, t),
       noise: _pick(a.noise, b.noise, t),
-      noiseFrequency: _lerp(a.noiseFrequency, b.noiseFrequency, t),
-      depthCueing: _lerp(a.depthCueing, b.depthCueing, t),
-      cameraDistance: _lerp(a.cameraDistance, b.cameraDistance, t),
+      noiseFrequency:
+          _lerp(a.noiseFrequency, b.noiseFrequency, t).clamp(0.0, 10.0),
+      depthCueing: _lerp(a.depthCueing, b.depthCueing, t).clamp(0.0, 1.0),
+      cameraDistance:
+          _lerp(a.cameraDistance, b.cameraDistance, t).clamp(0.01, double.infinity),
       alignment: Alignment.lerp(a.alignment, b.alignment, t)!,
       offset: Offset.lerp(a.offset, b.offset, t)!,
       initialRotation:

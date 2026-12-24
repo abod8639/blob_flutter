@@ -54,10 +54,10 @@ class BlobMotion with Diagnosticable {
   static BlobMotion lerp(BlobMotion a, BlobMotion b, double t) {
     if (identical(a, b)) return a;
     return BlobMotion(
-      speed: _lerp(a.speed, b.speed, t),
-      intensity: _lerp(a.intensity, b.intensity, t),
+      speed: _lerp(a.speed, b.speed, t).clamp(0.0, double.infinity),
+      intensity: _lerp(a.intensity, b.intensity, t).clamp(0.0, double.infinity),
       spin: _lerp(a.spin, b.spin, t),
-      inertia: _lerp(a.inertia, b.inertia, t),
+      inertia: _lerp(a.inertia, b.inertia, t).clamp(0.0, 0.9999),
     );
   }
 
