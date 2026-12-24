@@ -75,18 +75,24 @@ class BlobPlayback with Diagnosticable {
     this.routeObserver,
   });
 
+  static const Object _unset = Object();
+
   /// Creates a copy with the given fields replaced.
+  ///
+  /// Pass `autoPlay: null` or `routeObserver: null` explicitly to clear them.
   BlobPlayback copyWith({
-    bool? autoPlay,
+    Object? autoPlay = _unset,
     Set<BlobPauseReason>? pauseWhen,
     bool? respectReducedMotion,
-    RouteObserver<ModalRoute<dynamic>>? routeObserver,
+    Object? routeObserver = _unset,
   }) {
     return BlobPlayback(
-      autoPlay: autoPlay ?? this.autoPlay,
+      autoPlay: identical(autoPlay, _unset) ? this.autoPlay : autoPlay as bool?,
       pauseWhen: pauseWhen ?? this.pauseWhen,
       respectReducedMotion: respectReducedMotion ?? this.respectReducedMotion,
-      routeObserver: routeObserver ?? this.routeObserver,
+      routeObserver: identical(routeObserver, _unset)
+          ? this.routeObserver
+          : routeObserver as RouteObserver<ModalRoute<dynamic>>?,
     );
   }
 
@@ -102,7 +108,7 @@ class BlobPlayback with Diagnosticable {
   @override
   int get hashCode => Object.hash(
         autoPlay,
-        Object.hashAll(pauseWhen),
+        Object.hashAllUnordered(pauseWhen),
         respectReducedMotion,
         routeObserver,
       );
