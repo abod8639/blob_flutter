@@ -185,7 +185,7 @@ class BlobController extends ChangeNotifier {
     @Deprecated(_kLegacyParam) BlobNoiseType? noiseType,
     @Deprecated(_kLegacyParam) BlobCustomNoiseFunction? customNoise,
     @Deprecated(_kLegacyParam) Gradient? gradient,
-    @Deprecated(_kLegacyParam) BlendMode? blendMode,
+    BlendMode? blendMode,
     @Deprecated(_kLegacyParam) bool? autoFit,
     @Deprecated(_kLegacyParam) double? radiusFactor,
     @Deprecated(_kLegacyParam) bool? webTemporalInterleaving,
@@ -193,7 +193,7 @@ class BlobController extends ChangeNotifier {
     @Deprecated(_kLegacyParam) bool? enableDepthSort,
     @Deprecated(_kLegacyParam) bool? enableDepthCueing,
     @Deprecated(_kLegacyParam) double? depthCueingFactor,
-    @Deprecated(_kLegacyParam) int? maxFps,
+    int? maxFps,
     @Deprecated(_kLegacyParam) int? maxWebParticles,
   }) {
     _validateAndReportLegacyControllerParams(
@@ -341,29 +341,36 @@ class BlobController extends ChangeNotifier {
                 rimLight: _rimLight,
               ),
         interaction: BlobInteraction(
-          enabled: _interactive,
-          rotate: _dragRotation,
-          zoom: _pinchToScale,
-          hover: _hover,
-          tilt: _hoverRotation,
-          strength: _tapScaleFactor,
-          reach: _touchRadiusFactor,
-          minZoom: _minScale,
-          maxZoom: _maxScale,
+          gestures: _interactive
+              ? {
+                  if (_dragRotation) BlobGesture.rotate,
+                  if (_pinchToScale) BlobGesture.zoom,
+                  if (_hover) BlobGesture.hover,
+                  if (_hoverRotation) BlobGesture.tilt,
+                }
+              : const {},
+          sensitivity: _interactive ? _tapScaleFactor : 0.0,
+          hoverRadius: _touchRadiusFactor,
+          minScale: _minScale,
+          maxScale: _maxScale,
           touchMode: _touchMode,
           stickyDrag: _stickyDrag,
           hitTestBehavior: _hitTestBehavior,
         ),
         performance: BlobPerformance(
-          maxFps: _maxFps,
-          interleave: _isComplex,
-          depthEffects: _enableDepthSort,
+          maxFrameRate: _maxFps,
+          temporalInterleaving: _isComplex,
+          allowDepthCueing: _enableDepthSort,
           depthSliceCount: _depthSliceCount,
           glowPasses: _glowPasses,
           lightingQuality: _lightingQuality,
-          web: _web,
-          webInterleave: _webTemporalInterleaving,
-          webMaxParticles: _maxWebParticles,
+          web: _web ??
+              ((_webTemporalInterleaving || _maxWebParticles != null)
+                  ? BlobPerformanceOverride(
+                      temporalInterleaving: _webTemporalInterleaving,
+                      maxParticles: _maxWebParticles,
+                    )
+                  : null),
           adaptive: _adaptive,
         ),
       );
@@ -453,31 +460,33 @@ class BlobController extends ChangeNotifier {
     _rimLight = colors.rimLight;
 
     final interaction = value.interaction;
-    _interactive = interaction.enabled;
-    _dragRotation = interaction.rotate;
-    _pinchToScale = interaction.zoom;
-    _hover = interaction.hover;
-    _hoverRotation = interaction.tilt;
-    _tapScaleFactor = interaction.strength;
-    _touchRadiusFactor = interaction.reach;
-    _minScale = interaction.minZoom;
-    _maxScale = interaction.maxZoom;
+    final gestures = interaction.gestures;
+    _interactive = gestures.isNotEmpty || interaction.sensitivity > 0.0;
+    _dragRotation = gestures.contains(BlobGesture.rotate);
+    _pinchToScale = gestures.contains(BlobGesture.zoom);
+    _hover = gestures.contains(BlobGesture.hover);
+    _hoverRotation = gestures.contains(BlobGesture.tilt);
+    _tapScaleFactor = interaction.sensitivity;
+    _touchRadiusFactor = interaction.hoverRadius;
+    _minScale = interaction.minScale;
+    _maxScale = interaction.maxScale;
     _touchMode = interaction.touchMode;
     _stickyDrag = interaction.stickyDrag;
     _hitTestBehavior = interaction.hitTestBehavior;
     _scale = _scale.clamp(_minScale, _maxScale);
 
     final performance = value.performance;
-    _maxFps = performance.maxFps;
-    _isComplex = performance.interleave;
-    _enableDepthSort = performance.depthEffects;
+    _maxFps = performance.maxFrameRate;
+    _isComplex = performance.temporalInterleaving;
+    _enableDepthSort = performance.allowDepthCueing;
     _depthSliceCount = performance.depthSliceCount;
     _glowPasses = performance.glowPasses;
     _lightingQuality = performance.lightingQuality;
     _web = performance.web;
-    _webTemporalInterleaving = performance.webInterleave;
+    _webTemporalInterleaving =
+        performance.web?.temporalInterleaving ?? performance.temporalInterleaving;
     _adaptive = performance.adaptive;
-    _maxWebParticles = performance.webMaxParticles;
+    _maxWebParticles = performance.web?.maxParticles;
   }
 
   /// Runs [changes] and notifies listeners at most once afterwards.
@@ -965,11 +974,9 @@ class BlobController extends ChangeNotifier {
   int? get maxWebParticles => _maxWebParticles;
 
   /// Whether the blob steps down quality on slow devices.
-  @Deprecated('Use style.performance.adaptive instead. Will be removed in 2.0.')
   bool get adaptive => _adaptive;
 
   /// Whether the blob reacts to pointers.
-  @Deprecated('Use style.interaction.enabled instead. Will be removed in 2.0.')
   bool get interactive => _interactive;
 
   /// Whether temporal interleaving is enabled on Flutter Web.
@@ -995,16 +1002,12 @@ class BlobController extends ChangeNotifier {
   double get depthCueingFactor => _depthCueingFactor;
 
   /// Whether depth sorting actually runs each frame.
-  @Deprecated('Internal optimization flag.')
   bool get effectiveDepthSort => _enableDepthSort && _enableDepthCueing;
 
   /// Whether depth-cueing is actually applied when painting.
-  @Deprecated('Internal optimization flag.')
   bool get effectiveDepthCueing => _enableDepthCueing && _enableDepthSort;
 
   /// Upper bound on animation frames computed per second, or `null` for no limit.
-  @Deprecated(
-      'Use style.performance.maxFrameRate instead. Will be removed in 2.0.')
   int? get maxFps => _maxFps;
 
   /// Pixel offset translation applied to the center of the blob projection.
@@ -1111,7 +1114,6 @@ class BlobController extends ChangeNotifier {
   Gradient? get gradient => _gradient;
 
   /// The canvas blend mode applied when drawing particle points.
-  @Deprecated('Use style.colors.blendMode instead. Will be removed in 2.0.')
   BlendMode get blendMode => _blendMode;
 
   /// Current total X-axis rotation angle (pitch/tilt) in radians.
@@ -1288,10 +1290,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the frame rate ceiling.
-  @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setMaxFps(int? value) {
-    BlobDeprecation.method('setMaxFps');
     assert(
       value == null || value > 0,
       "BlobController: 'maxFps' must be positive or null (received $value). "
@@ -1607,10 +1606,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the canvas blend mode applied when rendering particles.
-  @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlendMode(BlendMode value) {
-    BlobDeprecation.method('setBlendMode');
     if (_blendMode != value) {
       _blendMode = value;
       notifyListeners();

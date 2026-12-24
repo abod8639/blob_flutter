@@ -59,22 +59,51 @@ BlobStyle _computeEffectiveStyle(
       shimmer: widget._waveIntensity,
       blendMode: widget._blendMode,
     ),
-    interaction: interaction.copyWith(
-      rotate: widget._dragRotation,
-      zoom: widget._pinchToScale,
-      hover: widget._hover,
-      tilt: widget._hoverRotation,
-      strength: widget._tapScaleFactor,
-      reach: widget._touchRadiusFactor,
-      hitTestBehavior: widget._hitTestBehavior ?? interaction.hitTestBehavior,
-      enabled: widget._interactive ?? interaction.enabled,
-    ),
+    interaction: () {
+      final bool isEnabled = widget._interactive ??
+          (interaction.gestures.isNotEmpty || interaction.sensitivity > 0.0);
+      if (!isEnabled) {
+        return interaction.copyWith(
+          gestures: const {},
+          sensitivity: 0.0,
+          hitTestBehavior: widget._hitTestBehavior ?? interaction.hitTestBehavior,
+        );
+      }
+      final Set<BlobGesture> nextGestures = {
+        if (widget._dragRotation ??
+            interaction.gestures.contains(BlobGesture.rotate))
+          BlobGesture.rotate,
+        if (widget._pinchToScale ??
+            interaction.gestures.contains(BlobGesture.zoom))
+          BlobGesture.zoom,
+        if (widget._hover ?? interaction.gestures.contains(BlobGesture.hover))
+          BlobGesture.hover,
+        if (widget._hoverRotation ??
+            interaction.gestures.contains(BlobGesture.tilt))
+          BlobGesture.tilt,
+      };
+      return interaction.copyWith(
+        gestures: nextGestures,
+        sensitivity: widget._tapScaleFactor,
+        hoverRadius: widget._touchRadiusFactor,
+        hitTestBehavior: widget._hitTestBehavior ?? interaction.hitTestBehavior,
+      );
+    }(),
     performance: performance.copyWith(
-      maxFps: widget._maxFps,
-      interleave: widget._isComplex,
+      maxFrameRate: widget._maxFps ?? performance.maxFrameRate,
+      temporalInterleaving: widget._isComplex,
       allowDepthCueing: widget._enableDepthSort,
-      webInterleave: widget._webTemporalInterleaving,
-      webMaxParticles: widget._maxWebParticles,
+      web: (widget._webTemporalInterleaving != null ||
+              widget._maxWebParticles != null)
+          ? (performance.web?.copyWith(
+                temporalInterleaving: widget._webTemporalInterleaving,
+                maxParticles: widget._maxWebParticles,
+              ) ??
+              BlobPerformanceOverride(
+                temporalInterleaving: widget._webTemporalInterleaving,
+                maxParticles: widget._maxWebParticles,
+              ))
+          : performance.web,
     ),
   );
 }
@@ -142,8 +171,6 @@ Map<String, Object?> _buildLegacyWidgetParametersMap(BlobFlutter widget) => {
       'enableDepthSort': widget._enableDepthSort,
       'enableDepthCueing': widget._enableDepthCueing,
       'depthCueingFactor': widget._depthCueingFactor,
-      'blendMode': widget._blendMode,
-      'maxFps': widget._maxFps,
     };
 
 /// Resolves effective playback by layering legacy flat parameters.
