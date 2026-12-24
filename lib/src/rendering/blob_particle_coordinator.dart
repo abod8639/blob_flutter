@@ -27,6 +27,25 @@ class BlobParticleCoordinator {
   BlobWorker? _worker;
   bool _workerReady = false;
   bool _workerBusy = false;
+  bool _pendingTouchRefresh = false;
+
+  /// Monotonic counter incremented when static renders, buffer resizes, or
+  /// worker restarts invalidate any in-flight worker result.
+  int _computeGeneration = 0;
+
+  /// Invalidates any in-flight worker frame so it cannot overwrite newer state.
+  void invalidateInFlight() {
+    _computeGeneration++;
+    _pendingTouchRefresh = false;
+  }
+
+  /// Marks that pointer positions changed while the worker was busy so the
+  /// next completed frame immediately triggers a fresh projection.
+  void markTouchDirty() {
+    if (_workerBusy) {
+      _pendingTouchRefresh = true;
+    }
+  }
 
   /// Flat buffer containing 3D coordinates (x, y, z) on a unit sphere.
   Float32List get baseSphere => _baseSphere;
@@ -63,6 +82,7 @@ class BlobParticleCoordinator {
 
   /// Generates or resizes the flat Float32List buffers.
   void generateBuffers(int count, [BlobTopology topology = BlobTopology.sphere]) {
+    invalidateInFlight();
     _baseTopology = topology;
     _baseSphere = BlobMath.generateTopology(topology, count);
     final newLength = count * 2;
@@ -100,6 +120,7 @@ class BlobParticleCoordinator {
       w.init(
         _baseSphere,
         particleCount,
+        initialTopologyIndex: _baseTopology.index,
         onError: (exception) {
           if (_worker != w) return;
           // Isolate unhandled error after successful handshake.
@@ -139,6 +160,7 @@ class BlobParticleCoordinator {
     _worker?.dispose();
     _workerReady = false;
     _workerBusy = false;
+    invalidateInFlight();
     startWorker(
       particleCount: particleCount,
       workerFactory: workerFactory,
@@ -180,7 +202,11 @@ class BlobParticleCoordinator {
       viewDistance: controller.viewDistance,
       noiseTypeIndex: controller.noiseType.index,
       touchRadiusFactor: controller.touchRadiusFactor,
-      webTemporalInterleaving: controller.webTemporalInterleaving,
+      // Keep webTemporalInterleaving strictly scoped to Web so native platforms
+      // never accidentally interleave when `isComplex` (temporalInterleaving) is false.
+      webTemporalInterleaving:
+          BlobController.isWebEnvironment &&
+              controller.webTemporalInterleaving,
       isComplex: controller.isComplex || forceInterleave,
       enableDepthSort: controller.effectiveDepthSort,
       audio: controller.audioBuffer(),
@@ -267,6 +293,7 @@ class BlobParticleCoordinator {
     required VoidCallback onFrameUpdated,
     void Function(BlobFlutterException error, StackTrace? stackTrace)?
         onComputeError,
+    bool hasActiveShader = false,
   }) {
     final bool isCustomWithNoise =
         controller.noiseType == BlobNoiseType.custom &&
@@ -302,19 +329,44 @@ class BlobParticleCoordinator {
       _computeStopwatch
         ..reset()
         ..start();
+      final int requestGen = _computeGeneration;
       _worker!.compute(params, recycle).then((result) {
         _workerBusy = false;
         if (!isStillMounted || result == null) return;
+        // Discard stale results produced before a pause, static render, or buffer resize.
+        if (requestGen != _computeGeneration) {
+          if (result.length == _projectedPoints.length) {
+            _recycleBuffer = result;
+          }
+          return;
+        }
         // On the web the worker is a synchronous stand-in on the UI thread.
         _recordCompute(usedWorker: !kIsWeb);
         if (_projectedPoints.isNotEmpty) {
           _recycleBuffer = _projectedPoints;
         }
         _projectedPoints = result;
+        final bool hadPendingTouch = _pendingTouchRefresh;
+        _pendingTouchRefresh = false;
         onFrameUpdated();
+        if (hadPendingTouch && isStillMounted) {
+          // Immediately dispatch the latest touch state without waiting a full frame.
+          processTick(
+            controller: controller,
+            touchManager: touchManager,
+            cachedSize: cachedSize,
+            time: time,
+            context: context,
+            isStillMounted: isStillMounted,
+            onFrameUpdated: onFrameUpdated,
+            onComputeError: onComputeError,
+            hasActiveShader: hasActiveShader,
+          );
+        }
       }).catchError((Object err, StackTrace st) {
         // Compute error: worker stays alive but we skip this frame's result.
         _workerBusy = false;
+        _pendingTouchRefresh = false;
         final exception =
             BlobWorkerException.computeFailed(cause: err, stackTrace: st);
         onComputeError?.call(exception, st);
@@ -332,8 +384,10 @@ class BlobParticleCoordinator {
       );
       _recordCompute(usedWorker: false);
       onFrameUpdated();
-    } else if (controller.isColorAnimated || controller.isRainbowMode) {
-      // Worker is computing next particle positions; refresh frame for color animation
+    } else if (hasActiveShader &&
+        (controller.isColorAnimated || controller.isRainbowMode)) {
+      // Worker is computing next particle positions; only refresh when a live
+      // GPU shader is actively animating colors to avoid wasted repaints.
       onFrameUpdated();
     }
   }
@@ -355,6 +409,7 @@ class BlobParticleCoordinator {
     if (debugOnRenderStaticFrame != null) {
       debugOnRenderStaticFrame!();
     }
+    invalidateInFlight();
     projectParticlesSync(
       controller: controller,
       touchManager: touchManager,
@@ -367,6 +422,7 @@ class BlobParticleCoordinator {
 
   /// Disposes background worker isolate.
   void dispose() {
+    invalidateInFlight();
     _worker?.dispose();
     _worker = null;
     _workerReady = false;

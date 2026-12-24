@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
@@ -107,12 +108,14 @@ class BlobShaderHelper {
     double? radius,
     Alignment? alignment,
     double rimLight = 0.0,
+    int lightingQuality = 2,
+    TextDirection textDirection = TextDirection.ltr,
   }) {
     // 0-1: uResolution
     shader.setFloat(0, size.width);
     shader.setFloat(1, size.height);
 
-    // 35-38, 40: Gradient geometry
+    // 35-38, 40, 60-61: Gradient geometry & precomputed unit direction
     pushGradientParams(
       shader: shader,
       gradient: gradient,
@@ -120,6 +123,7 @@ class BlobShaderHelper {
       centerOffset: centerOffset,
       radius: radius,
       alignment: alignment,
+      textDirection: textDirection,
     );
 
     // 39: uColorAnimationSpeed
@@ -128,28 +132,33 @@ class BlobShaderHelper {
     // 41: uWaveIntensity
     shader.setFloat(41, waveIntensity);
 
-    // 51-52: uRotation (default 0.0, 0.0)
-    shader.setFloat(51, 0.0);
+    // 51-54: uRotTrig (identity rotation: cos=1, sin=0)
+    shader.setFloat(51, 1.0);
     shader.setFloat(52, 0.0);
+    shader.setFloat(53, 1.0);
+    shader.setFloat(54, 0.0);
 
-    // 53-54: uBlobCenter
+    // 55-56: uBlobCenter
     final double cx = size.width / 2.0 +
         (centerOffset?.dx ?? 0.0) +
         (alignment != null ? alignment.x * (size.width / 2.0) : 0.0);
     final double cy = size.height / 2.0 +
         (centerOffset?.dy ?? 0.0) +
         (alignment != null ? alignment.y * (size.height / 2.0) : 0.0);
-    shader.setFloat(53, cx);
-    shader.setFloat(54, cy);
+    shader.setFloat(55, cx);
+    shader.setFloat(56, cy);
 
-    // 55: uBlobRadius
-    shader.setFloat(55, radius != null && radius > 0.0 ? radius : 1.0);
+    // 57: uBlobRadius
+    shader.setFloat(57, radius != null && radius > 0.0 ? radius : 1.0);
 
-    // 56: uColor3D (1.0 = 3D object-space shading enabled)
-    shader.setFloat(56, 1.0);
+    // 58: uColor3D (1.0 = 3D object-space shading enabled)
+    shader.setFloat(58, 1.0);
 
-    // 57: uRimLight
-    shader.setFloat(57, rimLight);
+    // 59: uRimLight
+    shader.setFloat(59, rimLight);
+
+    // 62: uLightingQuality
+    shader.setFloat(62, lightingQuality.clamp(0, 3).toDouble());
   }
 
   /// Pushes uColor1-8, uColorCount, and uStops1-2 (indices 3-34, 42, 43-50).
@@ -255,6 +264,7 @@ class BlobShaderHelper {
     double? radius,
     Alignment? alignment,
     double rimLight = 0.0,
+    TextDirection textDirection = TextDirection.ltr,
   }) {
     double startX = 0.5, startY = 0.0;
     double endX = 0.5, endY = 1.0;
@@ -280,8 +290,8 @@ class BlobShaderHelper {
 
     if (gradient is LinearGradient) {
       gradType = 0.0;
-      final begin = gradient.begin.resolve(TextDirection.ltr);
-      final end = gradient.end.resolve(TextDirection.ltr);
+      final begin = gradient.begin.resolve(textDirection);
+      final end = gradient.end.resolve(textDirection);
       if (hasBlobBounds) {
         startX = (cx + begin.x * r) / size.width;
         startY = (cy + begin.y * r) / size.height;
@@ -295,7 +305,7 @@ class BlobShaderHelper {
       }
     } else if (gradient is RadialGradient) {
       gradType = 1.0;
-      final center = gradient.center.resolve(TextDirection.ltr);
+      final center = gradient.center.resolve(textDirection);
       if (hasBlobBounds) {
         startX = (cx + center.x * r) / size.width;
         startY = (cy + center.y * r) / size.height;
@@ -309,7 +319,7 @@ class BlobShaderHelper {
       }
     } else if (gradient is SweepGradient) {
       gradType = 2.0;
-      final center = gradient.center.resolve(TextDirection.ltr);
+      final center = gradient.center.resolve(textDirection);
       if (hasBlobBounds) {
         startX = (cx + center.x * r) / size.width;
         startY = (cy + center.y * r) / size.height;
@@ -331,5 +341,17 @@ class BlobShaderHelper {
     shader.setFloat(38, endY);
     // 40: uGradientType
     shader.setFloat(40, gradType);
+
+    // 60-61: uGradUnitDir (precomputed normalized gradient direction for CPU->GPU savings)
+    final double dx = endX - startX;
+    final double dy = endY - startY;
+    final double len = math.sqrt(dx * dx + dy * dy);
+    if (len > 0.0001) {
+      shader.setFloat(60, dx / len);
+      shader.setFloat(61, dy / len);
+    } else {
+      shader.setFloat(60, 0.0);
+      shader.setFloat(61, 1.0);
+    }
   }
 }

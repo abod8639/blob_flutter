@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -32,6 +33,12 @@ class BlobPainter extends CustomPainter {
   bool enableDepthCueing;
   double depthCueingFactor;
 
+  /// Number of depth slices used for back-to-front cueing (`0` = single draw call).
+  int depthSliceCount;
+
+  /// Number of concentric soft glow aura passes (`0` = off, `1..3` = smooth multi-layer).
+  int glowPasses;
+
   /// Camera distance in sphere radii, used to size particles by depth with
   /// the same perspective as their positions.
   double cameraDistance;
@@ -39,6 +46,19 @@ class BlobPainter extends CustomPainter {
   /// Frame counter used for efficient [shouldRepaint] comparison — we repaint
   /// only when the generation changes, not on every parent rebuild (ARCH-05 fix).
   int generation;
+
+  // ── 2-Slot Zero-Allocation Depth Slice Cache ───────────────────────────────
+  // Holds pre-sliced Float32List views for the double-buffered worker outputs
+  // so steady-state frames perform zero view allocations inside paint().
+  final List<_SliceCacheSlot> _sliceCache = [
+    _SliceCacheSlot(),
+    _SliceCacheSlot(),
+  ];
+  int _nextSliceSlot = 0;
+
+  /// Number of times slice views were rebuilt (for verifying zero-allocation caching in tests).
+  @visibleForTesting
+  int sliceCacheMisses = 0;
 
   // ── Instance Paint ──────────────────────────────────────────────────────────
   /// Encapsulated [Paint] instance dedicated to this painter/widget instance.
@@ -66,6 +86,8 @@ class BlobPainter extends CustomPainter {
     this.blendMode = BlendMode.srcOver,
     this.enableDepthCueing = true,
     this.depthCueingFactor = 0.4,
+    this.depthSliceCount = 12,
+    this.glowPasses = 2,
     this.cameraDistance = 2.0,
     Paint? paint,
     super.repaint,
@@ -114,8 +136,16 @@ class BlobPainter extends CustomPainter {
     }
 
     final int totalPoints = positions.length ~/ 2;
-    final bool useDepthCueing =
-        enableDepthCueing && totalPoints >= 8 && depthCueingFactor > 0.0;
+    final int effectiveSlices =
+        (enableDepthCueing &&
+                totalPoints >= 8 &&
+                depthCueingFactor > 0.0 &&
+                depthSliceCount > 0)
+            ? math.min(depthSliceCount, totalPoints)
+            : 0;
+    final bool useDepthCueing = effectiveSlices > 0;
+    final int effectiveGlowPasses =
+        enableGlow ? glowPasses.clamp(0, 3) : 0;
 
     final ui.Shader? activeShader = _paint.shader;
     final Color baseColor = _paint.color;
@@ -124,61 +154,170 @@ class BlobPainter extends CustomPainter {
 
     if (useDepthCueing) {
       // The buffer is sorted back to front, so equal-count slices are depth
-      // layers. Points on a sphere are uniformly distributed in depth
-      // (Archimedes' hat-box theorem), so slice rank maps linearly to z.
-      final int sliceCount = totalPoints >= 256 ? 8 : 4;
-      final int basePtsPerSlice = totalPoints ~/ sliceCount;
-      final int remainder = totalPoints % sliceCount;
+      // layers. Views are cached in a 2-slot cache matching worker double-buffering
+      // for zero per-frame allocations.
+      final List<Float32List> slices = getOrBuildSlices(
+        totalPoints,
+        effectiveSlices,
+        alignPairs: pointMode == ui.PointMode.lines,
+      );
 
-      for (int s = 0; s < sliceCount; s++) {
-        final int startPt =
-            s * basePtsPerSlice + (s < remainder ? s : remainder);
-        final int countPts = basePtsPerSlice + (s < remainder ? 1 : 0);
-        if (countPts <= 0) continue;
-
-        final Float32List slicePositions = Float32List.view(
-          positions.buffer,
-          positions.offsetInBytes + startPt * 2 * 4,
-          countPts * 2,
-        );
-
-        final double nearness = (s + 0.5) / sliceCount;
+      for (int s = 0; s < slices.length; s++) {
+        final Float32List slicePositions = slices[s];
+        final double nearness = (s + 0.5) / slices.length;
         final double slicePointSize = math.max(
           pointSize * depthSizeScale(nearness),
           math.min(pointSize, 0.5),
         );
         final double alpha = baseAlpha * depthOpacity(nearness);
 
-        if (enableGlow && slicePointSize > 1.0) {
-          _paint.strokeWidth = slicePointSize * 2.2;
-          _paint.color = _depthColor(baseColor, activeShader, alpha * 0.2);
-          _drawPoints(canvas, pointMode, slicePositions, _paint);
-        }
-        _paint.strokeWidth = slicePointSize;
-        _paint.color = _depthColor(baseColor, activeShader, alpha);
-        _drawPoints(canvas, pointMode, slicePositions, _paint);
+        drawGlowAndCore(
+          canvas,
+          pointMode,
+          slicePositions,
+          slicePointSize,
+          alpha,
+          baseColor,
+          activeShader,
+          effectiveGlowPasses,
+        );
       }
     } else {
-      if (enableGlow && pointSize > 1.0) {
-        // Pass 1: Soft luminous glow aura
-        _paint.strokeWidth = pointSize * 2.2;
-        _paint.color = _depthColor(baseColor, activeShader, 0.2 * baseAlpha);
-        _drawPoints(canvas, pointMode, positions, _paint);
-
-        // Pass 2: Crisp brilliant core
-        _paint.strokeWidth = pointSize;
-        _paint.color = _depthColor(baseColor, activeShader, baseAlpha);
-        _drawPoints(canvas, pointMode, positions, _paint);
-      } else {
-        if (clampedOpacity < 1.0) {
-          _paint.color = _depthColor(baseColor, activeShader, baseAlpha);
-        }
-        _drawPoints(canvas, pointMode, positions, _paint);
-      }
+      drawGlowAndCore(
+        canvas,
+        pointMode,
+        positions,
+        pointSize,
+        baseAlpha,
+        baseColor,
+        activeShader,
+        effectiveGlowPasses,
+      );
     }
   }
 
-  static void _drawPoints(
+  /// Renders optional soft multi-layer Gaussian-like glow halos followed by
+  /// the crisp particle core, avoiding expensive offscreen `saveLayer` / blur.
+  void drawGlowAndCore(
+    Canvas canvas,
+    ui.PointMode pointMode,
+    Float32List pts,
+    double coreSize,
+    double alpha,
+    Color baseColor,
+    ui.Shader? activeShader,
+    int passes,
+  ) {
+    if (passes > 0 && coreSize > 1.0) {
+      if (passes == 1) {
+        // Lightweight single soft halo (low tier)
+        _paint.strokeWidth = coreSize * 2.3;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.14);
+        drawPoints(canvas, pointMode, pts, _paint);
+      } else if (passes == 2) {
+        // Smooth 2-layer Gaussian-like aura (high tier)
+        _paint.strokeWidth = coreSize * 3.0;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.06);
+        drawPoints(canvas, pointMode, pts, _paint);
+
+        _paint.strokeWidth = coreSize * 1.8;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.16);
+        drawPoints(canvas, pointMode, pts, _paint);
+      } else {
+        // Rich 3-layer soft aura with luminous inner bloom (quality tier)
+        _paint.strokeWidth = coreSize * 3.4;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.045);
+        drawPoints(canvas, pointMode, pts, _paint);
+
+        _paint.strokeWidth = coreSize * 2.2;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.10);
+        drawPoints(canvas, pointMode, pts, _paint);
+
+        _paint.strokeWidth = coreSize * 1.5;
+        _paint.color = depthColor(baseColor, activeShader, alpha * 0.22);
+        drawPoints(canvas, pointMode, pts, _paint);
+      }
+    }
+
+    _paint.strokeWidth = coreSize;
+    _paint.color = depthColor(baseColor, activeShader, alpha);
+    drawPoints(canvas, pointMode, pts, _paint);
+  }
+
+  List<Float32List> getOrBuildSlices(
+    int totalPoints,
+    int sliceCount, {
+    bool alignPairs = false,
+  }) {
+    final int offsetInBytes = positions.offsetInBytes;
+
+    for (final slot in _sliceCache) {
+      if (slot.matches(
+        positions,
+        offsetInBytes,
+        totalPoints,
+        sliceCount,
+        alignPairs,
+      )) {
+        return slot.slices;
+      }
+    }
+
+    sliceCacheMisses++;
+    final slot = _sliceCache[_nextSliceSlot];
+    _nextSliceSlot = (_nextSliceSlot + 1) & 1;
+
+    final ByteBuffer buffer = positions.buffer;
+    final List<Float32List> built = [];
+
+    if (alignPairs) {
+      // Partition into even-sized point slices so PointMode.lines never drops
+      // odd trailing vertices or allocates per-frame sub-views.
+      final int totalPairs = totalPoints ~/ 2;
+      if (totalPairs > 0) {
+        final int effectiveCount = math.min(sliceCount, totalPairs);
+        final int basePairsPerSlice = totalPairs ~/ effectiveCount;
+        final int remainder = totalPairs % effectiveCount;
+        for (int s = 0; s < effectiveCount; s++) {
+          final int startPt =
+              (s * basePairsPerSlice + (s < remainder ? s : remainder)) * 2;
+          final int countPts =
+              (basePairsPerSlice + (s < remainder ? 1 : 0)) * 2;
+          if (countPts < 2) continue;
+          built.add(Float32List.view(
+            buffer,
+            offsetInBytes + startPt * 2 * 4,
+            countPts * 2,
+          ));
+        }
+      }
+    } else {
+      final int basePtsPerSlice = totalPoints ~/ sliceCount;
+      final int remainder = totalPoints % sliceCount;
+      for (int s = 0; s < sliceCount; s++) {
+        final int startPt = s * basePtsPerSlice + (s < remainder ? s : remainder);
+        final int countPts = basePtsPerSlice + (s < remainder ? 1 : 0);
+        if (countPts <= 0) continue;
+        built.add(Float32List.view(
+          buffer,
+          offsetInBytes + startPt * 2 * 4,
+          countPts * 2,
+        ));
+      }
+    }
+
+    slot.store(
+      positions,
+      offsetInBytes,
+      totalPoints,
+      sliceCount,
+      alignPairs,
+      built,
+    );
+    return built;
+  }
+
+  void drawPoints(
     Canvas canvas,
     ui.PointMode mode,
     Float32List pts,
@@ -220,7 +359,7 @@ class BlobPainter extends CustomPainter {
   }
 
   /// With a shader only the paint alpha matters; the fallback keeps its color.
-  static Color _depthColor(Color base, ui.Shader? shader, double alpha) {
+  Color depthColor(Color base, ui.Shader? shader, double alpha) {
     final double clampedAlpha = alpha.clamp(0.0, 1.0);
     return shader == null
         ? base.withAlpha((clampedAlpha * 255.0).round().clamp(0, 255))
@@ -230,7 +369,7 @@ class BlobPainter extends CustomPainter {
   /// Only request repaint when the frame generation counter has changed,
   /// preventing unnecessary repaints on parent-driven rebuilds (ARCH-05 fix).
   @override
-  bool shouldRepaint(covariant BlobPainter oldDelegate) {
+  bool shouldRepaint(BlobPainter oldDelegate) {
     return generation != oldDelegate.generation ||
         shader != oldDelegate.shader ||
         pointSize != oldDelegate.pointSize ||
@@ -244,6 +383,46 @@ class BlobPainter extends CustomPainter {
         blendMode != oldDelegate.blendMode ||
         enableDepthCueing != oldDelegate.enableDepthCueing ||
         depthCueingFactor != oldDelegate.depthCueingFactor ||
+        depthSliceCount != oldDelegate.depthSliceCount ||
+        glowPasses != oldDelegate.glowPasses ||
         cameraDistance != oldDelegate.cameraDistance;
+  }
+}
+
+class _SliceCacheSlot {
+  Float32List? _source;
+  int _offsetInBytes = -1;
+  int _totalPoints = -1;
+  int _sliceCount = -1;
+  bool _alignPairs = false;
+  List<Float32List> slices = const [];
+
+  bool matches(
+    Float32List source,
+    int offsetInBytes,
+    int totalPoints,
+    int sliceCount,
+    bool alignPairs,
+  ) =>
+      identical(_source, source) &&
+      _offsetInBytes == offsetInBytes &&
+      _totalPoints == totalPoints &&
+      _sliceCount == sliceCount &&
+      _alignPairs == alignPairs;
+
+  void store(
+    Float32List source,
+    int offsetInBytes,
+    int totalPoints,
+    int sliceCount,
+    bool alignPairs,
+    List<Float32List> built,
+  ) {
+    _source = source;
+    _offsetInBytes = offsetInBytes;
+    _totalPoints = totalPoints;
+    _sliceCount = sliceCount;
+    _alignPairs = alignPairs;
+    slices = built;
   }
 }
