@@ -235,30 +235,30 @@ void main() {
   group('Modern v2.0 API - BlobPerformance and BlobColors presets', () {
     test('BlobPerformance presets and getters', () {
       expect(BlobPerformance.high.temporalInterleaving, isFalse);
-      expect(BlobPerformance.high.depthCueing, isTrue);
+      expect(BlobPerformance.high.allowDepthCueing, isTrue);
       expect(BlobPerformance.high.maxFrameRate, isNull);
       expect(BlobPerformance.high.depthSliceCount, 12);
       expect(BlobPerformance.high.glowPasses, 2);
       expect(BlobPerformance.high.lightingQuality, 2);
 
       expect(BlobPerformance.low.temporalInterleaving, isTrue);
-      expect(BlobPerformance.low.depthCueing, isTrue);
+      expect(BlobPerformance.low.allowDepthCueing, isTrue);
       expect(BlobPerformance.low.maxFrameRate, 60);
       expect(BlobPerformance.low.depthSliceCount, 4);
       expect(BlobPerformance.low.glowPasses, 1);
       expect(BlobPerformance.low.lightingQuality, 1);
 
       expect(BlobPerformance.battery.temporalInterleaving, isTrue);
-      expect(BlobPerformance.battery.depthCueing, isFalse);
+      expect(BlobPerformance.battery.allowDepthCueing, isFalse);
       expect(BlobPerformance.battery.maxFrameRate, 30);
 
       expect(BlobPerformance.quality.temporalInterleaving, isFalse);
-      expect(BlobPerformance.quality.depthCueing, isTrue);
+      expect(BlobPerformance.quality.allowDepthCueing, isTrue);
       expect(BlobPerformance.quality.maxFrameRate, isNull);
-      expect(BlobPerformance.quality.webInterleave, isFalse);
+      expect(BlobPerformance.quality.web?.temporalInterleaving, isFalse);
 
       final webPerf = BlobPerformance.web(temporalInterleaving: true);
-      expect(webPerf.webInterleave, isTrue);
+      expect(webPerf.web?.temporalInterleaving, isTrue);
 
       const nestedWeb = BlobPerformance(
         maxFrameRate: 60,
@@ -266,7 +266,6 @@ void main() {
         web: BlobPerformanceOverride(temporalInterleaving: true),
       );
       expect(nestedWeb.web?.temporalInterleaving, isTrue);
-      expect(nestedWeb.webInterleave, isTrue);
 
       // Verify resolve()
       final resolvedWeb = nestedWeb.resolve(isWeb: true);
@@ -298,7 +297,7 @@ void main() {
 
     test('BlobInteraction gestures and presets', () {
       expect(BlobInteraction.none.gestures, isEmpty);
-      expect(BlobInteraction.none.enabled, isFalse);
+      expect(BlobInteraction.none.sensitivity, 0.0);
 
       expect(BlobInteraction.touch.gestures, isEmpty);
       expect(BlobInteraction.touch.sensitivity, closeTo(0.4, 0.001));
