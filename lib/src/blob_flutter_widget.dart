@@ -282,8 +282,8 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthSort,
     @Deprecated(_kLegacyParamDeprecation) bool? enableDepthCueing,
     @Deprecated(_kLegacyParamDeprecation) double? depthCueingFactor,
-    BlendMode? blendMode,
-    int? maxFps,
+    @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
+    @Deprecated(_kLegacyParamDeprecation) int? maxFps,
     @Deprecated(
         'Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
     this.testShaderAssetPath,
@@ -613,7 +613,9 @@ class BlobFlutter extends StatefulWidget {
   }
 
   /// Upper bound on animation frames computed per second.
-  int? get maxFps => _maxFps ?? effectiveStyle.performance.maxFrameRate;
+  @Deprecated(_kLegacyGetterDeprecation)
+  int? get maxFps => BlobFlutter._legacyGetter(
+      'maxFps', _maxFps ?? effectiveStyle.performance.maxFrameRate);
 
   /// Total number of particles.
   @Deprecated(_kLegacyGetterDeprecation)
@@ -659,7 +661,9 @@ class BlobFlutter extends StatefulWidget {
       'gradient', _gradient ?? effectiveStyle.colors.gradient);
 
   /// The canvas blend mode applied when drawing particle points.
-  BlendMode get blendMode => _blendMode ?? effectiveStyle.colors.blendMode;
+  @Deprecated(_kLegacyGetterDeprecation)
+  BlendMode get blendMode => BlobFlutter._legacyGetter(
+      'blendMode', _blendMode ?? effectiveStyle.colors.blendMode);
 
   /// Playback speed multiplier for procedural noise deformations.
   @Deprecated(_kLegacyGetterDeprecation)

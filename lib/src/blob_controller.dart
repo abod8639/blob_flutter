@@ -184,7 +184,7 @@ class BlobController extends ChangeNotifier {
     @Deprecated(_kLegacyParam) BlobNoiseType? noiseType,
     @Deprecated(_kLegacyParam) BlobCustomNoiseFunction? customNoise,
     @Deprecated(_kLegacyParam) Gradient? gradient,
-    BlendMode? blendMode,
+    @Deprecated(_kLegacyParam) BlendMode? blendMode,
     @Deprecated(_kLegacyParam) bool? autoFit,
     @Deprecated(_kLegacyParam) double? radiusFactor,
     @Deprecated(_kLegacyParam) bool? webTemporalInterleaving,
@@ -192,7 +192,7 @@ class BlobController extends ChangeNotifier {
     @Deprecated(_kLegacyParam) bool? enableDepthSort,
     @Deprecated(_kLegacyParam) bool? enableDepthCueing,
     @Deprecated(_kLegacyParam) double? depthCueingFactor,
-    int? maxFps,
+    @Deprecated(_kLegacyParam) int? maxFps,
     @Deprecated(_kLegacyParam) int? maxWebParticles,
   }) {
     _validateAndReportLegacyControllerParams(
@@ -968,9 +968,12 @@ class BlobController extends ChangeNotifier {
   int? get maxWebParticles => _maxWebParticles;
 
   /// Whether the blob steps down quality on slow devices.
+  @Deprecated('Use style.performance.adaptive instead. Will be removed in 2.0.')
   bool get adaptive => _adaptive;
 
   /// Whether the blob reacts to pointers.
+  @Deprecated(
+      'Use BlobInteraction.none or style.interaction instead. Will be removed in 2.0.')
   bool get interactive => _interactive;
 
   /// Whether temporal interleaving is enabled on Flutter Web.
@@ -996,12 +999,16 @@ class BlobController extends ChangeNotifier {
   double get depthCueingFactor => _depthCueingFactor;
 
   /// Whether depth sorting actually runs each frame.
+  @Deprecated('Internal optimization flag.')
   bool get effectiveDepthSort => _enableDepthSort && _enableDepthCueing;
 
   /// Whether depth-cueing is actually applied when painting.
+  @Deprecated('Internal optimization flag.')
   bool get effectiveDepthCueing => _enableDepthCueing && _enableDepthSort;
 
   /// Upper bound on animation frames computed per second, or `null` for no limit.
+  @Deprecated(
+      'Use style.performance.maxFrameRate instead. Will be removed in 2.0.')
   int? get maxFps => _maxFps;
 
   /// Pixel offset translation applied to the center of the blob projection.
@@ -1108,6 +1115,7 @@ class BlobController extends ChangeNotifier {
   Gradient? get gradient => _gradient;
 
   /// The canvas blend mode applied when drawing particle points.
+  @Deprecated('Use style.colors.blendMode instead. Will be removed in 2.0.')
   BlendMode get blendMode => _blendMode;
 
   /// Current total X-axis rotation angle (pitch/tilt) in radians.
@@ -1284,7 +1292,10 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the frame rate ceiling.
+  @Deprecated(
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
   void setMaxFps(int? value) {
+    BlobDeprecation.method('setMaxFps');
     assert(
       value == null || value > 0,
       "BlobController: 'maxFps' must be positive or null (received $value). "
@@ -1600,7 +1611,10 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Sets the canvas blend mode applied when rendering particles.
+  @Deprecated(
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
   void setBlendMode(BlendMode value) {
+    BlobDeprecation.method('setBlendMode');
     if (_blendMode != value) {
       _blendMode = value;
       notifyListeners();

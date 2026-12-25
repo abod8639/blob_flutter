@@ -171,6 +171,8 @@ Map<String, Object?> _buildLegacyWidgetParametersMap(BlobFlutter widget) => {
       'enableDepthSort': widget._enableDepthSort,
       'enableDepthCueing': widget._enableDepthCueing,
       'depthCueingFactor': widget._depthCueingFactor,
+      'blendMode': widget._blendMode,
+      'maxFps': widget._maxFps,
     };
 
 /// Resolves effective playback by layering legacy flat parameters.

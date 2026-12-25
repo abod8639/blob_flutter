@@ -158,6 +158,7 @@ void _validateAndReportLegacyControllerParams({
       'noiseType': noiseType,
       'customNoise': customNoise,
       'gradient': gradient,
+      'blendMode': blendMode,
       'autoFit': autoFit,
       'radiusFactor': radiusFactor,
       'webTemporalInterleaving': webTemporalInterleaving,
@@ -166,6 +167,7 @@ void _validateAndReportLegacyControllerParams({
       'enableDepthSort': enableDepthSort,
       'enableDepthCueing': enableDepthCueing,
       'depthCueingFactor': depthCueingFactor,
+      'maxFps': maxFps,
     },
     hasStyle: style != null,
   );
