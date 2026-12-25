@@ -1,4 +1,4 @@
-## 1.2.0 not released yet
+## 1.2.0
 
 Modernization and API refinement inspired by leading Flutter animation and graphics packages (`flutter_animate`, `lottie`, `cached_network_image`, `carousel_slider`).
 
@@ -37,7 +37,7 @@ Modernization and API refinement inspired by leading Flutter animation and graph
 - **Optional Extensions (`package:blob_flutter/extensions.dart`)**:
   - Clean `BlobContextX` extension providing `context.isBlobReducedMotion` without polluting the global package namespace.
 
-### Migration Guide (v1.x → v2.0 API)
+### Migration Guide (1.1.0 → 1.5.0 API)
 
 | Old API / Parameter                                                                             | Modern Replacement                                                    | Rationale                                                |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |

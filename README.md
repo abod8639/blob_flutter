@@ -394,7 +394,7 @@ blob_flutter: BlobController(
   pinchToScale,
   noiseType,
   gradient)
-  uses deprecated parameters that will be removed in blob_flutter 2.0.
+  uses deprecated parameters that will be removed in blob_flutter 1.5.
 Move them into `style:`:
   BlobController(
     style: BlobStyle(
@@ -404,7 +404,7 @@ Move them into `style:`:
       interaction: BlobInteraction(gestures: {BlobGesture.hover}),
     ),
   )
-blob_flutter: BlobController.setSpeed() is deprecated and will be removed in blob_flutter 2.0.
+blob_flutter: BlobController.setSpeed() is deprecated and will be removed in blob_flutter 1.5.
 Use instead: controller.motion = controller.motion.copyWith(speed: value);
 ```
 
