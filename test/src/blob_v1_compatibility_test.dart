@@ -506,5 +506,24 @@ void main() {
       expect(owned.maxWebParticles, 1500);
       expect(owned.isPaused, isFalse);
     });
+
+    test('effectiveStyle overrides radiusFactor on BlobSizeFit and creates web override when null', () {
+      const widget = BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape.fill(fitFactor: 0.9),
+          performance: BlobPerformance(web: null),
+        ),
+        radiusFactor: 0.65,
+        webTemporalInterleaving: false,
+        maxWebParticles: 1200,
+      );
+
+      final effective = widget.effectiveStyle;
+      expect(effective.shape.size, isA<BlobSizeFit>());
+      expect((effective.shape.size as BlobSizeFit).factor, 0.65);
+      expect(effective.performance.web, isNotNull);
+      expect(effective.performance.web!.temporalInterleaving, isFalse);
+      expect(effective.performance.web!.maxParticles, 1200);
+    });
   });
 }

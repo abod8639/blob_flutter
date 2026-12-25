@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:blob_flutter/blob_flutter.dart';
@@ -49,6 +50,20 @@ class FailingComputeWorker extends MockBlobWorker {
     Float32List? recycleBuffer,
   ]) {
     return Future.error(Exception('Compute failed simulated'));
+  }
+}
+
+class ControlledComputeWorker extends MockBlobWorker {
+  final List<Completer<Float32List?>> requests = [];
+
+  @override
+  Future<Float32List?> compute(
+    ProjectParamsFlat params, [
+    Float32List? recycleBuffer,
+  ]) {
+    final completer = Completer<Float32List?>();
+    requests.add(completer);
+    return completer.future;
   }
 }
 
@@ -272,6 +287,74 @@ void main() {
       coordinator.dispose();
       controller.dispose();
       controller2.dispose();
+    });
+
+    testWidgets(
+        'markTouchDirty while worker busy immediately dispatches refresh tick (L46-L47, L352-L365)',
+        (tester) async {
+      final coordinator = BlobParticleCoordinator();
+      coordinator.generateBuffers(20);
+      final worker = ControlledComputeWorker();
+
+      late BuildContext savedContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              savedContext = context;
+              return const SizedBox(width: 200, height: 200);
+            },
+          ),
+        ),
+      );
+
+      coordinator.startWorker(
+        workerFactory: () => worker,
+        particleCount: 20,
+        onError: (_, __, {required bool isAsync}) {},
+        onWorkerReady: () {},
+      );
+      await tester.pump();
+      expect(coordinator.isWorkerReady, isTrue);
+
+      final controller = BlobController(style: const BlobStyle(
+        shape: BlobShape(particleCount: 20),
+      ));
+      final touchManager = BlobTouchManager();
+      int frameUpdates = 0;
+
+      // Start first in-flight compute
+      coordinator.processTick(
+        controller: controller,
+        touchManager: touchManager,
+        cachedSize: const Size(200, 200),
+        time: 1.0,
+        context: savedContext,
+        isStillMounted: true,
+        onFrameUpdated: () => frameUpdates++,
+      );
+      expect(coordinator.isWorkerBusy, isTrue);
+      expect(worker.requests, hasLength(1));
+
+      // Mark touch dirty while worker is busy (L46-L47)
+      coordinator.markTouchDirty();
+
+      // Completing first frame immediately triggers a second compute (L352-L365)
+      worker.requests[0].complete(Float32List(20 * 2));
+      await tester.pump();
+      expect(frameUpdates, 1);
+      expect(worker.requests, hasLength(2));
+      expect(coordinator.isWorkerBusy, isTrue);
+
+      // Completing second frame does not trigger a third compute
+      worker.requests[1].complete(Float32List(20 * 2));
+      await tester.pump();
+      expect(frameUpdates, 2);
+      expect(worker.requests, hasLength(2));
+      expect(coordinator.isWorkerBusy, isFalse);
+
+      coordinator.dispose();
+      controller.dispose();
     });
   });
 }

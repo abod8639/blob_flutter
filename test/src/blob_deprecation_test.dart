@@ -170,5 +170,35 @@ void main() {
       expect(logs.single, contains('BlobFlutter.particleCount getter'));
       expect(logs.single, contains('widget.effectiveStyle.shape.particleCount'));
     });
+
+    test('unknown legacy method/getter fallbacks and debugPrint output work', () {
+      BlobDeprecation.method('setUnknownLegacy');
+      BlobDeprecation.getter('unknownLegacy');
+      BlobDeprecation.parameters(
+        'BlobController',
+        {'enableDepthCueing': false},
+        hasStyle: false,
+      );
+      expect(logs, hasLength(3));
+      expect(logs[0], contains('controller.style = ...;'));
+      expect(logs[1], contains('Read instead: widget.effectiveStyle'));
+      expect(logs[2], contains('shape: BlobShape(depthCueing: 0)'));
+
+      final printed = <String>[];
+      final originalDebugPrint = debugPrint;
+      BlobDeprecation.debugLog = null;
+      debugPrint = (String? message, {int? wrapWidth}) {
+        if (message != null) printed.add(message);
+      };
+      try {
+        BlobDeprecation.debugReset();
+        BlobDeprecation.method('setUnknownLegacy');
+      } finally {
+        debugPrint = originalDebugPrint;
+      }
+
+      expect(printed, hasLength(1));
+      expect(printed.single, contains('BlobController.setUnknownLegacy()'));
+    });
   });
 }

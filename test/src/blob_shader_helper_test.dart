@@ -104,6 +104,17 @@ void main() {
           colors: [colorBlack, colorWhite],
         );
         BlobShaderHelper.pushGradientParams(shader: shader, gradient: sweep);
+
+        // Degenerate linear gradient (begin == end) triggers zero-length fallback (L352-L355)
+        const degenerateLinear = LinearGradient(
+          begin: Alignment.center,
+          end: Alignment.center,
+          colors: [colorBlack, colorWhite],
+        );
+        BlobShaderHelper.pushGradientParams(
+          shader: shader,
+          gradient: degenerateLinear,
+        );
       }
     });
 

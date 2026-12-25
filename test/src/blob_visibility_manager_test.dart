@@ -881,5 +881,44 @@ void main() {
 
       manager.dispose();
     });
+
+    testWidgets(
+        'offscreen recheck timer stops safely when context is unmounted (L241-L242)',
+        (tester) async {
+      int stateChangedCount = 0;
+      final manager = BlobVisibilityManager(onStateChanged: () {
+        stateChangedCount++;
+      });
+      BuildContext? ctx;
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Offstage(
+            offstage: true,
+            child: Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox(width: 100, height: 100);
+              },
+            ),
+          ),
+        ),
+      );
+
+      manager.checkVisibility(context: ctx!, autoPauseOffscreen: true);
+      expect(manager.isOffscreen, isTrue);
+      expect(stateChangedCount, equals(1));
+
+      // Unmount the context without disposing manager so the periodic timer fires
+      // with !ctx.mounted and stops itself on L241-L242.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(manager.isOffscreen, isTrue);
+      expect(stateChangedCount, equals(1));
+
+      manager.dispose();
+    });
   });
 }
