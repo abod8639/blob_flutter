@@ -1,6 +1,5 @@
 part of '../blob_controller.dart';
 
-
 /// Legacy parameter validation and deprecation reporting for [BlobController].
 void _validateAndReportLegacyControllerParams({
   required BlobStyle? style,
@@ -255,7 +254,9 @@ void _applyLegacyConstructorOverrides(
   }
   if (isComplex != null) controller._isComplex = isComplex;
   if (enableDepthSort != null) controller._enableDepthSort = enableDepthSort;
-  if (enableDepthCueing != null) controller._enableDepthCueing = enableDepthCueing;
-  if (depthCueingFactor != null) controller._depthCueingFactor = depthCueingFactor;
+  if (enableDepthCueing != null)
+    controller._enableDepthCueing = enableDepthCueing;
+  if (depthCueingFactor != null)
+    controller._depthCueingFactor = depthCueingFactor;
   if (maxFps != null) controller._maxFps = maxFps;
 }

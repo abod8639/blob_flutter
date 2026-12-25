@@ -2,4 +2,3 @@
 library;
 
 export 'workers/blob_worker_web.dart';
-

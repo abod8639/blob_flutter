@@ -167,8 +167,8 @@ void main() {
       expect(() => BlobShape.fill(particleSize: 0.0), throwsAssertionError);
       expect(() => BlobMotion(inertia: 2), throwsAssertionError);
       expect(() => BlobPerformance(maxFrameRate: 0), throwsAssertionError);
-      expect(
-          () => BlobInteraction(minScale: 2, maxScale: 1), throwsAssertionError);
+      expect(() => BlobInteraction(minScale: 2, maxScale: 1),
+          throwsAssertionError);
     });
 
     test('BlobFrameStats toString is readable', () {
@@ -485,13 +485,15 @@ void main() {
       final builder = DiagnosticPropertiesBuilder();
       a.debugFillProperties(builder);
       final byName = {for (final p in builder.properties) p.name: p};
-      expect(byName.keys, containsAll([
-        'maxFrameRate',
-        'temporalInterleaving',
-        'allowDepthCueing',
-        'maxParticles',
-        'adaptive',
-      ]));
+      expect(
+          byName.keys,
+          containsAll([
+            'maxFrameRate',
+            'temporalInterleaving',
+            'allowDepthCueing',
+            'maxParticles',
+            'adaptive',
+          ]));
       expect(byName['maxFrameRate']!.value, 30);
       expect(byName['temporalInterleaving']!.toDescription(), 'interleaved');
       expect(byName['allowDepthCueing']!.toDescription(), 'no depth cueing');
@@ -504,7 +506,8 @@ void main() {
       expect(resolvedWeb.temporalInterleaving, isTrue);
       expect(resolvedWeb.allowDepthCueing, isFalse);
       expect(resolvedWeb.adaptive, isTrue);
-      expect(resolvedWeb.web, const BlobPerformanceOverride(maxParticles: 2000));
+      expect(
+          resolvedWeb.web, const BlobPerformanceOverride(maxParticles: 2000));
     });
   });
 
@@ -849,8 +852,8 @@ void main() {
       addTearDown(() => BlobFlutter.debugAdaptiveComputeBudget = previous);
 
       final reports = <BlobFrameStats>[];
-      final state = await run(
-          tester, const BlobPerformance(adaptive: true), reports);
+      final state =
+          await run(tester, const BlobPerformance(adaptive: true), reports);
       for (int i = 0; i < 200; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -865,8 +868,7 @@ void main() {
       expect(reports.last.fps, closeTo(31.25, 2.0));
 
       // Leaving adaptive mode restores full quality.
-      (state.controller as BlobController).performance =
-          BlobPerformance.high;
+      (state.controller as BlobController).performance = BlobPerformance.high;
       expect(state.adaptiveLevel, 0);
     });
 

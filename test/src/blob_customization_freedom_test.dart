@@ -14,8 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Visual Freedom: glow, opacity, rimLight', () {
-
-    test('BlobColors supports glow, opacity, and rimLight across constructors and lerp', () {
+    test(
+        'BlobColors supports glow, opacity, and rimLight across constructors and lerp',
+        () {
       const a = BlobColors(
         glow: true,
         opacity: 0.4,
@@ -77,18 +78,29 @@ void main() {
       expect(() => BlobColors(rimLight: 2.1), throwsA(isA<AssertionError>()));
     });
 
-    test('BlobPainter renders round particles, glow, and zero opacity safely', () {
+    test('BlobPainter renders round particles, glow, and zero opacity safely',
+        () {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
       final positions = Float32List.fromList([
-        10, 10, 20, 20, 30, 30, 40, 40, 50, 50,
+        10,
+        10,
+        20,
+        20,
+        30,
+        30,
+        40,
+        40,
+        50,
+        50,
       ]);
 
       final painter = BlobPainter(
         positions: positions,
         generation: 1,
         pointSize: 3.0,
-        fallbackGradient: const LinearGradient(colors: [Colors.cyan, Colors.pink]),
+        fallbackGradient:
+            const LinearGradient(colors: [Colors.cyan, Colors.pink]),
         enableGlow: true,
         opacity: 0.6,
         enableDepthCueing: false,
@@ -113,7 +125,9 @@ void main() {
       recorder.endRecording();
     });
 
-    test('BlobShaderHelper.loadProgram compiles updated blob.frag with rimLight uniform', () async {
+    test(
+        'BlobShaderHelper.loadProgram compiles updated blob.frag with rimLight uniform',
+        () async {
       final program = await BlobShaderHelper.loadProgram();
       if (program != null) {
         final shader = program.fragmentShader();
@@ -130,8 +144,11 @@ void main() {
     });
   });
 
-  group('Interaction & Physics Freedom: BlobTouchMode, stickyDrag, Wheel Zoom', () {
-    test('BlobInteraction supports touchMode and stickyDrag in copyWith, lerp, equality', () {
+  group('Interaction & Physics Freedom: BlobTouchMode, stickyDrag, Wheel Zoom',
+      () {
+    test(
+        'BlobInteraction supports touchMode and stickyDrag in copyWith, lerp, equality',
+        () {
       const a = BlobInteraction(
         touchMode: BlobTouchMode.attract,
         stickyDrag: true,
@@ -149,7 +166,9 @@ void main() {
       expect(BlobInteraction.lerp(a, b, 0.8).stickyDrag, isFalse);
     });
 
-    test('BlobMath.projectParticles applies repel, attract, and swirl touch modes distinctly', () {
+    test(
+        'BlobMath.projectParticles applies repel, attract, and swirl touch modes distinctly',
+        () {
       const count = 40;
       final sphere = BlobMath.generateTopology(BlobTopology.sphere, count);
       final baseOut = Float32List(count * 2);
@@ -207,7 +226,8 @@ void main() {
       expect(swirlOut, isNot(equals(attractOut)));
 
       // Also verify wave carpet path with attract & swirl
-      run(BlobTouchMode.attract, 0.8, attractOut, noiseType: BlobNoiseType.wave);
+      run(BlobTouchMode.attract, 0.8, attractOut,
+          noiseType: BlobNoiseType.wave);
       run(BlobTouchMode.swirl, 0.8, swirlOut, noiseType: BlobNoiseType.wave);
       expect(attractOut.every((v) => v.isFinite), isTrue);
       expect(swirlOut.every((v) => v.isFinite), isTrue);
@@ -258,7 +278,9 @@ void main() {
       }
     });
 
-    test('BlobController stickyDrag retains rotated orientation after damping settles', () {
+    test(
+        'BlobController stickyDrag retains rotated orientation after damping settles',
+        () {
       final springController = BlobController(
         style: const BlobStyle(
           interaction: BlobInteraction(
@@ -292,7 +314,8 @@ void main() {
       stickyController.dispose();
     });
 
-    testWidgets('Mouse scroll wheel zooms when BlobGesture.zoom is enabled', (tester) async {
+    testWidgets('Mouse scroll wheel zooms when BlobGesture.zoom is enabled',
+        (tester) async {
       final controller = BlobController(
         style: const BlobStyle(
           interaction: BlobInteraction(gestures: {BlobGesture.zoom}),
@@ -328,7 +351,9 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('BlobFlutter declarative style updates preserve and rebase new visual/interaction fields', (tester) async {
+    testWidgets(
+        'BlobFlutter declarative style updates preserve and rebase new visual/interaction fields',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -353,7 +378,8 @@ void main() {
       );
 
       final state = tester.state<State<BlobFlutter>>(find.byType(BlobFlutter));
-      final BlobController owned = (state as dynamic).controller as BlobController;
+      final BlobController owned =
+          (state as dynamic).controller as BlobController;
       expect(owned.glow, isTrue);
       expect(owned.opacity, 0.75);
       expect(owned.rimLight, 1.1);

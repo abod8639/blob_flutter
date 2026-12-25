@@ -412,14 +412,14 @@ class BlobMath {
   // detail. It uses no allocations, square roots, or simplex lattice lookups.
   static double _nebulaNoise(double px, double py, double pz, double f,
       double time, double time15, double blobiness) {
-    final double broad = sin(px * 1.8 * f + time * 0.45) *
-        cos(py * 2.1 * f - time * 0.35);
+    final double broad =
+        sin(px * 1.8 * f + time * 0.45) * cos(py * 2.1 * f - time * 0.35);
     final double detail = sin(py * 3.7 * f + pz * 1.3 * f + time15 * 0.5) *
         cos(pz * 3.4 * f - px * 1.2 * f - time * 0.4);
     final double fine = sin((px - pz) * 6.0 * f + time * 0.3) *
         cos((py + pz) * 5.5 * f - time15 * 0.3);
-    return 1.0 + (broad * 0.52 + detail * 0.30 + fine * 0.12) *
-        0.42 * blobiness;
+    return 1.0 +
+        (broad * 0.52 + detail * 0.30 + fine * 0.12) * 0.42 * blobiness;
   }
 
   /// Returns the noise function matching [type].
@@ -545,12 +545,10 @@ class BlobMath {
         for (int i = 0; i < samples; i++) {
           final int face = i % 6;
           final int k = i ~/ 6;
-          final double u = samples <= 6
-              ? 0.0
-              : (((k * r2a) % 1.0) * 2.0 - 1.0) * h;
-          final double v = samples <= 6
-              ? 0.0
-              : (((k * r2b) % 1.0) * 2.0 - 1.0) * h;
+          final double u =
+              samples <= 6 ? 0.0 : (((k * r2a) % 1.0) * 2.0 - 1.0) * h;
+          final double v =
+              samples <= 6 ? 0.0 : (((k * r2b) % 1.0) * 2.0 - 1.0) * h;
           final int idx = i * 3;
           switch (face) {
             case 0:
@@ -587,8 +585,7 @@ class BlobMath {
           final int strand = i & 1;
           final int k = i >> 1;
           final int strandCount = (samples + 1 - strand) >> 1;
-          final double t =
-              strandCount > 1 ? k / (strandCount - 1) : 0.5;
+          final double t = strandCount > 1 ? k / (strandCount - 1) : 0.5;
           final double angle = t * twoPi * turns + strand * pi;
           final double tubeR = 0.055 * sqrt((i * phi) % 1.0);
           final double subAngle = _goldenAngle * i;
@@ -1155,14 +1152,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _harmonicNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _harmonicNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1174,14 +1178,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _simplexNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _simplexNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1193,14 +1204,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _spikyNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _spikyNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1212,14 +1230,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _fractalNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _fractalNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1231,14 +1256,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _cellularNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _cellularNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1250,14 +1282,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _vortexNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _vortexNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1269,14 +1308,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _sphericalHarmonicsNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d = _sphericalHarmonicsNoise(
+                  bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1288,14 +1334,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _crystallineNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _crystallineNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1307,14 +1360,21 @@ class BlobMath {
               final double bx = baseSphere[base];
               final double by = baseSphere[base + 1];
               final double bz = baseSphere[base + 2];
-              final double d = _nebulaNoise(bx, by, bz, f, time, time15, blobiness);
+              final double d =
+                  _nebulaNoise(bx, by, bz, f, time, time15, blobiness);
               final double px = bx * d, py = by * d, pz = bz * d;
               final double rx = px * m00 + pz * m02;
-              final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-              final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+              final double ry =
+                  isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
+              final double rz =
+                  px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
               if (depths != null) depths[i] = rz;
               double safeZ = viewDistance + rz;
-              if (safeZ < 0.65) { safeZ = 0.65; } else if (safeZ > 20.0) { safeZ = 20.0; }
+              if (safeZ < 0.65) {
+                safeZ = 0.65;
+              } else if (safeZ > 20.0) {
+                safeZ = 20.0;
+              }
               final double s = focalLength / safeZ;
               final int o = i * 2;
               projectedPoints[o] = centerX + rx * s;
@@ -1341,7 +1401,8 @@ class BlobMath {
 
           final double rx = px * m00 + pz * m02;
           final double ry = isPitchZero ? py : (px * m10 + py * m11 + pz * m12);
-          final double rz = px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
+          final double rz =
+              px * m20 + (isPitchZero ? 0.0 : py * m21) + pz * m22;
           if (depths != null) {
             depths[i] = rz;
           }
@@ -1474,8 +1535,7 @@ class BlobMath {
                 if (distSq < effectiveTouchRadiusSq) {
                   final double influence =
                       1.0 - (distSq / effectiveTouchRadiusSq);
-                  final double angle =
-                      dispersion * influence * influence * 2.2;
+                  final double angle = dispersion * influence * influence * 2.2;
                   final double c = cos(angle);
                   final double s = sin(angle);
                   outX = tx + (dx * c - dy * s);

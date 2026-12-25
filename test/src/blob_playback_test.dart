@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('BlobPlayback', () {
-    test('debugFillProperties exposes autoPlay, pauseWhen, and respectReducedMotion', () {
+    test(
+        'debugFillProperties exposes autoPlay, pauseWhen, and respectReducedMotion',
+        () {
       const playing = BlobPlayback(
         autoPlay: true,
         pauseWhen: {BlobPauseReason.offscreen, BlobPauseReason.idle},
@@ -17,11 +19,13 @@ void main() {
       final playingByName = {
         for (final p in playingBuilder.properties) p.name: p,
       };
-      expect(playingByName.keys, containsAll([
-        'autoPlay',
-        'pauseWhen',
-        'respectReducedMotion',
-      ]));
+      expect(
+          playingByName.keys,
+          containsAll([
+            'autoPlay',
+            'pauseWhen',
+            'respectReducedMotion',
+          ]));
       expect(playingByName['autoPlay']!.value, isTrue);
       expect(playingByName['autoPlay']!.toDescription(), 'autoPlay');
       expect(

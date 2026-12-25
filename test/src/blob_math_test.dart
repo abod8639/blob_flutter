@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_math.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
-import 'package:blob_flutter/src/style/blob_interaction.dart' show BlobTouchMode;
+import 'package:blob_flutter/src/style/blob_interaction.dart'
+    show BlobTouchMode;
 
 void main() {
   group('BlobMath Tests', () {
@@ -916,7 +917,9 @@ void main() {
         }
       });
 
-      test('projectParticles covers cached interleaving loops for all noise types and custom noise', () {
+      test(
+          'projectParticles covers cached interleaving loops for all noise types and custom noise',
+          () {
         const int count = 24;
         final sphere = BlobMath.generateFibonacciSphere(count);
         final projected = Float32List(count * 2);
@@ -953,7 +956,9 @@ void main() {
         }
       });
 
-      test('projectParticles covers ultra-fast non-cached loops with depths and pitch', () {
+      test(
+          'projectParticles covers ultra-fast non-cached loops with depths and pitch',
+          () {
         const int count = 24;
         final sphere = BlobMath.generateFibonacciSphere(count);
         final projected = Float32List(count * 2);
@@ -983,7 +988,9 @@ void main() {
         }
       });
 
-      test('projectParticles covers attract and swirl modes on sphere and wave with and without pointers', () {
+      test(
+          'projectParticles covers attract and swirl modes on sphere and wave with and without pointers',
+          () {
         const int count = 25;
         final sphere = BlobMath.generateFibonacciSphere(count);
         final projected = Float32List(count * 2);

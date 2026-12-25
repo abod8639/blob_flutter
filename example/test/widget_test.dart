@@ -3,12 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:example/main.dart';
 
 void main() {
-  testWidgets('BlobExampleApp smoke test and preset switching', (WidgetTester tester) async {
+  testWidgets('BlobExampleApp smoke test and preset switching', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const BlobExampleApp());
     expect(find.byType(BlobShowcasePage), findsOneWidget);
     expect(find.byType(BlobFlutter), findsOneWidget);
     expect(find.text('Blob Flutter 3D'), findsOneWidget);
-    expect(find.text('Drag to rotate • Pinch to scale • Tap to disperse'), findsOneWidget);
+    expect(
+      find.text('Drag to rotate • Pinch to scale • Tap to disperse'),
+      findsOneWidget,
+    );
 
     // Initial preset is Neon
     var blobWidget = tester.widget<BlobFlutter>(find.byType(BlobFlutter));
@@ -41,4 +46,3 @@ void main() {
     await tester.pump();
   });
 }
-

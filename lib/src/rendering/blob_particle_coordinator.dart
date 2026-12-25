@@ -81,7 +81,8 @@ class BlobParticleCoordinator {
   }
 
   /// Generates or resizes the flat Float32List buffers.
-  void generateBuffers(int count, [BlobTopology topology = BlobTopology.sphere]) {
+  void generateBuffers(int count,
+      [BlobTopology topology = BlobTopology.sphere]) {
     invalidateInFlight();
     _baseTopology = topology;
     _baseSphere = BlobMath.generateTopology(topology, count);
@@ -205,8 +206,7 @@ class BlobParticleCoordinator {
       // Keep webTemporalInterleaving strictly scoped to Web so native platforms
       // never accidentally interleave when `isComplex` (temporalInterleaving) is false.
       webTemporalInterleaving:
-          BlobController.isWebEnvironment &&
-              controller.webTemporalInterleaving,
+          BlobController.isWebEnvironment && controller.webTemporalInterleaving,
       isComplex: controller.isComplex || forceInterleave,
       enableDepthSort: controller.effectiveDepthSort,
       audio: controller.audioBuffer(),
@@ -225,7 +225,8 @@ class BlobParticleCoordinator {
   }) {
     final int effectiveCount = controller.effectiveParticleCount;
     final BlobTopology topology = controller.topology;
-    if (_baseSphere.length ~/ 3 != effectiveCount || _baseTopology != topology) {
+    if (_baseSphere.length ~/ 3 != effectiveCount ||
+        _baseTopology != topology) {
       generateBuffers(effectiveCount, topology);
     }
     touchManager.updateLocalTouches(context);

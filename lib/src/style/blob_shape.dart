@@ -375,8 +375,8 @@ class BlobShape with Diagnosticable {
       );
     } else if (a.size is BlobSizeFit && b.size is BlobSizeFit) {
       lerpedSize = BlobSize.fit(
-        factor: _lerp(
-                (a.size as BlobSizeFit).factor, (b.size as BlobSizeFit).factor, t)
+        factor: _lerp((a.size as BlobSizeFit).factor,
+                (b.size as BlobSizeFit).factor, t)
             .clamp(1e-4, 2.0),
       );
     } else {
@@ -393,8 +393,8 @@ class BlobShape with Diagnosticable {
       noiseFrequency:
           _lerp(a.noiseFrequency, b.noiseFrequency, t).clamp(0.0, 10.0),
       depthCueing: _lerp(a.depthCueing, b.depthCueing, t).clamp(0.0, 1.0),
-      cameraDistance:
-          _lerp(a.cameraDistance, b.cameraDistance, t).clamp(0.01, double.infinity),
+      cameraDistance: _lerp(a.cameraDistance, b.cameraDistance, t)
+          .clamp(0.01, double.infinity),
       alignment: Alignment.lerp(a.alignment, b.alignment, t)!,
       offset: Offset.lerp(a.offset, b.offset, t)!,
       initialRotation:

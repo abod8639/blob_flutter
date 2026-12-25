@@ -116,11 +116,11 @@ class BlobWorker {
       autoRotationSpeed: p.autoRotationSpeed,
       noiseFrequency: p.noiseFrequency,
       viewDistance: p.viewDistance,
-      noiseType: BlobNoiseType.values[
-          p.noiseTypeIndex.clamp(0, BlobNoiseType.values.length - 1)],
+      noiseType: BlobNoiseType
+          .values[p.noiseTypeIndex.clamp(0, BlobNoiseType.values.length - 1)],
       touchRadiusFactor: p.touchRadiusFactor,
-      touchMode: BlobTouchMode.values[
-          p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
+      touchMode: BlobTouchMode
+          .values[p.touchModeIndex.clamp(0, BlobTouchMode.values.length - 1)],
       startIndex: startIndex,
       stride: stride,
       depths: enableDepthSort ? _depths : null,

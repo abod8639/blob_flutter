@@ -7,7 +7,9 @@ import 'package:blob_flutter/src/legacy/blob_deprecation.dart';
 
 void main() {
   group('v1.1.0 Backward Compatibility Guarantees', () {
-    test('Default legacy widget getters maintain non-nullable types and 1.1.0 defaults', () {
+    test(
+        'Default legacy widget getters maintain non-nullable types and 1.1.0 defaults',
+        () {
       const widget = BlobFlutter();
 
       // Assert non-nullable assignment (compile-time type guarantee)
@@ -40,7 +42,9 @@ void main() {
       expect(radiusFactor, 0.85);
     });
 
-    test('BlobFlutter legacy getters reflect passed legacy constructor parameters', () {
+    test(
+        'BlobFlutter legacy getters reflect passed legacy constructor parameters',
+        () {
       const widget = BlobFlutter(
         interactive: false,
         hitTestBehavior: HitTestBehavior.translucent,
@@ -73,7 +77,8 @@ void main() {
       expect(widget.effectiveStyle.performance.web?.maxParticles, 1200);
     });
 
-    test('BlobController maxWebParticles clamps effectiveParticleCount on web', () {
+    test('BlobController maxWebParticles clamps effectiveParticleCount on web',
+        () {
       final controller = BlobController(
         particleCount: 5000,
         maxWebParticles: 2000,
@@ -113,7 +118,9 @@ void main() {
       }
     });
 
-    test('BlobController class body directly exposes all deprecated methods and getters', () {
+    test(
+        'BlobController class body directly exposes all deprecated methods and getters',
+        () {
       final controller = BlobController();
       expect(controller.particleCount, 5000);
       expect(controller.radius, 150.0);
@@ -387,7 +394,8 @@ void main() {
         expect(controller.colorAnimationSpeed, 2.0);
         controller.setWaveIntensity(2.5);
         expect(controller.waveIntensity, 2.5);
-        controller.setGradient(const LinearGradient(colors: [Colors.green, Colors.yellow]));
+        controller.setGradient(
+            const LinearGradient(colors: [Colors.green, Colors.yellow]));
         expect(controller.gradient, isA<LinearGradient>());
         controller.setHover(true);
         expect(controller.hover, isTrue);
@@ -507,7 +515,9 @@ void main() {
       expect(owned.isPaused, isFalse);
     });
 
-    test('effectiveStyle overrides radiusFactor on BlobSizeFit and creates web override when null', () {
+    test(
+        'effectiveStyle overrides radiusFactor on BlobSizeFit and creates web override when null',
+        () {
       const widget = BlobFlutter(
         style: BlobStyle(
           shape: BlobShape.fill(fitFactor: 0.9),

@@ -36,7 +36,10 @@ class BlobTouchManager {
     }
 
     RenderBox? box = _cachedBox;
-    if (box == null || !box.attached || !box.hasSize || box.size != _lastBoxSize) {
+    if (box == null ||
+        !box.attached ||
+        !box.hasSize ||
+        box.size != _lastBoxSize) {
       try {
         final ro = context.findRenderObject();
         if (ro is RenderBox && ro.attached) {

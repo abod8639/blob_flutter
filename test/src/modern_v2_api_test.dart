@@ -6,7 +6,8 @@ import 'package:blob_flutter/extensions.dart';
 
 void main() {
   group('Modern v2.0 API - BlobSize', () {
-    test('BlobSize.fixed resolves to fixed radius regardless of parent size', () {
+    test('BlobSize.fixed resolves to fixed radius regardless of parent size',
+        () {
       const size = BlobSize.fixed(120.0);
       expect(size.resolve(const Size(200, 400)), 120.0);
       expect(size.resolve(const Size(800, 600)), 120.0);
@@ -120,12 +121,14 @@ void main() {
   });
 
   group('Modern v2.0 API - BlobFlutter.controlled', () {
-    testWidgets('renders properly with clean canonical controlled setup', (tester) async {
+    testWidgets('renders properly with clean canonical controlled setup',
+        (tester) async {
       final routeObserver = RouteObserver<ModalRoute<void>>();
       final controller = BlobController(
         style: const BlobStyle(
           colors: BlobColors(
-            gradient: RadialGradient(colors: [Colors.red, Colors.green, Colors.blue]),
+            gradient:
+                RadialGradient(colors: [Colors.red, Colors.green, Colors.blue]),
             flow: 0.1,
             shimmer: 0.1,
             blendMode: BlendMode.color,
@@ -182,7 +185,8 @@ void main() {
       );
 
       expect(find.text('Blob Rendering Error'), findsOneWidget);
-      expect(find.textContaining('Shader uniform buffer overflow'), findsOneWidget);
+      expect(find.textContaining('Shader uniform buffer overflow'),
+          findsOneWidget);
     });
 
     testWidgets('BlobErrorView.builder tear-off builds widget', (tester) async {
@@ -372,7 +376,8 @@ void main() {
       expect(shape.depthCueing, 0.6);
     });
 
-    testWidgets('BlobFlutter asserts when mixing playback and flat parameters', (tester) async {
+    testWidgets('BlobFlutter asserts when mixing playback and flat parameters',
+        (tester) async {
       expect(
         () => BlobFlutter(
           playback: const BlobPlayback(),
@@ -402,12 +407,17 @@ void main() {
 
     test('BlobShape assertions on invalid bounds', () {
       expect(() => BlobShape(particleCount: 0), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape(particleSize: 0.0), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape(cameraDistance: 0.0), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape(depthCueing: -0.1), throwsA(isA<AssertionError>()));
+      expect(
+          () => BlobShape(particleSize: 0.0), throwsA(isA<AssertionError>()));
+      expect(
+          () => BlobShape(cameraDistance: 0.0), throwsA(isA<AssertionError>()));
+      expect(
+          () => BlobShape(depthCueing: -0.1), throwsA(isA<AssertionError>()));
       expect(() => BlobShape(depthCueing: 1.1), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape.fill(fitFactor: 0.0), throwsA(isA<AssertionError>()));
-      expect(() => BlobShape.fill(fitFactor: 2.1), throwsA(isA<AssertionError>()));
+      expect(
+          () => BlobShape.fill(fitFactor: 0.0), throwsA(isA<AssertionError>()));
+      expect(
+          () => BlobShape.fill(fitFactor: 2.1), throwsA(isA<AssertionError>()));
     });
 
     test('BlobMotion assertions on invalid bounds', () {
@@ -416,8 +426,10 @@ void main() {
     });
 
     test('BlobPerformance and BlobPerformanceOverride assertions', () {
-      expect(() => BlobPerformance(maxFrameRate: 0), throwsA(isA<AssertionError>()));
-      expect(() => BlobPerformanceOverride(maxFrameRate: -10), throwsA(isA<AssertionError>()));
+      expect(() => BlobPerformance(maxFrameRate: 0),
+          throwsA(isA<AssertionError>()));
+      expect(() => BlobPerformanceOverride(maxFrameRate: -10),
+          throwsA(isA<AssertionError>()));
     });
   });
 
@@ -501,7 +513,9 @@ void main() {
   });
 
   group('Modern v2.0 API - Accessibility & Semantics', () {
-    testWidgets('BlobFlutter renders ExcludeSemantics when semanticLabel is null', (tester) async {
+    testWidgets(
+        'BlobFlutter renders ExcludeSemantics when semanticLabel is null',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -521,7 +535,9 @@ void main() {
       );
     });
 
-    testWidgets('BlobFlutter renders Semantics with custom label when semanticLabel is provided', (tester) async {
+    testWidgets(
+        'BlobFlutter renders Semantics with custom label when semanticLabel is provided',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(

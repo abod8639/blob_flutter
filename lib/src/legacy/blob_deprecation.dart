@@ -194,7 +194,11 @@ class BlobDeprecation {
     'touchRadiusFactor': ('interaction', 'hoverRadius', 'value'),
     'minScale': ('interaction', 'minScale', 'value'),
     'maxScale': ('interaction', 'maxScale', 'value'),
-    'interactive': ('interaction', 'gestures', '{} /* or BlobInteraction.none */'),
+    'interactive': (
+      'interaction',
+      'gestures',
+      '{} /* or BlobInteraction.none */'
+    ),
     'hitTestBehavior': ('interaction', 'hitTestBehavior', 'value'),
     'maxFps': ('performance', 'maxFrameRate', 'value'),
     'isComplex': ('performance', 'temporalInterleaving', 'value'),

@@ -8,5 +8,6 @@ import 'package:flutter/widgets.dart';
 /// ```
 extension BlobContextX on BuildContext {
   /// Convenient accessor to check if animations are disabled on the current media query context.
-  bool get isBlobReducedMotion => MediaQuery.maybeDisableAnimationsOf(this) ?? false;
+  bool get isBlobReducedMotion =>
+      MediaQuery.maybeDisableAnimationsOf(this) ?? false;
 }

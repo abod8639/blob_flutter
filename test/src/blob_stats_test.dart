@@ -127,13 +127,15 @@ void main() {
       base.debugFillProperties(builder);
 
       final byName = {for (final p in builder.properties) p.name: p};
-      expect(byName.keys, containsAll([
-        'fps',
-        'averageComputeTime',
-        'particleCount',
-        'isUsingWorker',
-        'adaptiveLevel',
-      ]));
+      expect(
+          byName.keys,
+          containsAll([
+            'fps',
+            'averageComputeTime',
+            'particleCount',
+            'isUsingWorker',
+            'adaptiveLevel',
+          ]));
 
       expect(byName['fps']!.value, 60.0);
       expect(

@@ -2,4 +2,3 @@
 library;
 
 export 'interaction/blob_touch_manager.dart';
-

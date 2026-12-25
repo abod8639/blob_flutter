@@ -11,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('BlobTopology & BlobMath.generateTopology', () {
-    test('generates valid finite buffers for every topology and sample count', () {
+    test('generates valid finite buffers for every topology and sample count',
+        () {
       for (final topology in BlobTopology.values) {
         for (final count in [1, 7, 250]) {
           final pts = BlobMath.generateTopology(topology, count);
@@ -86,7 +87,8 @@ void main() {
       expect(rebuilt, equals(first));
     });
 
-    test('projectParticles handles all topologies with active audio buffer', () {
+    test('projectParticles handles all topologies with active audio buffer',
+        () {
       final controller = BlobController()
         ..setAudioLevels(bass: 0.8, mid: 0.5, treble: 0.3)
         ..audioPulse(1.0);
@@ -124,18 +126,23 @@ void main() {
   });
 
   group('BlobShape & Worker Topology Plumbing', () {
-    test('BlobShape supports topology in constructor, fill, copyWith, lerp, equality', () {
+    test(
+        'BlobShape supports topology in constructor, fill, copyWith, lerp, equality',
+        () {
       const a = BlobShape(topology: BlobTopology.torus);
       const b = BlobShape.fill(topology: BlobTopology.helix);
       expect(a.topology, BlobTopology.torus);
       expect(b.topology, BlobTopology.helix);
       expect(a, isNot(equals(const BlobShape(topology: BlobTopology.cube))));
-      expect(a.copyWith(topology: BlobTopology.ring).topology, BlobTopology.ring);
+      expect(
+          a.copyWith(topology: BlobTopology.ring).topology, BlobTopology.ring);
       expect(BlobShape.lerp(a, b, 0.2).topology, BlobTopology.torus);
       expect(BlobShape.lerp(a, b, 0.8).topology, BlobTopology.helix);
     });
 
-    test('ProjectParamsFlat round-trips topologyIndex and defaults legacy messages to 0', () {
+    test(
+        'ProjectParamsFlat round-trips topologyIndex and defaults legacy messages to 0',
+        () {
       final params = ProjectParamsFlat(
         count: 64,
         radius: 100,
@@ -163,7 +170,9 @@ void main() {
       expect(restoredLegacy.topologyIndex, 0);
     });
 
-    test('Native and Web BlobWorkers switch topologies dynamically without restart', () async {
+    test(
+        'Native and Web BlobWorkers switch topologies dynamically without restart',
+        () async {
       const count = 48;
       final sphere = BlobMath.generateTopology(BlobTopology.sphere, count);
 
@@ -210,7 +219,9 @@ void main() {
   });
 
   group('BlobAudioSmoother & AI Voice Assistant Presets', () {
-    test('BlobAudioSmoother applies attack/release smoothing and sanitizes invalid values', () {
+    test(
+        'BlobAudioSmoother applies attack/release smoothing and sanitizes invalid values',
+        () {
       double now = 0.0;
       final smoother = BlobAudioSmoother(
         attack: 0.5,
@@ -243,7 +254,9 @@ void main() {
       controller.dispose();
     });
 
-    test('BlobAudioSmoother autoPulse triggers on beat onset and respects cooldown', () {
+    test(
+        'BlobAudioSmoother autoPulse triggers on beat onset and respects cooldown',
+        () {
       double now = 0.0;
       BlobController.debugAudioClock = () => now;
       final smoother = BlobAudioSmoother(
@@ -260,14 +273,16 @@ void main() {
         smoother.update(controller, bass: 1.0, mid: 0.8, treble: 0.5);
         final buf1 = controller.audioBuffer();
         expect(buf1[BlobAudioLayout.pulses + 1], greaterThan(0.0));
-        expect(buf1[BlobAudioLayout.pulses + BlobAudioLayout.pulseStride + 1], 0.0);
+        expect(buf1[BlobAudioLayout.pulses + BlobAudioLayout.pulseStride + 1],
+            0.0);
 
         // Second spike inside cooldown (50 ms) should NOT trigger slot 1
         now = 0.05;
         smoother.update(controller, bass: 0.0);
         smoother.update(controller, bass: 1.5, mid: 1.2, treble: 1.0);
         final buf2 = controller.audioBuffer();
-        expect(buf2[BlobAudioLayout.pulses + BlobAudioLayout.pulseStride + 1], 0.0);
+        expect(buf2[BlobAudioLayout.pulses + BlobAudioLayout.pulseStride + 1],
+            0.0);
 
         // Spike after cooldown (300 ms) triggers slot 1
         now = 0.30;
@@ -284,8 +299,10 @@ void main() {
       }
     });
 
-    test('BlobAudioSmoother feedAmplitude and feedSpectrum drive controller', () {
-      final smoother = BlobAudioSmoother(attack: 1.0, release: 1.0, autoPulse: false);
+    test('BlobAudioSmoother feedAmplitude and feedSpectrum drive controller',
+        () {
+      final smoother =
+          BlobAudioSmoother(attack: 1.0, release: 1.0, autoPulse: false);
       final controller = BlobController();
 
       smoother.feedAmplitude(controller, 1.0);
@@ -293,7 +310,8 @@ void main() {
       expect(smoother.mid, closeTo(0.75, 0.001));
       expect(smoother.treble, closeTo(0.35, 0.001));
 
-      smoother.feedSpectrum(controller, [0.9, 0.8, 0.4, 0.4, 0.2, 0.1, 0.1, 0.1]);
+      smoother
+          .feedSpectrum(controller, [0.9, 0.8, 0.4, 0.4, 0.2, 0.1, 0.1, 0.1]);
       expect(smoother.bass, greaterThan(0.5));
       expect(smoother.mid, greaterThan(0.1));
       expect(smoother.treble, greaterThan(0.0));
@@ -303,7 +321,9 @@ void main() {
       controller.dispose();
     });
 
-    test('AI assistant presets map all BlobAssistantState values and animate on controller', () async {
+    test(
+        'AI assistant presets map all BlobAssistantState values and animate on controller',
+        () async {
       for (final state in BlobAssistantState.values) {
         final preset = BlobStyle.fromAssistantState(state);
         expect(preset.shape.particleCount, greaterThan(0));
@@ -333,7 +353,9 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('BlobFlutter renders and updates across BlobTopology and AI assistant states', (tester) async {
+    testWidgets(
+        'BlobFlutter renders and updates across BlobTopology and AI assistant states',
+        (tester) async {
       final controller = BlobController(style: BlobStyle.aiIdle);
 
       await tester.pumpWidget(

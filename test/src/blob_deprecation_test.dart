@@ -28,7 +28,8 @@ void main() {
         noiseType: BlobNoiseType.vortex,
         pinchToScale: false,
         hover: true,
-        gradient: const LinearGradient(colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
       ).dispose();
 
       expect(logs, hasLength(1));
@@ -41,7 +42,10 @@ void main() {
       expect(log, contains('shape: BlobShape(noise: BlobNoise.vortex)'));
       expect(log, contains('motion: BlobMotion(speed: 0.6, intensity: 1.2)'));
       expect(log, contains('colors: BlobColors(gradient: …)'));
-      expect(log, contains('interaction: BlobInteraction(gestures: {BlobGesture.hover})'));
+      expect(
+          log,
+          contains(
+              'interaction: BlobInteraction(gestures: {BlobGesture.hover})'));
       expect(log, isNot(contains('performance:')));
     });
 
@@ -123,8 +127,8 @@ void main() {
   });
 
   group('BlobFlutter', () {
-    Widget host(Widget child) =>
-        Directionality(textDirection: TextDirection.ltr, child: Center(child: child));
+    Widget host(Widget child) => Directionality(
+        textDirection: TextDirection.ltr, child: Center(child: child));
 
     testWidgets(
         'deprecated parameters are reported once, not re-reported '
@@ -168,10 +172,12 @@ void main() {
       logs.clear();
       expect(widget.particleCount, 1200);
       expect(logs.single, contains('BlobFlutter.particleCount getter'));
-      expect(logs.single, contains('widget.effectiveStyle.shape.particleCount'));
+      expect(
+          logs.single, contains('widget.effectiveStyle.shape.particleCount'));
     });
 
-    test('unknown legacy method/getter fallbacks and debugPrint output work', () {
+    test('unknown legacy method/getter fallbacks and debugPrint output work',
+        () {
       BlobDeprecation.method('setUnknownLegacy');
       BlobDeprecation.getter('unknownLegacy');
       BlobDeprecation.parameters(

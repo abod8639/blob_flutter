@@ -1,6 +1,5 @@
 part of 'blob_flutter_widget.dart';
 
-
 class _ParticleBlobState extends State<BlobFlutter>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // ── Animation ──────────────────────────────────────────────────────────────
@@ -340,19 +339,20 @@ class _ParticleBlobState extends State<BlobFlutter>
       c.setWaveIntensity(w._waveIntensity ?? base.colors.shimmer);
     }
     if (old._hover != w._hover) {
-      c.setHover(w._hover ?? base.interaction.gestures.contains(BlobGesture.hover));
+      c.setHover(
+          w._hover ?? base.interaction.gestures.contains(BlobGesture.hover));
     }
     if (old._dragRotation != w._dragRotation) {
-      c.setDragRotation(
-          w._dragRotation ?? base.interaction.gestures.contains(BlobGesture.rotate));
+      c.setDragRotation(w._dragRotation ??
+          base.interaction.gestures.contains(BlobGesture.rotate));
     }
     if (old._hoverRotation != w._hoverRotation) {
-      c.setHoverRotation(
-          w._hoverRotation ?? base.interaction.gestures.contains(BlobGesture.tilt));
+      c.setHoverRotation(w._hoverRotation ??
+          base.interaction.gestures.contains(BlobGesture.tilt));
     }
     if (old._pinchToScale != w._pinchToScale) {
-      c.setPinchToScale(
-          w._pinchToScale ?? base.interaction.gestures.contains(BlobGesture.zoom));
+      c.setPinchToScale(w._pinchToScale ??
+          base.interaction.gestures.contains(BlobGesture.zoom));
     }
     if (old._rotationX != w._rotationX) {
       c.setRotationX(w._rotationX ?? base.shape.initialRotation.x);
@@ -378,10 +378,9 @@ class _ParticleBlobState extends State<BlobFlutter>
           });
     }
     if (old._webTemporalInterleaving != w._webTemporalInterleaving) {
-      c.setWebTemporalInterleaving(
-          w._webTemporalInterleaving ??
-              base.performance.web?.temporalInterleaving ??
-              base.performance.temporalInterleaving);
+      c.setWebTemporalInterleaving(w._webTemporalInterleaving ??
+          base.performance.web?.temporalInterleaving ??
+          base.performance.temporalInterleaving);
     }
     if (old._maxWebParticles != w._maxWebParticles) {
       c.setMaxWebParticles(
@@ -436,7 +435,8 @@ class _ParticleBlobState extends State<BlobFlutter>
   }
 
   void _onControllerChanged() {
-    final bool configChanged = _controller.configRevision != _lastConfigRevision;
+    final bool configChanged =
+        _controller.configRevision != _lastConfigRevision;
     if (configChanged) {
       _lastConfigRevision = _controller.configRevision;
       _updateCombinedOffset();
@@ -617,8 +617,8 @@ class _ParticleBlobState extends State<BlobFlutter>
           if (mounted) {
             setState(() => _lastError = renderError);
           }
-          widget.onError?.call(
-              renderError, renderError.stackTrace ?? StackTrace.current);
+          widget.onError
+              ?.call(renderError, renderError.stackTrace ?? StackTrace.current);
         },
       );
       _particleCoordinator.renderStaticFrame(
@@ -690,8 +690,8 @@ class _ParticleBlobState extends State<BlobFlutter>
           oldWidget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
       newAutoPauseOffscreen:
           widget.playback.pauseWhen.contains(BlobPauseReason.offscreen),
-      oldAutoPauseOnAppBackground:
-          oldWidget.playback.pauseWhen.contains(BlobPauseReason.appInBackground),
+      oldAutoPauseOnAppBackground: oldWidget.playback.pauseWhen
+          .contains(BlobPauseReason.appInBackground),
       newAutoPauseOnAppBackground:
           widget.playback.pauseWhen.contains(BlobPauseReason.appInBackground),
       oldAutoPauseOnRouteChange:
@@ -736,7 +736,8 @@ class _ParticleBlobState extends State<BlobFlutter>
         setState(() {
           _lastError = exception;
         });
-        if (widget.onError != null && widget.onError != BlobErrorHandler.ignore) {
+        if (widget.onError != null &&
+            widget.onError != BlobErrorHandler.ignore) {
           widget.onError!(
               exception, exception.stackTrace ?? StackTrace.current);
         }
@@ -861,8 +862,8 @@ class _ParticleBlobState extends State<BlobFlutter>
           if (mounted) {
             setState(() => _lastError = renderError);
           }
-          widget.onError?.call(
-              renderError, renderError.stackTrace ?? StackTrace.current);
+          widget.onError
+              ?.call(renderError, renderError.stackTrace ?? StackTrace.current);
         },
       );
 
@@ -927,103 +928,103 @@ class _ParticleBlobState extends State<BlobFlutter>
     }
 
     return LayoutBuilder(
-        builder: (context, constraints) {
-          final bool hasBoundedWidth = constraints.hasBoundedWidth;
-          final bool hasBoundedHeight = constraints.hasBoundedHeight;
-          final bool effectiveAutoFit =
-              (widget._autoFit ?? false) || _controller.autoFit;
-          final double effectiveRadiusFactor =
-              widget._radiusFactor ?? _controller.radiusFactor;
+      builder: (context, constraints) {
+        final bool hasBoundedWidth = constraints.hasBoundedWidth;
+        final bool hasBoundedHeight = constraints.hasBoundedHeight;
+        final bool effectiveAutoFit =
+            (widget._autoFit ?? false) || _controller.autoFit;
+        final double effectiveRadiusFactor =
+            widget._radiusFactor ?? _controller.radiusFactor;
 
-          double responsiveRadius = _controller.radius;
-          if (effectiveAutoFit && hasBoundedWidth && hasBoundedHeight) {
-            final double minDim =
-                math.min(constraints.maxWidth, constraints.maxHeight);
-            if (minDim > 0.0) {
-              responsiveRadius = (minDim / 2.0) * effectiveRadiusFactor;
-              final double clampedRadius = responsiveRadius.clamp(1.0, 5000.0);
-              _painter.radius = responsiveRadius * _controller.scale;
-              // Sync back only for owned controllers and compare against the
-              // clamped domain [1.0, 5000.0] to prevent infinite post-frame loops
-              // on tiny (< 2px) containers or mutating shared external controllers.
-              if (_ownsController &&
-                  (_controller.radius - clampedRadius).abs() > 0.5) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted &&
-                      _ownsController &&
-                      (_controller.radius - clampedRadius).abs() > 0.5) {
-                    BlobDeprecation.silently(
-                        () => _controller.setRadius(clampedRadius));
-                  }
-                });
-              }
-            }
-          }
-
-          final double width =
-              hasBoundedWidth ? constraints.maxWidth : responsiveRadius * 2.0;
-          final double height =
-              hasBoundedHeight ? constraints.maxHeight : responsiveRadius * 2.0;
-
-          final newSize = Size(width, height);
-          if (newSize != _cachedSize) {
-            _cachedSize = newSize;
-            _updateCombinedOffset();
-            _shaderCoordinator.markDirty(staticDirty: true);
-            if (_controller.isPaused ||
-                (widget.playback.respectReducedMotion &&
-                    _visibilityManager.isReducedMotion)) {
+        double responsiveRadius = _controller.radius;
+        if (effectiveAutoFit && hasBoundedWidth && hasBoundedHeight) {
+          final double minDim =
+              math.min(constraints.maxWidth, constraints.maxHeight);
+          if (minDim > 0.0) {
+            responsiveRadius = (minDim / 2.0) * effectiveRadiusFactor;
+            final double clampedRadius = responsiveRadius.clamp(1.0, 5000.0);
+            _painter.radius = responsiveRadius * _controller.scale;
+            // Sync back only for owned controllers and compare against the
+            // clamped domain [1.0, 5000.0] to prevent infinite post-frame loops
+            // on tiny (< 2px) containers or mutating shared external controllers.
+            if (_ownsController &&
+                (_controller.radius - clampedRadius).abs() > 0.5) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted &&
-                    (_controller.isPaused ||
-                        (widget.playback.respectReducedMotion &&
-                            _visibilityManager.isReducedMotion))) {
-                  _renderStaticFrame();
+                    _ownsController &&
+                    (_controller.radius - clampedRadius).abs() > 0.5) {
+                  BlobDeprecation.silently(
+                      () => _controller.setRadius(clampedRadius));
                 }
               });
             }
           }
+        }
 
-          return SizedBox(
-            width: width,
-            height: height,
-            child: BlobInputListener(
-              controller: _controller,
-              hover: widget._hover ??
-                  _controller.style.interaction.gestures
-                      .contains(BlobGesture.hover),
-              hitTestBehavior: widget._hitTestBehavior ??
-                  _controller.style.interaction.hitTestBehavior,
-              interactive: widget._interactive ??
-                  (_controller.style.interaction.gestures.isNotEmpty ||
-                      _controller.style.interaction.sensitivity > 0.0),
-              onTouchesChanged: (touches) {
-                _touchManager.updateActiveTouches(touches);
-                _particleCoordinator.markTouchDirty();
-                _wakeFromIdle();
-              },
-              child: RepaintBoundary(
-                child: widget.semanticLabel != null
-                    ? Semantics(
-                        label: widget.semanticLabel,
-                        child: CustomPaint(
-                          painter: _painter,
-                          size: Size.infinite,
-                          willChange: _shouldTickerRun && !_isIdle,
-                        ),
-                      )
-                    : ExcludeSemantics(
-                        child: CustomPaint(
-                          painter: _painter,
-                          size: Size.infinite,
-                          willChange: _shouldTickerRun && !_isIdle,
-                        ),
+        final double width =
+            hasBoundedWidth ? constraints.maxWidth : responsiveRadius * 2.0;
+        final double height =
+            hasBoundedHeight ? constraints.maxHeight : responsiveRadius * 2.0;
+
+        final newSize = Size(width, height);
+        if (newSize != _cachedSize) {
+          _cachedSize = newSize;
+          _updateCombinedOffset();
+          _shaderCoordinator.markDirty(staticDirty: true);
+          if (_controller.isPaused ||
+              (widget.playback.respectReducedMotion &&
+                  _visibilityManager.isReducedMotion)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted &&
+                  (_controller.isPaused ||
+                      (widget.playback.respectReducedMotion &&
+                          _visibilityManager.isReducedMotion))) {
+                _renderStaticFrame();
+              }
+            });
+          }
+        }
+
+        return SizedBox(
+          width: width,
+          height: height,
+          child: BlobInputListener(
+            controller: _controller,
+            hover: widget._hover ??
+                _controller.style.interaction.gestures
+                    .contains(BlobGesture.hover),
+            hitTestBehavior: widget._hitTestBehavior ??
+                _controller.style.interaction.hitTestBehavior,
+            interactive: widget._interactive ??
+                (_controller.style.interaction.gestures.isNotEmpty ||
+                    _controller.style.interaction.sensitivity > 0.0),
+            onTouchesChanged: (touches) {
+              _touchManager.updateActiveTouches(touches);
+              _particleCoordinator.markTouchDirty();
+              _wakeFromIdle();
+            },
+            child: RepaintBoundary(
+              child: widget.semanticLabel != null
+                  ? Semantics(
+                      label: widget.semanticLabel,
+                      child: CustomPaint(
+                        painter: _painter,
+                        size: Size.infinite,
+                        willChange: _shouldTickerRun && !_isIdle,
                       ),
-              ),
+                    )
+                  : ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _painter,
+                        size: Size.infinite,
+                        willChange: _shouldTickerRun && !_isIdle,
+                      ),
+                    ),
             ),
-          );
-        },
-      );
+          ),
+        );
+      },
+    );
   }
 }
 

@@ -307,9 +307,7 @@ class BlobPerformance with Diagnosticable {
       depthSliceCount: depthSliceCount ?? this.depthSliceCount,
       glowPasses: glowPasses ?? this.glowPasses,
       lightingQuality: lightingQuality ?? this.lightingQuality,
-      web: identical(web, _unset)
-          ? this.web
-          : web as BlobPerformanceOverride?,
+      web: identical(web, _unset) ? this.web : web as BlobPerformanceOverride?,
       adaptive: adaptive ?? this.adaptive,
     );
   }

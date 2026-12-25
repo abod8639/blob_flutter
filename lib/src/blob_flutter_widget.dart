@@ -584,8 +584,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether temporal interleaving / striding across frames is enabled.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get isComplex => BlobFlutter._legacyGetter(
-      'isComplex',
+  bool get isComplex => BlobFlutter._legacyGetter('isComplex',
       _isComplex ?? effectiveStyle.performance.temporalInterleaving);
 
   /// Whether depth sorting is enabled.
@@ -696,8 +695,10 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether particles disperse and react to mouse cursor hovering.
   @Deprecated(_kLegacyGetterDeprecation)
-  bool get hover => BlobFlutter._legacyGetter('hover',
-      _hover ?? effectiveStyle.interaction.gestures.contains(BlobGesture.hover));
+  bool get hover => BlobFlutter._legacyGetter(
+      'hover',
+      _hover ??
+          effectiveStyle.interaction.gestures.contains(BlobGesture.hover));
 
   /// Whether mouse/touch drag gestures rotate the 3D object.
   @Deprecated(_kLegacyGetterDeprecation)

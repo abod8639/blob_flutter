@@ -32,7 +32,8 @@ void main() {
         dragRotation: true,
         hoverRotation: true,
         noiseType: BlobNoiseType.vortex,
-        gradient: const RadialGradient(colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
+        gradient: const RadialGradient(
+            colors: [Color(0xFFF44336), Color(0xFF2196F3)]),
       );
 
       expect(controller.radius, 180.0);
@@ -133,7 +134,8 @@ void main() {
       controller.setIsColorAnimated(false);
       expect(controller.isColorAnimated, false);
 
-      const grad = SweepGradient(colors: [Color(0xFF4CAF50), Color(0xFFFFEB3B)]);
+      const grad =
+          SweepGradient(colors: [Color(0xFF4CAF50), Color(0xFFFFEB3B)]);
       controller.setGradient(grad);
       expect(controller.gradient, grad);
 

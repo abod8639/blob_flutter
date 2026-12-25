@@ -16,8 +16,7 @@ void main() {
         positions: Float32List(10),
         generation: 1,
         pointSize: 2.0,
-        fallbackGradient:
-            const LinearGradient(colors: [colorBlue, colorRed]),
+        fallbackGradient: const LinearGradient(colors: [colorBlue, colorRed]),
         fallbackColor: colorRed,
       );
 
@@ -40,8 +39,7 @@ void main() {
         positions: Float32List(10),
         generation: 1,
         pointSize: 2.0,
-        fallbackGradient:
-            const LinearGradient(colors: [colorBlue, colorRed]),
+        fallbackGradient: const LinearGradient(colors: [colorBlue, colorRed]),
         paint: customPaint,
       );
 
@@ -53,8 +51,7 @@ void main() {
         positions: Float32List.fromList([10, 10, 20, 20]),
         generation: 1,
         pointSize: 2.0,
-        fallbackGradient:
-            const LinearGradient(colors: [colorRed, colorRed]),
+        fallbackGradient: const LinearGradient(colors: [colorRed, colorRed]),
         fallbackColor: colorRed,
       );
 
@@ -62,8 +59,7 @@ void main() {
         positions: Float32List.fromList([30, 30, 40, 40]),
         generation: 1,
         pointSize: 5.0,
-        fallbackGradient:
-            const LinearGradient(colors: [colorBlue, colorBlue]),
+        fallbackGradient: const LinearGradient(colors: [colorBlue, colorBlue]),
         fallbackColor: colorBlue,
       );
 

@@ -2,4 +2,3 @@
 library;
 
 export 'legacy/blob_deprecation.dart';
-

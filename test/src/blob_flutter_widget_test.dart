@@ -1051,381 +1051,383 @@ void main() {
             ),
           ),
         );
-      await tester.pump();
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
-      expect(state.isAppInBackground, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
+        expect(state.isAppInBackground, isFalse);
 
-      // Transition to paused
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
+        // Transition to paused
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
 
-      expect(state.isAppInBackground, isTrue);
-      expect(state.isTickerActive, isFalse);
+        expect(state.isAppInBackground, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      // Transition back to resumed
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
+        // Transition back to resumed
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
 
-      expect(state.isAppInBackground, isFalse);
-      expect(state.isTickerActive, isTrue);
-    });
+        expect(state.isAppInBackground, isFalse);
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'does not resume ticker on app foreground if controller was manually paused',
-        (tester) async {
-      final controller = BlobController(isPaused: false);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                controller: controller,
-                autoPauseOnAppBackground: true,
+      testWidgets(
+          'does not resume ticker on app foreground if controller was manually paused',
+          (tester) async {
+        final controller = BlobController(isPaused: false);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  controller: controller,
+                  autoPauseOnAppBackground: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
 
-      // User manually pauses
-      controller.pause();
-      await tester.pump();
-      expect(state.isTickerActive, isFalse);
+        // User manually pauses
+        controller.pause();
+        await tester.pump();
+        expect(state.isTickerActive, isFalse);
 
-      // App goes to background and comes back
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
+        // App goes to background and comes back
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        tester.binding
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
 
-      // Should remain paused because user manually paused it
-      expect(state.isTickerActive, isFalse);
-    });
+        // Should remain paused because user manually paused it
+        expect(state.isTickerActive, isFalse);
+      });
 
-    testWidgets(
-        'does not pause ticker on app background when autoPauseOnAppBackground is false',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPauseOnAppBackground: false,
+      testWidgets(
+          'does not pause ticker on app background when autoPauseOnAppBackground is false',
+          (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnAppBackground: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
 
-      expect(state.isTickerActive, isTrue);
-    });
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'pauses ticker when scrolled offscreen and resumes when scrolled back into view',
-        (tester) async {
-      final scrollController = ScrollController();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              controller: scrollController,
-              child: const Column(
-                children: [
-                  SizedBox(
-                    height: 300,
-                    child: BlobFlutter(
-                      autoPauseOffscreen: true,
+      testWidgets(
+          'pauses ticker when scrolled offscreen and resumes when scrolled back into view',
+          (tester) async {
+        final scrollController = ScrollController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scrollController,
+                child: const Column(
+                  children: [
+                    SizedBox(
+                      height: 300,
+                      child: BlobFlutter(
+                        autoPauseOffscreen: true,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2000),
-                ],
+                    SizedBox(height: 2000),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
-      expect(state.isOffscreen, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
+        expect(state.isOffscreen, isFalse);
 
-      // Scroll down so BlobFlutter is pushed 1500px offscreen (above viewport)
-      scrollController.jumpTo(1500);
-      await tester.pump();
+        // Scroll down so BlobFlutter is pushed 1500px offscreen (above viewport)
+        scrollController.jumpTo(1500);
+        await tester.pump();
 
-      expect(state.isOffscreen, isTrue);
-      expect(state.isTickerActive, isFalse);
+        expect(state.isOffscreen, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      // Scroll back up so BlobFlutter is back in viewport
-      scrollController.jumpTo(0);
-      await tester.pump();
+        // Scroll back up so BlobFlutter is back in viewport
+        scrollController.jumpTo(0);
+        await tester.pump();
 
-      expect(state.isOffscreen, isFalse);
-      expect(state.isTickerActive, isTrue);
-    });
+        expect(state.isOffscreen, isFalse);
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'does not pause ticker when offscreen if autoPauseOffscreen is false',
-        (tester) async {
-      final scrollController = ScrollController();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              controller: scrollController,
-              child: const Column(
-                children: [
-                  SizedBox(
-                    height: 300,
-                    child: BlobFlutter(
-                      autoPauseOffscreen: false,
+      testWidgets(
+          'does not pause ticker when offscreen if autoPauseOffscreen is false',
+          (tester) async {
+        final scrollController = ScrollController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scrollController,
+                child: const Column(
+                  children: [
+                    SizedBox(
+                      height: 300,
+                      child: BlobFlutter(
+                        autoPauseOffscreen: false,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2000),
-                ],
+                    SizedBox(height: 2000),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
 
-      scrollController.jumpTo(1500);
-      await tester.pump();
+        scrollController.jumpTo(1500);
+        await tester.pump();
 
-      expect(state.isTickerActive, isTrue);
-    });
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'dynamic update of autoPauseOffscreen and autoPauseOnAppBackground via didUpdateWidget',
-        (tester) async {
-      final scrollController = ScrollController();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              controller: scrollController,
-              child: const Column(
-                children: [
-                  SizedBox(
-                    height: 300,
-                    child: BlobFlutter(
-                      autoPauseOffscreen: true,
-                      autoPauseOnAppBackground: true,
+      testWidgets(
+          'dynamic update of autoPauseOffscreen and autoPauseOnAppBackground via didUpdateWidget',
+          (tester) async {
+        final scrollController = ScrollController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scrollController,
+                child: const Column(
+                  children: [
+                    SizedBox(
+                      height: 300,
+                      child: BlobFlutter(
+                        autoPauseOffscreen: true,
+                        autoPauseOnAppBackground: true,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2000),
-                ],
+                    SizedBox(height: 2000),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
 
-      // Scroll offscreen -> paused
-      scrollController.jumpTo(1500);
-      await tester.pump();
-      expect(state.isTickerActive, isFalse);
+        // Scroll offscreen -> paused
+        scrollController.jumpTo(1500);
+        await tester.pump();
+        expect(state.isTickerActive, isFalse);
 
-      // Dynamically update autoPauseOffscreen: false while offscreen -> should resume
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              controller: scrollController,
-              child: const Column(
-                children: [
-                  SizedBox(
-                    height: 300,
-                    child: BlobFlutter(
-                      autoPauseOffscreen: false,
-                      autoPauseOnAppBackground: true,
+        // Dynamically update autoPauseOffscreen: false while offscreen -> should resume
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scrollController,
+                child: const Column(
+                  children: [
+                    SizedBox(
+                      height: 300,
+                      child: BlobFlutter(
+                        autoPauseOffscreen: false,
+                        autoPauseOnAppBackground: true,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2000),
-                ],
+                    SizedBox(height: 2000),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
-      expect(state.isTickerActive, isTrue);
-    });
+        );
+        await tester.pump();
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'pauses ticker when navigating to a new route via Navigator.push and resumes on Navigator.pop',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPauseOnRouteChange: true,
+      testWidgets(
+          'pauses ticker when navigating to a new route via Navigator.push and resumes on Navigator.pop',
+          (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnRouteChange: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
-      expect(state.isRouteHidden, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
+        expect(state.isRouteHidden, isFalse);
 
-      // Push a new route
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => const Scaffold(body: Text('Page 2')),
-        ),
-      );
+        // Push a new route
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Page 2')),
+          ),
+        );
 
-      // During transition animation
-      await tester.pump();
-      // Wait for transition to complete
-      await tester.pumpAndSettle();
+        // During transition animation
+        await tester.pump();
+        // Wait for transition to complete
+        await tester.pumpAndSettle();
 
-      expect(state.isRouteHidden, isTrue);
-      expect(state.isTickerActive, isFalse);
+        expect(state.isRouteHidden, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      // Pop Page 2
-      navigator.pop();
-      await tester.pump();
-      expect(state.isRouteHidden, isFalse);
-      expect(state.isTickerActive, isTrue);
+        // Pop Page 2
+        navigator.pop();
+        await tester.pump();
+        expect(state.isRouteHidden, isFalse);
+        expect(state.isTickerActive, isTrue);
 
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(state.isTickerActive, isTrue);
-    });
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(state.isTickerActive, isTrue);
+      });
 
-    testWidgets(
-        'does not pause ticker when navigating to a new route if autoPauseOnRouteChange is false',
-        (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPauseOnRouteChange: false,
+      testWidgets(
+          'does not pause ticker when navigating to a new route if autoPauseOnRouteChange is false',
+          (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnRouteChange: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
-      expect(state.isRouteHidden, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
+        expect(state.isRouteHidden, isFalse);
 
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => const Scaffold(body: Text('Page 2')),
-        ),
-      );
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Page 2')),
+          ),
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
 
-      expect(state.isRouteHidden, isFalse);
-      expect(state.isTickerActive, isTrue);
+        expect(state.isRouteHidden, isFalse);
+        expect(state.isTickerActive, isTrue);
 
-      navigator.pop();
-      await tester.pump(const Duration(milliseconds: 350));
-    });
+        navigator.pop();
+        await tester.pump(const Duration(milliseconds: 350));
+      });
 
-    testWidgets(
-        'integrates with RouteObserver and dynamically updates autoPauseOnRouteChange via didUpdateWidget',
-        (tester) async {
-      final routeObserver = RouteObserver<ModalRoute<dynamic>>();
+      testWidgets(
+          'integrates with RouteObserver and dynamically updates autoPauseOnRouteChange via didUpdateWidget',
+          (tester) async {
+        final routeObserver = RouteObserver<ModalRoute<dynamic>>();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorObservers: [routeObserver],
-          home: const Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPauseOnRouteChange: true,
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorObservers: [routeObserver],
+            home: const Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnRouteChange: true,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      final state = tester.state(find.byType(BlobFlutter)) as dynamic;
-      expect(state.isTickerActive, isTrue);
-      expect(state.isRouteHidden, isFalse);
+        final state = tester.state(find.byType(BlobFlutter)) as dynamic;
+        expect(state.isTickerActive, isTrue);
+        expect(state.isRouteHidden, isFalse);
 
-      // Push new route
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => const Scaffold(body: Text('Page 2')),
-        ),
-      );
-      await tester.pumpAndSettle();
+        // Push new route
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Page 2')),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(state.isRouteHidden, isTrue);
-      expect(state.isTickerActive, isFalse);
+        expect(state.isRouteHidden, isTrue);
+        expect(state.isTickerActive, isFalse);
 
-      // Dynamically update to autoPauseOnRouteChange: false while covered
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorObservers: [routeObserver],
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 300,
-              child: BlobFlutter(
-                autoPauseOnRouteChange: false,
-                routeObserver: routeObserver,
+        // Dynamically update to autoPauseOnRouteChange: false while covered
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorObservers: [routeObserver],
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: BlobFlutter(
+                  autoPauseOnRouteChange: false,
+                  routeObserver: routeObserver,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(state.isRouteHidden, isFalse);
-      expect(state.isTickerActive, isTrue);
+        expect(state.isRouteHidden, isFalse);
+        expect(state.isTickerActive, isTrue);
 
-      navigator.pop();
-      await tester.pump(const Duration(milliseconds: 350));
-    });
+        navigator.pop();
+        await tester.pump(const Duration(milliseconds: 350));
+      });
     });
 
     testWidgets(
@@ -2011,8 +2013,7 @@ void main() {
       expect((state.controller as BlobController).radius, closeTo(40.0, 0.5));
     });
 
-    testWidgets(
-        'BlobFlutter initializes and updates webTemporalInterleaving',
+    testWidgets('BlobFlutter initializes and updates webTemporalInterleaving',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -2908,10 +2909,14 @@ void main() {
         '_restartWorker handles async error, sync error, and ready callbacks (L783-L795)',
         (tester) async {
       final errors = <BlobFlutterException>[];
-      final c1 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
-      final c2 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
-      final c3 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
-      final c4 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c1 = BlobController(
+          style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c2 = BlobController(
+          style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c3 = BlobController(
+          style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c4 = BlobController(
+          style: const BlobStyle(shape: BlobShape(particleCount: 20)));
 
       await tester.pumpWidget(
         MaterialApp(

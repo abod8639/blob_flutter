@@ -71,10 +71,10 @@ class BlobInteraction with Diagnosticable {
     this.hitTestBehavior = HitTestBehavior.translucent,
     this.touchMode = BlobTouchMode.repel,
     this.stickyDrag = false,
-  })  : assert(sensitivity >= 0.0,
-            "BlobInteraction: 'sensitivity' must be >= 0."),
-        assert(hoverRadius >= 0.0,
-            "BlobInteraction: 'hoverRadius' must be >= 0."),
+  })  : assert(
+            sensitivity >= 0.0, "BlobInteraction: 'sensitivity' must be >= 0."),
+        assert(
+            hoverRadius >= 0.0, "BlobInteraction: 'hoverRadius' must be >= 0."),
         assert(minScale > 0.0 && minScale <= maxScale,
             "BlobInteraction: 'minScale' must be > 0 and <= 'maxScale'.");
 

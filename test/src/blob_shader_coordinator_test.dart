@@ -103,8 +103,7 @@ void main() {
       try {
         coordinator.updateDynamicUniforms(
           controller: controller,
-          widgetGradient:
-              const LinearGradient(colors: [colorRed, colorBlue]),
+          widgetGradient: const LinearGradient(colors: [colorRed, colorBlue]),
           cachedSize: const Size(200, 200),
           time: 1.0,
           onError: (err) {
@@ -139,8 +138,7 @@ void main() {
       try {
         coordinator.updateDynamicUniforms(
           controller: controller,
-          widgetGradient:
-              const LinearGradient(colors: [colorRed, colorBlue]),
+          widgetGradient: const LinearGradient(colors: [colorRed, colorBlue]),
           cachedSize: const Size(200, 200),
           time: 1.0,
           onError: (err) {

@@ -63,7 +63,8 @@ void main() {
       worker.dispose();
     });
 
-    test('#6 shader coordinator ignores load completion after dispose', () async {
+    test('#6 shader coordinator ignores load completion after dispose',
+        () async {
       final coordinator = BlobShaderCoordinator();
       bool loadedCalled = false;
       coordinator.dispose();
@@ -88,7 +89,8 @@ void main() {
           noiseFrequency: 0.0,
         ),
         motion: BlobMotion(speed: 0.0, intensity: 0.0, inertia: 0.0),
-        colors: BlobColors(flow: 0.0, shimmer: 0.0, opacity: 0.0, rimLight: 0.0),
+        colors:
+            BlobColors(flow: 0.0, shimmer: 0.0, opacity: 0.0, rimLight: 0.0),
         interaction: BlobInteraction(minScale: 0.1, maxScale: 2.0),
       );
       const b = BlobStyle(
@@ -100,7 +102,8 @@ void main() {
           noiseFrequency: 10.0,
         ),
         motion: BlobMotion(speed: 2.0, intensity: 2.0, inertia: 0.99),
-        colors: BlobColors(flow: 5.0, shimmer: 5.0, opacity: 1.0, rimLight: 2.0),
+        colors:
+            BlobColors(flow: 5.0, shimmer: 5.0, opacity: 1.0, rimLight: 2.0),
         interaction: BlobInteraction(minScale: 0.5, maxScale: 10.0),
       );
 
@@ -108,7 +111,8 @@ void main() {
       expect(() => BlobStyle.lerp(a, b, 1.4), returnsNormally);
     });
 
-    testWidgets('#8 autoFit on 1x1 container does not loop or mutate shared controller',
+    testWidgets(
+        '#8 autoFit on 1x1 container does not loop or mutate shared controller',
         (tester) async {
       final external = BlobController(
         style: const BlobStyle(shape: BlobShape.fill(fitFactor: 0.85)),
@@ -193,7 +197,9 @@ void main() {
       controller.dispose();
     });
 
-    test('#11 equality and hashCode contracts hold for Colors, Interaction, Playback', () {
+    test(
+        '#11 equality and hashCode contracts hold for Colors, Interaction, Playback',
+        () {
       const solidA = BlobColors.solid(Color(0xFFFF0000));
       const solidB = BlobColors(
         gradient: LinearGradient(
@@ -205,13 +211,17 @@ void main() {
       expect(solidA, equals(solidB));
       expect(solidA.hashCode, equals(solidB.hashCode));
 
-      const iA = BlobInteraction(gestures: {BlobGesture.rotate, BlobGesture.zoom});
-      const iB = BlobInteraction(gestures: {BlobGesture.zoom, BlobGesture.rotate});
+      const iA =
+          BlobInteraction(gestures: {BlobGesture.rotate, BlobGesture.zoom});
+      const iB =
+          BlobInteraction(gestures: {BlobGesture.zoom, BlobGesture.rotate});
       expect(iA, equals(iB));
       expect(iA.hashCode, equals(iB.hashCode));
 
-      const pA = BlobPlayback(pauseWhen: {BlobPauseReason.idle, BlobPauseReason.offscreen});
-      const pB = BlobPlayback(pauseWhen: {BlobPauseReason.offscreen, BlobPauseReason.idle});
+      const pA = BlobPlayback(
+          pauseWhen: {BlobPauseReason.idle, BlobPauseReason.offscreen});
+      const pB = BlobPlayback(
+          pauseWhen: {BlobPauseReason.offscreen, BlobPauseReason.idle});
       expect(pA, equals(pB));
       expect(pA.hashCode, equals(pB.hashCode));
     });
@@ -251,7 +261,8 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('#13 BlobInputListener hover exit preserves programmatic dispersion',
+    testWidgets(
+        '#13 BlobInputListener hover exit preserves programmatic dispersion',
         (tester) async {
       final controller = BlobController(
         style: const BlobStyle(
@@ -284,7 +295,9 @@ void main() {
       controller.dispose();
     });
 
-    test('#14 BlobAudioSmoother supports deterministic timestamps and single notify', () {
+    test(
+        '#14 BlobAudioSmoother supports deterministic timestamps and single notify',
+        () {
       final smoother = BlobAudioSmoother(
         attack: 0.5,
         release: 0.1,
@@ -298,8 +311,10 @@ void main() {
       smoother.update(controller, bass: 1.5, timestamp: 0.0);
       expect(notifications, 1);
 
-      final smoother120 = BlobAudioSmoother(attack: 0.5, release: 0.1, autoPulse: false);
-      final smoother60 = BlobAudioSmoother(attack: 0.5, release: 0.1, autoPulse: false);
+      final smoother120 =
+          BlobAudioSmoother(attack: 0.5, release: 0.1, autoPulse: false);
+      final smoother60 =
+          BlobAudioSmoother(attack: 0.5, release: 0.1, autoPulse: false);
       final c1 = BlobController();
       final c2 = BlobController();
 
@@ -318,7 +333,8 @@ void main() {
       c2.dispose();
     });
 
-    test('#18 copyWith supports exiting rainbow and clearing nullable fields', () {
+    test('#18 copyWith supports exiting rainbow and clearing nullable fields',
+        () {
       const rainbow = BlobColors.rainbow();
       final exited = rainbow.copyWith(isRainbow: false);
       expect(exited.isRainbow, isFalse);
@@ -338,7 +354,9 @@ void main() {
       expect(clearedPlayback.routeObserver, isNull);
     });
 
-    test('#20 findConflictingParameters reports interactive and hitTestBehavior', () {
+    test(
+        '#20 findConflictingParameters reports interactive and hitTestBehavior',
+        () {
       final controller = BlobController();
       // ignore: deprecated_member_use_from_same_package
       final widget = BlobFlutter(

@@ -480,8 +480,8 @@ class BlobController extends ChangeNotifier {
     _glowPasses = performance.glowPasses;
     _lightingQuality = performance.lightingQuality;
     _web = performance.web;
-    _webTemporalInterleaving =
-        performance.web?.temporalInterleaving ?? performance.temporalInterleaving;
+    _webTemporalInterleaving = performance.web?.temporalInterleaving ??
+        performance.temporalInterleaving;
     _adaptive = performance.adaptive;
     _maxWebParticles = performance.web?.maxParticles;
   }

@@ -8,6 +8,7 @@ import 'package:blob_flutter/src/workers/blob_compute_params.dart';
 // ignore: deprecated_member_use
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 class MockBlobWorker implements BlobWorker {
   void Function(BlobWorkerException error)? registeredOnError;
   bool _isReady = false;
@@ -317,7 +318,8 @@ void main() {
       await tester.pump();
       expect(coordinator.isWorkerReady, isTrue);
 
-      final controller = BlobController(style: const BlobStyle(
+      final controller = BlobController(
+          style: const BlobStyle(
         shape: BlobShape(particleCount: 20),
       ));
       final touchManager = BlobTouchManager();

@@ -215,7 +215,8 @@ void main() {
       }
     });
 
-    test('inlined BlobMath loops produce finite projections for all noise types',
+    test(
+        'inlined BlobMath loops produce finite projections for all noise types',
         () {
       const count = 128;
       final sphere = BlobMath.generateFibonacciSphere(count);

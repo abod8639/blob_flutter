@@ -128,16 +128,14 @@ class BlobPainter extends CustomPainter {
     }
 
     final int totalPoints = positions.length ~/ 2;
-    final int effectiveSlices =
-        (enableDepthCueing &&
-                totalPoints >= 8 &&
-                depthCueingFactor > 0.0 &&
-                depthSliceCount > 0)
-            ? math.min(depthSliceCount, totalPoints)
-            : 0;
+    final int effectiveSlices = (enableDepthCueing &&
+            totalPoints >= 8 &&
+            depthCueingFactor > 0.0 &&
+            depthSliceCount > 0)
+        ? math.min(depthSliceCount, totalPoints)
+        : 0;
     final bool useDepthCueing = effectiveSlices > 0;
-    final int effectiveGlowPasses =
-        enableGlow ? glowPasses.clamp(0, 3) : 0;
+    final int effectiveGlowPasses = enableGlow ? glowPasses.clamp(0, 3) : 0;
 
     final ui.Shader? activeShader = _paint.shader;
     final Color baseColor = _paint.color;

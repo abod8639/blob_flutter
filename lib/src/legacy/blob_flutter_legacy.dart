@@ -66,7 +66,8 @@ BlobStyle _computeEffectiveStyle(
         return interaction.copyWith(
           gestures: const {},
           sensitivity: 0.0,
-          hitTestBehavior: widget._hitTestBehavior ?? interaction.hitTestBehavior,
+          hitTestBehavior:
+              widget._hitTestBehavior ?? interaction.hitTestBehavior,
         );
       }
       final Set<BlobGesture> nextGestures = {
@@ -211,4 +212,3 @@ BlobPlayback _resolveEffectivePlayback(
     routeObserver: routeObserver ?? base.routeObserver,
   );
 }
-

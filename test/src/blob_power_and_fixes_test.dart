@@ -461,7 +461,8 @@ void main() {
           shape: BlobShape(particleCount: 300),
         ),
       );
-      await tester.pumpWidget(_host(BlobFlutter.controlled(controller: controller)));
+      await tester
+          .pumpWidget(_host(BlobFlutter.controlled(controller: controller)));
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 16));
       final state = _state(tester);
@@ -548,12 +549,13 @@ void main() {
     final outer = ScrollController();
     final manager = BlobVisibilityManager(onStateChanged: () {});
 
-    await tester.pumpWidget(Directionality(
-      textDirection: TextDirection.ltr,
-      // Non-lazy outer scroll keeps the inner element mounted while offscreen.
-      child: SingleChildScrollView(
-        controller: outer,
-        child: Column(children: [
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        // Non-lazy outer scroll keeps the inner element mounted while offscreen.
+        child: SingleChildScrollView(
+          controller: outer,
+          child: Column(children: [
             SizedBox(
               height: 100,
               child: ListView(
