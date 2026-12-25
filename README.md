@@ -528,7 +528,6 @@ blob.shape = blob.shape.copyWith(noise: star);
 | `size`            | `BlobSize.fixed(150)`     | Fixed radius (`BlobSize.fixed(150)`) or dynamic sizing to parent container (`BlobSize.fit(factor: 0.85)`).                           |
 | `particleCount`   | `5000`                    | Number of particles.                                                                                                                   |
 | `particleSize`    | `2.0`                     | Diameter of each particle in logical pixels.                                                                                           |
-| `particleShape`   | `BlobParticleShape.circle`| Visual particle primitive (`circle`, `square`, or `lines`).                                                                            |
 | `topology`        | `BlobTopology.sphere`     | Base 3D geometry (`sphere`, `torus`, `ring`, `cube`, `helix`).                                                                         |
 | `noise`           | `BlobNoise.harmonic`      | Deformation algorithm, or `BlobNoise.custom(fn)`.                                                                                      |
 | `noiseFrequency`  | `1.0`                     | Density of the noise ripples.                                                                                                          |

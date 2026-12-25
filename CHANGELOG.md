@@ -8,7 +8,6 @@ Modernization and API refinement inspired by leading Flutter animation and graph
   - Added `BlobTopology` (`sphere`, `torus`, `ring`, `cube`, `helix`) via `BlobShape(topology: ...)` and `BlobMath.generateTopology`.
   - Topologies update dynamically inside the native Isolate and web worker without restarting workers or breaking zero-allocation buffers.
 - **Expanded Visual & Interaction Freedom**:
-  - **Particle Shapes (`BlobParticleShape`)**: Choose `circle`, `square`, or connected `lines` (`BlobShape.particleShape`).
   - **Glow, Opacity & 3D Rim Lighting (`BlobColors`)**: Added `glow`, `opacity` (zero-`saveLayer` alpha), and `rimLight` (Fresnel edge lighting in `blob.frag`).
   - **Touch Physics Modes (`BlobTouchMode`)**: Choose `repel`, `attract` (magnetic pull), or `swirl` (vortex rotation) via `BlobInteraction.touchMode`.
   - **Persistent Drag Orientation & Wheel Zoom**: Added `BlobInteraction.stickyDrag` (`true` retains rotated orientation after release) and mouse scroll wheel zoom (`PointerScrollEvent`) for `BlobGesture.zoom`.
