@@ -13,7 +13,7 @@ import 'legacy/blob_deprecation.dart';
 part 'legacy/blob_controller_legacy.dart';
 
 const String _kLegacyParam =
-    'Pass `style: BlobStyle(...)` instead. Will be removed in 2.0.';
+    'Pass `style: BlobStyle(...)` instead. will be removed in 1.5.';
 
 /// Drives a [BlobFlutter] from code: its style, playback, zoom and audio.
 ///
@@ -926,11 +926,11 @@ class BlobController extends ChangeNotifier {
   // ── Legacy Geometry Getters ───────────────────────────────────────────────
 
   /// Base sphere radius in logical pixels.
-  @Deprecated('Use style.shape.size instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.size instead. will be removed in 1.5.')
   double get radius => _radius;
 
   /// Rendered size of each particle point in logical pixels.
-  @Deprecated('Use style.shape.particleSize instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.particleSize instead. will be removed in 1.5.')
   double get pointSize => _pointSize;
 
   /// Base 3D geometry topology of the particle distribution.
@@ -961,7 +961,7 @@ class BlobController extends ChangeNotifier {
   int get lightingQuality => _lightingQuality;
 
   /// Total number of 3D particles distributed on the sphere.
-  @Deprecated('Use style.shape.particleCount instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.particleCount instead. will be removed in 1.5.')
   int get particleCount => _particleCount;
 
   /// Effective particle count taking Web clamping into account.
@@ -980,34 +980,34 @@ class BlobController extends ChangeNotifier {
   int? get maxWebParticles => _maxWebParticles;
 
   /// Whether the blob steps down quality on slow devices.
-  @Deprecated('Use style.performance.adaptive instead. Will be removed in 2.0.')
+  @Deprecated('Use style.performance.adaptive instead. will be removed in 1.5.')
   bool get adaptive => _adaptive;
 
   /// Whether the blob reacts to pointers.
   @Deprecated(
-      'Use BlobInteraction.none or style.interaction instead. Will be removed in 2.0.')
+      'Use BlobInteraction.none or style.interaction instead. will be removed in 1.5.')
   bool get interactive => _interactive;
 
   /// Whether temporal interleaving is enabled on Flutter Web.
-  @Deprecated('Use style.performance.web instead. Will be removed in 2.0.')
+  @Deprecated('Use style.performance.web instead. will be removed in 1.5.')
   bool get webTemporalInterleaving => _webTemporalInterleaving;
 
   /// Whether temporal interleaving / striding across frames is enabled.
   @Deprecated(
-      'Use style.performance.temporalInterleaving instead. Will be removed in 2.0.')
+      'Use style.performance.temporalInterleaving instead. will be removed in 1.5.')
   bool get isComplex => _isComplex;
 
   /// Whether depth sorting is enabled.
   @Deprecated(
-      'Use style.performance.allowDepthCueing instead. Will be removed in 2.0.')
+      'Use style.performance.allowDepthCueing instead. will be removed in 1.5.')
   bool get enableDepthSort => _enableDepthSort;
 
   /// Whether depth-cueing is enabled.
-  @Deprecated('Use style.shape.depthCueing instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.depthCueing instead. will be removed in 1.5.')
   bool get enableDepthCueing => _enableDepthCueing;
 
   /// Intensity of depth-cueing perspective scaling.
-  @Deprecated('Use style.shape.depthCueing instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.depthCueing instead. will be removed in 1.5.')
   double get depthCueingFactor => _depthCueingFactor;
 
   /// Whether depth sorting actually runs each frame.
@@ -1020,114 +1020,114 @@ class BlobController extends ChangeNotifier {
 
   /// Upper bound on animation frames computed per second, or `null` for no limit.
   @Deprecated(
-      'Use style.performance.maxFrameRate instead. Will be removed in 2.0.')
+      'Use style.performance.maxFrameRate instead. will be removed in 1.5.')
   int? get maxFps => _maxFps;
 
   /// Pixel offset translation applied to the center of the blob projection.
-  @Deprecated('Use style.shape.offset instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.offset instead. will be removed in 1.5.')
   Offset get centerOffset => _centerOffset;
 
   /// Alignment of the blob within its parent viewport box.
-  @Deprecated('Use style.shape.alignment instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.alignment instead. will be removed in 1.5.')
   Alignment get alignment => _alignment;
 
   /// Effective radius after scale factor is applied (`radius * scale`).
-  @Deprecated('Read radius * scale instead. Will be removed in 2.0.')
+  @Deprecated('Read radius * scale instead. will be removed in 1.5.')
   double get effectiveRadius => _radius * _scale;
 
   /// Whether the blob automatically resizes its radius to fit its container viewport.
   @Deprecated(
-      'Use style.shape.size is BlobSizeFit instead. Will be removed in 2.0.')
+      'Use style.shape.size is BlobSizeFit instead. will be removed in 1.5.')
   bool get autoFit => _autoFit;
 
   /// Multiplier applied to half the minimum container dimension when [autoFit] is enabled.
-  @Deprecated('Use style.shape.size instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.size instead. will be removed in 1.5.')
   double get radiusFactor => _radiusFactor;
 
   // ── Legacy Dynamics & Physics Getters ─────────────────────────────────────
 
   /// Noise amplitude: how much the sphere surface is displaced.
-  @Deprecated('Use style.motion.intensity instead. Will be removed in 2.0.')
+  @Deprecated('Use style.motion.intensity instead. will be removed in 1.5.')
   double get blobiness => _blobiness;
 
   /// Animation speed multiplier.
-  @Deprecated('Use style.motion.speed instead. Will be removed in 2.0.')
+  @Deprecated('Use style.motion.speed instead. will be removed in 1.5.')
   double get speed => _speed;
 
   /// Scale multiplier applied to particle dispersion on touch/tap.
   @Deprecated(
-      'Use style.interaction.sensitivity instead. Will be removed in 2.0.')
+      'Use style.interaction.sensitivity instead. will be removed in 1.5.')
   double get tapScaleFactor => _tapScaleFactor;
 
   /// Multiplier for the touch interaction radius.
   @Deprecated(
-      'Use style.interaction.hoverRadius instead. Will be removed in 2.0.')
+      'Use style.interaction.hoverRadius instead. will be removed in 1.5.')
   double get touchRadiusFactor => _touchRadiusFactor;
 
   /// Damping factor applied each frame.
-  @Deprecated('Use style.motion.inertia instead. Will be removed in 2.0.')
+  @Deprecated('Use style.motion.inertia instead. will be removed in 1.5.')
   double get dampingFactor => _dampingFactor;
 
   /// Constant background auto-rotation speed (Y-axis spin).
-  @Deprecated('Use style.motion.spin instead. Will be removed in 2.0.')
+  @Deprecated('Use style.motion.spin instead. will be removed in 1.5.')
   double get autoRotationSpeed => _autoRotationSpeed;
 
   /// Noise frequency multiplier.
-  @Deprecated('Use style.shape.noiseFrequency instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.noiseFrequency instead. will be removed in 1.5.')
   double get noiseFrequency => _noiseFrequency;
 
   /// The procedural noise deformation algorithm used to shape the blob.
-  @Deprecated('Use style.shape.noise instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.noise instead. will be removed in 1.5.')
   BlobNoiseType get noiseType => _noiseType;
 
   /// User-defined procedural noise algorithm when [noiseType] is [BlobNoiseType.custom].
-  @Deprecated('Use style.shape.noise instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.noise instead. will be removed in 1.5.')
   BlobCustomNoiseFunction? get customNoise => _customNoise;
 
   /// Perspective/3D depth camera distance.
-  @Deprecated('Use style.shape.cameraDistance instead. Will be removed in 2.0.')
+  @Deprecated('Use style.shape.cameraDistance instead. will be removed in 1.5.')
   double get viewDistance => _viewDistance;
 
   /// Whether hover interaction is enabled on mouse movement without clicking.
-  @Deprecated('Use style.interaction.gestures instead. Will be removed in 2.0.')
+  @Deprecated('Use style.interaction.gestures instead. will be removed in 1.5.')
   bool get hover => _hover;
 
   /// Whether pinch-to-scale two-finger zoom interaction is enabled.
-  @Deprecated('Use style.interaction.gestures instead. Will be removed in 2.0.')
+  @Deprecated('Use style.interaction.gestures instead. will be removed in 1.5.')
   bool get pinchToScale => _pinchToScale;
 
   /// Whether dragging/swiping rotates the blob in 3D.
-  @Deprecated('Use style.interaction.gestures instead. Will be removed in 2.0.')
+  @Deprecated('Use style.interaction.gestures instead. will be removed in 1.5.')
   bool get dragRotation => _dragRotation;
 
   /// Whether moving the mouse cursor without clicking rotates the blob in 3D.
-  @Deprecated('Use style.interaction.gestures instead. Will be removed in 2.0.')
+  @Deprecated('Use style.interaction.gestures instead. will be removed in 1.5.')
   bool get hoverRotation => _hoverRotation;
 
   // ── Legacy Color & Shader Getters ─────────────────────────────────────────
 
   /// Whether the color gradient cycles through a rainbow sequence.
-  @Deprecated('Use BlobColors instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobColors instead. will be removed in 1.5.')
   bool get isRainbowMode => _isRainbowMode;
 
   /// Whether the colors animate dynamically across the blob or stay static.
-  @Deprecated('Use style.colors.flow instead. Will be removed in 2.0.')
+  @Deprecated('Use style.colors.flow instead. will be removed in 1.5.')
   bool get isColorAnimated => _isColorAnimated;
 
   /// Speed of color animation/wave motion.
-  @Deprecated('Use style.colors.flow instead. Will be removed in 2.0.')
+  @Deprecated('Use style.colors.flow instead. will be removed in 1.5.')
   double get colorAnimationSpeed => _colorAnimationSpeed;
 
   /// Wave distortion intensity applied to the color gradient.
-  @Deprecated('Use style.colors.shimmer instead. Will be removed in 2.0.')
+  @Deprecated('Use style.colors.shimmer instead. will be removed in 1.5.')
   double get waveIntensity => _waveIntensity;
 
   /// Optional runtime gradient override.
-  @Deprecated('Use style.colors.gradient instead. Will be removed in 2.0.')
+  @Deprecated('Use style.colors.gradient instead. will be removed in 1.5.')
   Gradient? get gradient => _gradient;
 
   /// The canvas blend mode applied when drawing particle points.
-  @Deprecated('Use style.colors.blendMode instead. Will be removed in 2.0.')
+  @Deprecated('Use style.colors.blendMode instead. will be removed in 1.5.')
   BlendMode get blendMode => _blendMode;
 
   /// Current total X-axis rotation angle (pitch/tilt) in radians.
@@ -1140,19 +1140,19 @@ class BlobController extends ChangeNotifier {
 
   /// Base persistent X-axis rotation angle (pitch/tilt) in radians.
   @Deprecated(
-      'Use style.shape.initialRotation.x instead. Will be removed in 2.0.')
+      'Use style.shape.initialRotation.x instead. will be removed in 1.5.')
   double get baseRotationX => _baseRotationX;
 
   /// Base persistent Y-axis rotation angle (yaw/turn) in radians.
   @Deprecated(
-      'Use style.shape.initialRotation.y instead. Will be removed in 2.0.')
+      'Use style.shape.initialRotation.y instead. will be removed in 1.5.')
   double get baseRotationY => _baseRotationY;
 
   // ── Legacy Orientation Setters ────────────────────────────────────────────
 
   /// Dynamically sets the base orientation pitch angle (X-axis) in radians.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setRotationX(double value) {
     BlobDeprecation.method('setRotationX');
     if (_baseRotationX != value) {
@@ -1163,7 +1163,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the base orientation yaw angle (Y-axis) in radians.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setRotationY(double value) {
     BlobDeprecation.method('setRotationY');
     if (_baseRotationY != value) {
@@ -1174,7 +1174,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets both orientation angles (pitch and yaw) in radians.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setRotation({double? x, double? y}) {
     BlobDeprecation.method('setRotation');
     bool changed = false;
@@ -1193,7 +1193,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the sphere radius. Clamped to `[1.0, 5000.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setRadius(double value) {
     BlobDeprecation.method('setRadius');
     final clamped = value.clamp(1.0, 5000.0);
@@ -1205,7 +1205,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the point size of rendered particles. Clamped to `[0.1, 100.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setPointSize(double value) {
     BlobDeprecation.method('setPointSize');
     final clamped = value.clamp(0.1, 100.0);
@@ -1217,7 +1217,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the particle count. Clamped to `[10, 100000]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setParticleCount(int value) {
     BlobDeprecation.method('setParticleCount');
     final clamped = value.clamp(10, 100000);
@@ -1229,7 +1229,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether temporal interleaving is enabled on Flutter Web.
   @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. will be removed in 1.5.')
   void setWebTemporalInterleaving(bool value) {
     BlobDeprecation.method('setWebTemporalInterleaving');
     if (_webTemporalInterleaving != value) {
@@ -1240,7 +1240,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the particle cap automatically enforced when running on Flutter Web.
   @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. will be removed in 1.5.')
   void setMaxWebParticles(int? value) {
     BlobDeprecation.method('setMaxWebParticles');
     assert(
@@ -1255,12 +1255,12 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Deprecated property setter for [maxWebParticles].
-  @Deprecated('Use setMaxWebParticles instead. Will be removed in 2.0.')
+  @Deprecated('Use setMaxWebParticles instead. will be removed in 1.5.')
   set maxWebParticles(int? value) => setMaxWebParticles(value);
 
   /// Sets whether temporal interleaving is enabled.
   @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. will be removed in 1.5.')
   void setIsComplex(bool value) {
     BlobDeprecation.method('setIsComplex');
     if (_isComplex != value) {
@@ -1271,7 +1271,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether depth sorting is enabled.
   @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. will be removed in 1.5.')
   void setEnableDepthSort(bool value) {
     BlobDeprecation.method('setEnableDepthSort');
     if (_enableDepthSort != value) {
@@ -1282,7 +1282,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether depth-cueing is enabled.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setEnableDepthCueing(bool value) {
     BlobDeprecation.method('setEnableDepthCueing');
     if (_enableDepthCueing != value) {
@@ -1293,7 +1293,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the depth-cueing factor. Clamped to `[0.0, 1.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setDepthCueingFactor(double value) {
     BlobDeprecation.method('setDepthCueingFactor');
     final clamped = value.clamp(0.0, 1.0);
@@ -1305,7 +1305,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the frame rate ceiling.
   @Deprecated(
-      'Use `controller.performance = controller.performance.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.performance = controller.performance.copyWith(...)` instead. will be removed in 1.5.')
   void setMaxFps(int? value) {
     BlobDeprecation.method('setMaxFps');
     assert(
@@ -1320,7 +1320,7 @@ class BlobController extends ChangeNotifier {
   }
 
   /// Dynamically sets the scale multiplier. Clamped within `[minScale, maxScale]`.
-  @Deprecated('Use zoomTo instead. Will be removed in 2.0.')
+  @Deprecated('Use zoomTo instead. will be removed in 1.5.')
   void setScale(double value) {
     BlobDeprecation.method('setScale');
     final clamped = value.clamp(_minScale, _maxScale);
@@ -1332,7 +1332,7 @@ class BlobController extends ChangeNotifier {
 
   /// Configures the minimum and maximum allowable scale limits.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setScaleLimits({double? minScale, double? maxScale}) {
     BlobDeprecation.method('setScaleLimits');
     final double effectiveMin = minScale ?? _minScale;
@@ -1385,7 +1385,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the center pixel offset translation.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setCenterOffset(Offset value) {
     BlobDeprecation.method('setCenterOffset');
     if (_centerOffset != value) {
@@ -1396,7 +1396,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically sets the viewport alignment.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setAlignment(Alignment value) {
     BlobDeprecation.method('setAlignment');
     if (_alignment != value) {
@@ -1407,7 +1407,7 @@ class BlobController extends ChangeNotifier {
 
   /// Enables or disables pinch-to-scale gesture handling.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setPinchToScale(bool value) {
     BlobDeprecation.method('setPinchToScale');
     if (_pinchToScale != value) {
@@ -1418,7 +1418,7 @@ class BlobController extends ChangeNotifier {
 
   /// Enables or disables automatic responsive radius calculation based on container bounds.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setAutoFit(bool value) {
     BlobDeprecation.method('setAutoFit');
     if (_autoFit != value) {
@@ -1429,7 +1429,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the responsive radius multiplier when [autoFit] is enabled. Clamped to `[0.05, 2.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setRadiusFactor(double value) {
     BlobDeprecation.method('setRadiusFactor');
     final clamped = value.clamp(0.05, 2.0);
@@ -1443,7 +1443,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the noise amplitude. Clamped to `[0.0, 5.0]`.
   @Deprecated(
-      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. will be removed in 1.5.')
   void setBlobiness(double value) {
     BlobDeprecation.method('setBlobiness');
     final clamped = value.clamp(0.0, 5.0);
@@ -1455,7 +1455,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the animation speed multiplier. Clamped to `[0.0, 10.0]`.
   @Deprecated(
-      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. will be removed in 1.5.')
   void setSpeed(double value) {
     BlobDeprecation.method('setSpeed');
     final clamped = value.clamp(0.0, 10.0);
@@ -1467,7 +1467,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the tap scale factor. Clamped to be non-negative.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setTapScaleFactor(double value) {
     BlobDeprecation.method('setTapScaleFactor');
     final clamped = value.clamp(0.0, double.infinity);
@@ -1479,7 +1479,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the touch interaction radius multiplier. Clamped to `[0.1, 10.0]`.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setTouchRadiusFactor(double value) {
     BlobDeprecation.method('setTouchRadiusFactor');
     final clamped = value.clamp(0.1, 10.0);
@@ -1491,7 +1491,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the damping factor dynamically. Clamped to `[0.0, 1.0]`.
   @Deprecated(
-      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. will be removed in 1.5.')
   void setDampingFactor(double value) {
     BlobDeprecation.method('setDampingFactor');
     final clamped = value.clamp(0.0, 1.0);
@@ -1503,7 +1503,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the background auto-rotation speed. Clamped to `[-3.0, 3.0]`.
   @Deprecated(
-      'Use `controller.motion = controller.motion.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.motion = controller.motion.copyWith(...)` instead. will be removed in 1.5.')
   void setAutoRotationSpeed(double value) {
     BlobDeprecation.method('setAutoRotationSpeed');
     final clamped = value.clamp(-3.0, 3.0);
@@ -1515,7 +1515,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the noise frequency multiplier. Clamped to `[0.1, 5.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setNoiseFrequency(double value) {
     BlobDeprecation.method('setNoiseFrequency');
     final clamped = value.clamp(0.1, 5.0);
@@ -1527,7 +1527,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the procedural noise deformation algorithm used to shape the blob.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setNoiseType(BlobNoiseType value) {
     BlobDeprecation.method('setNoiseType');
     if (_noiseType != value) {
@@ -1539,7 +1539,7 @@ class BlobController extends ChangeNotifier {
   /// Sets the custom procedural noise function and optionally switches [noiseType]
   /// to [BlobNoiseType.custom].
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setCustomNoise(BlobCustomNoiseFunction? value,
       {bool switchToCustom = true}) {
     BlobDeprecation.method('setCustomNoise');
@@ -1555,7 +1555,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the perspective camera distance. Clamped to `[0.8, 5.0]`.
   @Deprecated(
-      'Use `controller.shape = controller.shape.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.shape = controller.shape.copyWith(...)` instead. will be removed in 1.5.')
   void setViewDistance(double value) {
     BlobDeprecation.method('setViewDistance');
     final clamped = value.clamp(0.8, 5.0);
@@ -1567,7 +1567,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether the color gradient cycles through a rainbow sequence.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setIsRainbowMode(bool value) {
     BlobDeprecation.method('setIsRainbowMode');
     if (_isRainbowMode != value) {
@@ -1578,7 +1578,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether the color gradient is animated or static.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setIsColorAnimated(bool value) {
     BlobDeprecation.method('setIsColorAnimated');
     if (_isColorAnimated != value) {
@@ -1589,7 +1589,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the color animation speed. Clamped to `[0.0, 10.0]`.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setColorAnimationSpeed(double value) {
     BlobDeprecation.method('setColorAnimationSpeed');
     final clamped = value.clamp(0.0, 10.0);
@@ -1601,7 +1601,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the wave distortion intensity. Clamped to `[0.0, 5.0]`.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setWaveIntensity(double value) {
     BlobDeprecation.method('setWaveIntensity');
     final clamped = value.clamp(0.0, 5.0);
@@ -1613,7 +1613,7 @@ class BlobController extends ChangeNotifier {
 
   /// Dynamically changes the gradient at runtime.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setGradient(Gradient? value) {
     BlobDeprecation.method('setGradient');
     if (_gradient != value) {
@@ -1624,7 +1624,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets the canvas blend mode applied when rendering particles.
   @Deprecated(
-      'Use `controller.colors = controller.colors.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.colors = controller.colors.copyWith(...)` instead. will be removed in 1.5.')
   void setBlendMode(BlendMode value) {
     BlobDeprecation.method('setBlendMode');
     if (_blendMode != value) {
@@ -1635,7 +1635,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether hover interaction is enabled on mouse movement without clicking.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setHover(bool value) {
     BlobDeprecation.method('setHover');
     if (_hover != value) {
@@ -1646,7 +1646,7 @@ class BlobController extends ChangeNotifier {
 
   /// Alias for [setHover].
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setIsHoverEnabled(bool value) {
     BlobDeprecation.method('setIsHoverEnabled');
     BlobDeprecation.silently(() => setHover(value));
@@ -1654,7 +1654,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether dragging/swiping rotates the blob in 3D.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setDragRotation(bool value) {
     BlobDeprecation.method('setDragRotation');
     if (_dragRotation != value) {
@@ -1665,7 +1665,7 @@ class BlobController extends ChangeNotifier {
 
   /// Sets whether moving the mouse cursor without clicking rotates the blob in 3D.
   @Deprecated(
-      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. Will be removed in 2.0.')
+      'Use `controller.interaction = controller.interaction.copyWith(...)` instead. will be removed in 1.5.')
   void setHoverRotation(bool value) {
     BlobDeprecation.method('setHoverRotation');
     if (_hoverRotation != value) {

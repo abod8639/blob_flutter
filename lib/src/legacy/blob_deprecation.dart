@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../blob_noise_type.dart';
 
-/// Debug-mode warnings for the per-property API that blob_flutter 2.0 removes.
+/// Debug-mode warnings for the per-property API that blob_flutter 1.5 removes.
 ///
 /// The `@Deprecated` annotations already show up in the IDE; these warnings
 /// also reach developers who never look at analyzer output. Each deprecated
@@ -55,7 +55,7 @@ class BlobDeprecation {
         final buffer = StringBuffer()
           ..writeln('blob_flutter: $owner(${used.keys.join(', ')}) uses '
               'deprecated parameters that will be removed in blob_flutter '
-              '2.0.')
+              '1.5.')
           ..writeln(hasStyle
               ? 'They override the matching values of the `style:` you also '
                   'pass. Move them into that style:'
@@ -102,7 +102,7 @@ class BlobDeprecation {
             }(),
         };
         return 'blob_flutter: BlobController.$name() is deprecated and will '
-            'be removed in blob_flutter 2.0.\n'
+            'be removed in blob_flutter 1.5.\n'
             'Use instead: $use';
       });
       return true;
@@ -133,7 +133,7 @@ class BlobDeprecation {
             }(),
         };
         return 'blob_flutter: the BlobFlutter.$name getter is deprecated and '
-            'will be removed in blob_flutter 2.0.\n'
+            'will be removed in blob_flutter 1.5.\n'
             'Read instead: $replacement';
       });
       return true;

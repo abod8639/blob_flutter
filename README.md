@@ -382,7 +382,7 @@ smoother.feedAmplitude(controller, micLevel);
 3. **Standstill Visualizer**: Setting `motion: BlobMotion(speed: 0.0)` creates a stationary 3D blob that *only* comes to life and animates when sound or voice is active.
 
 > [!NOTE]
-> **Upgrading from earlier versions:** the per-property parameters (`BlobFlutter(radius: ..., noiseType: ...)`) and controller setters (`setSpeed`, `setGradient`, …) still work but are **deprecated** and will be removed in 2.0. Your IDE shows the replacement for each one, e.g. `controller.setSpeed(2)` → `controller.motion = controller.motion.copyWith(speed: 2)`.
+> **Upgrading from earlier versions:** the per-property parameters (`BlobFlutter(radius: ..., noiseType: ...)`) and controller setters (`setSpeed`, `setGradient`, …) still work but are **deprecated** and will be removed in 1.5. Your IDE shows the replacement for each one, e.g. `controller.setSpeed(2)` → `controller.motion = controller.motion.copyWith(speed: 2)`.
 
 In debug builds, each deprecated call site also prints a warning once, with the replacement filled in from your own values:
 

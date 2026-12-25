@@ -125,7 +125,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether to suppress automatic FlutterError reporting to the debugging console.
   @Deprecated(
-      'Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
+      'Configure onError or BlobErrorHandler instead. will be removed in 1.5.')
   final bool? silentErrorLogging;
 
   /// Immutable configuration applied to the internally owned controller.
@@ -197,12 +197,12 @@ class BlobFlutter extends StatefulWidget {
   final bool? _autoPauseOnRouteChange;
 
   /// Optional [RouteObserver] to subscribe to for navigation events.
-  @Deprecated('Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.routeObserver instead. will be removed in 1.5.')
   final RouteObserver<ModalRoute<dynamic>>? routeObserver;
 
   /// Whether to automatically stop the animation ticker while nothing on screen
   /// can change.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
   final bool? autoPauseWhenIdle;
 
   final bool? _interactive;
@@ -231,7 +231,7 @@ class BlobFlutter extends StatefulWidget {
     this.errorBuilder,
     this.semanticLabel,
     @Deprecated(
-        'Use BlobFlutter.controlled(controller: ...) instead. Will be removed in 2.0.')
+        'Use BlobFlutter.controlled(controller: ...) instead. will be removed in 1.5.')
     this.controller,
     @Deprecated(_kLegacyParamDeprecation) int? particleCount,
     @Deprecated(_kLegacyParamDeprecation) double? radius,
@@ -248,31 +248,31 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) bool? hoverRotation,
     @Deprecated(_kLegacyParamDeprecation) bool? pinchToScale,
     @Deprecated(
-        'Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+        'Use BlobInteraction.none or BlobStyle.interaction instead. will be removed in 1.5.')
     bool? interactive,
     @Deprecated(
-        'Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+        'Use BlobInteraction.hitTestBehavior instead. will be removed in 1.5.')
     HitTestBehavior? hitTestBehavior,
     @Deprecated(_kLegacyParamDeprecation) double? rotationX,
     @Deprecated(_kLegacyParamDeprecation) double? rotationY,
     @Deprecated(_kLegacyParamDeprecation) BlobNoiseType? noiseType,
     @Deprecated(_kLegacyParamDeprecation) BlobCustomNoiseFunction? customNoise,
-    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
     bool? autoPauseOffscreen,
-    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
     bool? autoPauseOnAppBackground,
-    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
     bool? autoPauseOnRouteChange,
     @Deprecated(
-        'Use BlobPlayback.routeObserver instead. Will be removed in 2.0.')
+        'Use BlobPlayback.routeObserver instead. will be removed in 1.5.')
     this.routeObserver,
-    @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+    @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
     this.autoPauseWhenIdle,
     @Deprecated(
-        'Use playback: BlobPlayback(autoPlay: ...) instead. Will be removed in 2.0.')
+        'Use playback: BlobPlayback(autoPlay: ...) instead. will be removed in 1.5.')
     bool? autoPlay,
     @Deprecated(
-        'Configure onError or BlobErrorHandler instead. Will be removed in 2.0.')
+        'Configure onError or BlobErrorHandler instead. will be removed in 1.5.')
     this.silentErrorLogging,
     @Deprecated(_kLegacyParamDeprecation) bool? autoFit,
     @Deprecated(_kLegacyParamDeprecation) double? radiusFactor,
@@ -285,10 +285,10 @@ class BlobFlutter extends StatefulWidget {
     @Deprecated(_kLegacyParamDeprecation) BlendMode? blendMode,
     @Deprecated(_kLegacyParamDeprecation) int? maxFps,
     @Deprecated(
-        'Use BlobFlutter.test(testShaderAssetPath: ...) instead. Will be removed in 2.0.')
+        'Use BlobFlutter.test(testShaderAssetPath: ...) instead. will be removed in 1.5.')
     this.testShaderAssetPath,
     @Deprecated(
-        'Use BlobFlutter.test(workerFactory: ...) instead. Will be removed in 2.0.')
+        'Use BlobFlutter.test(workerFactory: ...) instead. will be removed in 1.5.')
     this.workerFactory,
   })  : _particleCount = particleCount,
         _radius = radius,
@@ -742,7 +742,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether the blob responds to touch, drag, and mouse interactions.
   @Deprecated(
-      'Use BlobInteraction.none or BlobStyle.interaction instead. Will be removed in 2.0.')
+      'Use BlobInteraction.none or BlobStyle.interaction instead. will be removed in 1.5.')
   bool get interactive {
     final i = controller?.style.interaction ?? effectiveStyle.interaction;
     return BlobFlutter._legacyGetter(
@@ -753,7 +753,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// How pointer events should be hit-tested by the blob container.
   @Deprecated(
-      'Use BlobInteraction.hitTestBehavior instead. Will be removed in 2.0.')
+      'Use BlobInteraction.hitTestBehavior instead. will be removed in 1.5.')
   HitTestBehavior get hitTestBehavior => BlobFlutter._legacyGetter(
       'hitTestBehavior',
       _hitTestBehavior ??
@@ -762,7 +762,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the widget scrolls offscreen or is outside the visible screen viewport.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
   bool get autoPauseOffscreen => BlobFlutter._legacyGetter(
       'autoPauseOffscreen',
       _autoPauseOffscreen ??
@@ -770,7 +770,7 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the application is in the background, minimized, or inactive.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
   bool get autoPauseOnAppBackground => BlobFlutter._legacyGetter(
       'autoPauseOnAppBackground',
       _autoPauseOnAppBackground ??
@@ -778,14 +778,14 @@ class BlobFlutter extends StatefulWidget {
 
   /// Whether to automatically pause the animation ticker and computation
   /// when the current navigation route is covered, navigated away from, or inactive.
-  @Deprecated('Use BlobPlayback.pauseWhen instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.pauseWhen instead. will be removed in 1.5.')
   bool get autoPauseOnRouteChange => BlobFlutter._legacyGetter(
       'autoPauseOnRouteChange',
       _autoPauseOnRouteChange ??
           playback.pauseWhen.contains(BlobPauseReason.routeCovered));
 
   /// Whether the animation loop starts playing automatically.
-  @Deprecated('Use BlobPlayback.autoPlay instead. Will be removed in 2.0.')
+  @Deprecated('Use BlobPlayback.autoPlay instead. will be removed in 1.5.')
   bool? get autoPlay =>
       BlobFlutter._legacyGetter('autoPlay', _autoPlay ?? _playback?.autoPlay);
 
