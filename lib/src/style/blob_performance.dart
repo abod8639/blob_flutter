@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 /// or temporal interleaving).
 @immutable
 class BlobPerformanceOverride with Diagnosticable {
-  /// Maximum frames computed per second on Web, or null to inherit.
+  /// Maximum frames computed per second on Web (`> 0`, strictly positive), or `null` to inherit.
   final int? maxFrameRate;
 
   /// Whether temporal interleaving is enabled on Web, or null to inherit.
@@ -18,7 +18,7 @@ class BlobPerformanceOverride with Diagnosticable {
   /// Whether adaptive scaling is enabled on Web, or null to inherit.
   final bool? adaptive;
 
-  /// Maximum particles allowed on Web, or null to inherit.
+  /// Maximum particles allowed on Web (`> 0`, strictly positive), or `null` to inherit.
   final int? maxParticles;
 
   const BlobPerformanceOverride({
@@ -97,7 +97,7 @@ class BlobPerformanceOverride with Diagnosticable {
 /// Frame-rate, worker threading, and visual fidelity trade-offs.
 @immutable
 class BlobPerformance with Diagnosticable {
-  /// Maximum frames computed per second, or `null` to follow the active display refresh rate.
+  /// Maximum frames computed per second (`> 0`, strictly positive), or `null` to follow the active display refresh rate.
   final int? maxFrameRate;
 
   /// Whether each frame refreshes the noise deformation of only half of the particles,
@@ -117,7 +117,7 @@ class BlobPerformance with Diagnosticable {
   /// Optional overrides applied specifically when running on Flutter Web.
   final BlobPerformanceOverride? web;
 
-  /// Number of back-to-front depth slices used for perspective cueing.
+  /// Number of back-to-front depth slices used for perspective cueing, in `[0, 32]` (non-negative).
   ///
   /// `0` draws all particles in a single draw call (lowest GPU cost).
   /// Higher values produce smoother size/opacity transitions with zero
@@ -125,7 +125,7 @@ class BlobPerformance with Diagnosticable {
   final int depthSliceCount;
 
   /// Maximum number of soft concentric glow passes rendered when
-  /// `BlobColors.glow` is enabled (or softly applied in higher tiers).
+  /// `BlobColors.glow` is enabled (or softly applied in higher tiers), in `[0, 3]` (non-negative).
   ///
   /// - `0`: no glow aura (single crisp core pass).
   /// - `1`: single lightweight soft halo.
@@ -133,7 +133,7 @@ class BlobPerformance with Diagnosticable {
   /// - `3`: three-layer soft aura with bright core emphasis.
   final int glowPasses;
 
-  /// GPU fragment-shader lighting fidelity level:
+  /// GPU fragment-shader lighting fidelity level, in `[0, 3]` (non-negative):
   /// - `0`: ultra-light 2D shading (battery).
   /// - `1`: 3D object-space gradient with shimmer (low).
   /// - `2`: 3D gradient + smooth Fresnel rim light + soft specular (high).

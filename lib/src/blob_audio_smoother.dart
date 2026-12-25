@@ -16,16 +16,16 @@ import 'blob_controller.dart';
 /// smoother.feedAmplitude(blobController, micVolume);
 /// ```
 class BlobAudioSmoother {
-  /// Smoothing factor in `(0.0, 1.0]` applied when a band level rises.
+  /// Smoothing factor in `(0.0, 1.0]` (strictly positive) applied when a band level rises.
   final double attack;
 
-  /// Smoothing factor in `(0.0, 1.0]` applied when a band level falls.
+  /// Smoothing factor in `(0.0, 1.0]` (strictly positive) applied when a band level falls.
   final double release;
 
   /// Whether sudden energy spikes automatically trigger [BlobController.audioPulse].
   final bool autoPulse;
 
-  /// Minimum energy rise above the running baseline required to trigger a beat pulse.
+  /// Minimum energy rise above the running baseline required to trigger a beat pulse (`> 0.0`, strictly positive).
   final double beatThreshold;
 
   /// Minimum interval between consecutive automatic beat pulses.
@@ -81,12 +81,13 @@ class BlobAudioSmoother {
     return current + (safe - current) * factor;
   }
 
-  /// Smooths raw [bass], [mid], and [treble] levels (`0.0` to `2.0`), pushes
-  /// them to [controller], and optionally triggers [BlobController.audioPulse]
-  /// on sudden energy spikes.
+  /// Smooths raw [bass], [mid], and [treble] levels (clamped to `[0.0, 2.0]`; negative
+  /// values and `NaN`/infinities become `0.0`), pushes them to [controller], and
+  /// optionally triggers [BlobController.audioPulse] on sudden energy spikes.
   ///
-  /// Pass an optional [timestamp] (in seconds) for deterministic offline
-  /// rendering; when omitted, elapsed time is read from the internal clock.
+  /// Pass an optional [timestamp] (in seconds; any finite value, including negative)
+  /// for deterministic offline rendering; when omitted, elapsed time is read from the
+  /// internal clock.
   void update(
     BlobController controller, {
     double bass = 0.0,
@@ -130,8 +131,9 @@ class BlobAudioSmoother {
     });
   }
 
-  /// Maps a single scalar speech or microphone [amplitude] (`0.0` to `1.0+`)
-  /// into natural voice-reactive frequency bands and updates [controller].
+  /// Maps a single scalar speech or microphone [amplitude] (clamped to `[0.0, 2.0]`;
+  /// negative values and `NaN`/infinities become `0.0`) into natural voice-reactive
+  /// frequency bands and updates [controller].
   void feedAmplitude(
     BlobController controller,
     double amplitude, {
@@ -149,8 +151,9 @@ class BlobAudioSmoother {
     );
   }
 
-  /// Splits normalized FFT [magnitudes] (`0.0` to `1.0+`) into bass, mid, and
-  /// treble frequency zones, smooths them, and updates [controller].
+  /// Splits normalized FFT [magnitudes] (`0.0` to `1.0+`; negative, `NaN`, and infinite
+  /// entries are ignored as `0.0`) into bass, mid, and treble frequency zones, smooths
+  /// them, and updates [controller].
   void feedSpectrum(
     BlobController controller,
     List<double> magnitudes, {

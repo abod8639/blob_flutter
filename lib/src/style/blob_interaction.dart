@@ -39,16 +39,16 @@ class BlobInteraction with Diagnosticable {
   /// The active gestures enabled for pointer interactions.
   final Set<BlobGesture> gestures;
 
-  /// Impulse intensity multiplier when particles are pushed away on tap or hover.
+  /// Impulse intensity multiplier when particles are pushed away on tap or hover (`>= 0.0`, non-negative).
   final double sensitivity;
 
-  /// Radius of influence for touch and mouse interactions relative to blob size.
+  /// Radius of influence for touch and mouse interactions relative to blob size (`>= 0.0`, non-negative).
   final double hoverRadius;
 
-  /// Minimum pinch scale allowed. Default: 0.1.
+  /// Minimum pinch scale allowed (`> 0.0` and `<= maxScale`, strictly positive). Default: `0.1`.
   final double minScale;
 
-  /// Maximum pinch scale allowed. Default: 10.0.
+  /// Maximum pinch scale allowed (`>= minScale`, strictly positive). Default: `10.0`.
   final double maxScale;
 
   /// How pointer events should be hit-tested by the blob container.

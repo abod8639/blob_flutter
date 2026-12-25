@@ -45,7 +45,7 @@ sealed class BlobSize {
 
 /// A fixed radius sizing strategy for [BlobShape].
 final class BlobSizeFixed extends BlobSize {
-  /// The fixed radius in logical pixels.
+  /// The fixed radius in logical pixels (`> 0.0`, strictly positive).
   final double radius;
 
   const BlobSizeFixed(this.radius)
@@ -68,7 +68,7 @@ final class BlobSizeFixed extends BlobSize {
 
 /// A dynamic container-fitting sizing strategy for [BlobShape].
 final class BlobSizeFit extends BlobSize {
-  /// Scale factor applied to half of the container's shortest side.
+  /// Scale factor applied to half of the container's shortest side, in `(0.0, 2.0]` (strictly positive).
   final double factor;
 
   const BlobSizeFit({this.factor = 0.85})
@@ -97,9 +97,13 @@ final class BlobSizeFit extends BlobSize {
 @immutable
 class BlobRotation with Diagnosticable {
   /// Tilt around the horizontal X-axis in radians.
+  ///
+  /// Accepts positive and negative values to tilt in opposite directions; `0.0` is neutral.
   final double x;
 
   /// Turn around the vertical Y-axis in radians.
+  ///
+  /// Accepts positive and negative values to rotate in opposite directions; `0.0` is neutral.
   final double y;
 
   /// Creates a rotation value.
@@ -234,10 +238,10 @@ class BlobShape with Diagnosticable {
     return fitFactor != null ? BlobSize.fit(factor: fitFactor) : _size;
   }
 
-  /// Number of particles. Default: 5000.
+  /// Number of particles (`> 0`, strictly positive). Default: `5000`.
   final int particleCount;
 
-  /// Diameter of each particle in logical pixels. Default: 2.0.
+  /// Diameter of each particle in logical pixels (`> 0.0`, strictly positive). Default: `2.0`.
   final double particleSize;
 
   /// Deformation algorithm. Default: [BlobNoise.harmonic].
@@ -246,27 +250,32 @@ class BlobShape with Diagnosticable {
   /// Base 3D particle geometry topology. Default: [BlobTopology.sphere].
   final BlobTopology topology;
 
-  /// Density of the noise ripples. Default: 1.0.
+  /// Density of the noise ripples, in `[0.0, 10.0]` (non-negative). Default: `1.0`.
   final double noiseFrequency;
 
-  /// Perspective depth cueing factor in `[0, 1]`. Default: 0.4.
+  /// Perspective depth cueing factor in `[0.0, 1.0]` (non-negative). Default: `0.4`.
   ///
   /// Controls the intensity of 3D perspective shading and distance scaling of particles.
   /// `0.0` renders a flat 2D projection, while `1.0` maximally exaggerates depth.
   ///
   /// **Performance Dependency**: This visual effect is calculated in shaders only when
-  /// [BlobPerformance.depthCueing] is enabled (`true`). If [BlobPerformance.depthCueing]
+  /// [BlobPerformance.allowDepthCueing] is enabled (`true`). If [BlobPerformance.allowDepthCueing]
   /// is `false` (such as in `BlobPerformance.battery`), depth calculations are completely
   /// bypassed on the GPU for maximum efficiency, and this property has no visible effect.
   final double depthCueing;
 
-  /// Perspective camera distance; smaller values exaggerate depth. Default: 2.0.
+  /// Perspective camera distance (`> 0.0`, strictly positive); smaller values exaggerate depth. Default: `2.0`.
   final double cameraDistance;
 
-  /// Position of the blob inside its bounding box. Default: center.
+  /// Position of the blob inside its bounding box. Default: [Alignment.center].
+  ///
+  /// Accepts negative coordinates (e.g. `Alignment(-1.0, -1.0)` is top-left); values
+  /// outside `[-1.0, 1.0]` are also allowed.
   final Alignment alignment;
 
   /// Pixel offset of the blob center. Default: [Offset.zero].
+  ///
+  /// Accepts negative values (`dx < 0` moves left, `dy < 0` moves up).
   final Offset offset;
 
   /// Initial orientation angles around X and Y axes.
@@ -297,6 +306,8 @@ class BlobShape with Diagnosticable {
             cameraDistance > 0.0, "BlobShape: 'cameraDistance' must be > 0.");
 
   /// A shape that dynamically fits its container bounds.
+  ///
+  /// [fitFactor] must be in `(0.0, 2.0]` (strictly positive).
   const BlobShape.fill({
     double fitFactor = 0.85,
     this.particleCount = 5000,

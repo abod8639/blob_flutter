@@ -7,18 +7,22 @@ double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;
 /// How the blob moves over time: speed, deformation intensity, spin, and inertia.
 @immutable
 class BlobMotion with Diagnosticable {
-  /// Playback speed of deformation, spin, and color flow. `0` freezes the blob
-  /// (and allows it to stop rendering while idle). Default: 1.0.
+  /// Playback speed of deformation, spin, and color flow (`>= 0.0`, non-negative).
+  /// `0.0` freezes the blob (and allows it to stop rendering while idle). Default: `1.0`.
   final double speed;
 
-  /// How strongly the surface deforms. `0` is a perfect sphere. Default: 1.0.
+  /// How strongly the surface deforms (`>= 0.0`, non-negative).
+  /// `0.0` is a perfect sphere. Default: `1.0`.
   final double intensity;
 
-  /// Continuous rotation around the vertical axis. Default: 0.5.
+  /// Continuous rotation speed around the vertical Y-axis.
+  ///
+  /// Accepts negative values to reverse the rotation direction; `0.0` disables
+  /// continuous spin. Default: `0.5`.
   final double spin;
 
-  /// How long drag rotation keeps going after release, in `[0, 1]` (`1` never stops).
-  /// Default: 0.92.
+  /// How long drag rotation keeps going after release, in `[0.0, 1.0)` (non-negative;
+  /// `1.0` is not allowed). Higher values decay more slowly. Default: `0.92`.
   final double inertia;
 
   /// Creates a motion description.

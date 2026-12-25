@@ -35,11 +35,12 @@ class BlobColors with Diagnosticable {
     );
   }
 
-  /// Speed at which colors flow over the surface. `0` keeps them static.
-  /// Default: 1.0.
+  /// Speed at which colors flow over the surface, in `[0.0, 5.0]` (non-negative).
+  /// `0.0` keeps them static. Default: `1.0`.
   final double flow;
 
-  /// Strength of the liquid shimmer on the gradient. Default: 1.0.
+  /// Strength of the liquid shimmer on the gradient, in `[0.0, 5.0]` (non-negative).
+  /// Default: `1.0`.
   final double shimmer;
 
   /// Whether colors cycle through the rainbow spectrum instead of [gradient].
@@ -51,10 +52,10 @@ class BlobColors with Diagnosticable {
   /// Whether particles render with a soft luminous aura around each point.
   final bool glow;
 
-  /// Global opacity multiplier in `[0.0, 1.0]`. Applied without `saveLayer` overhead.
+  /// Global opacity multiplier in `[0.0, 1.0]` (non-negative). Applied without `saveLayer` overhead.
   final double opacity;
 
-  /// 3D Fresnel rim lighting intensity in `[0.0, 2.0]` applied by the GPU shader.
+  /// 3D Fresnel rim lighting intensity in `[0.0, 2.0]` (non-negative) applied by the GPU shader.
   final double rimLight;
 
   /// Creates a color description.

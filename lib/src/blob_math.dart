@@ -55,22 +55,26 @@ class BlobMath {
   /// Computes the azimuthal angle $\phi = \text{atan2}(pz, px)$ in radians,
   /// bounded within `[-π, π]`.
   ///
-  /// Useful for cylindrical, vortex, or longitude-dependent deformation.
+  /// Accepts any real values (including negative). Useful for cylindrical, vortex,
+  /// or longitude-dependent deformation.
   static double azimuth(double px, double pz) => atan2(pz, px);
 
   /// Computes the elevation (polar) angle $\theta = \text{asin}(py)$ in radians,
   /// safely clamped within `[-π/2, π/2]`.
   ///
-  /// Prevents `NaN` by clamping [py] to `[-1.0, 1.0]`. Useful for latitude-dependent
-  /// deformation (such as ring compression or polar flattening).
+  /// Accepts negative values; prevents `NaN` by clamping [py] to `[-1.0, 1.0]`.
+  /// Useful for latitude-dependent deformation (such as ring compression or polar flattening).
   static double elevation(double py) => asin(py.clamp(-1.0, 1.0));
 
   /// Computes the 2D planar distance $\sqrt{x^2 + z^2}$ from the vertical Y-axis.
+  ///
+  /// Accepts negative values; always returns a value `>= 0.0`.
   static double distance2D(double x, double z) => sqrt(x * x + z * z);
 
   /// Smooth Hermite interpolation between [edge0] and [edge1].
   ///
-  /// Returns 0.0 when [x] <= [edge0] and 1.0 when [x] >= [edge1].
+  /// Accepts negative values for all parameters. Returns `0.0` when [x] `<=`
+  /// [edge0] and `1.0` when [x] `>=` [edge1].
   static double smoothstep(double edge0, double edge1, double x) {
     if (edge0 == edge1) return x < edge0 ? 0.0 : 1.0;
     final double t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
@@ -79,6 +83,8 @@ class BlobMath {
 
   /// Guards a displacement value against `NaN` and `Infinity`, clamping it to
   /// the safe range `[min, max]`. Defaults to `[0.05, 5.0]`.
+  ///
+  /// Accepts any double (including negative values, which are clamped to [min]).
   static double clampDisplacement(double value,
       [double min = 0.05, double max = 5.0]) {
     if (value.isNaN || value.isInfinite) return 1.0;

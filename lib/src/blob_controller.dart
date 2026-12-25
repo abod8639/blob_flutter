@@ -624,12 +624,14 @@ class BlobController extends ChangeNotifier {
   double get maxScale => _maxScale;
 
   /// Applies a relative scale factor multiplier (useful for pinch gestures).
+  ///
+  /// Values `<= 0.0` (including negative values) are ignored.
   void applyScaleFactor(double factor) {
     if (factor <= 0.0) return;
     zoomTo(_scale * factor);
   }
 
-  /// Zooms to [scale], clamped to the interaction's zoom limits.
+  /// Zooms to [scale], clamped to `[minScale, maxScale]` (non-negative).
   void zoomTo(double scale) {
     final clamped = scale.clamp(_minScale, _maxScale);
     if (_scale != clamped) {
@@ -638,10 +640,16 @@ class BlobController extends ChangeNotifier {
     }
   }
 
-  /// Zooms in by the given step amount (default +0.1).
+  /// Zooms in by [step] (default `+0.1`).
+  ///
+  /// Accepts negative values (which zoom out instead); the result is clamped
+  /// to `[minScale, maxScale]`.
   void zoomIn([double step = 0.1]) => zoomTo(_scale + step);
 
-  /// Zooms out by the given step amount (default -0.1).
+  /// Zooms out by [step] (default `0.1`).
+  ///
+  /// Accepts negative values (which zoom in instead); the result is clamped
+  /// to `[minScale, maxScale]`.
   void zoomOut([double step = 0.1]) => zoomTo(_scale - step);
 
   // ── Runtime Dynamics & Touch State ────────────────────────────────────────
@@ -649,7 +657,7 @@ class BlobController extends ChangeNotifier {
   /// Radial dispersion. 0.0 = default shape, 1.0 = particles pushed far out.
   double get dispersion => _dispersion;
 
-  /// Sets the dispersion level. Clamped to `[0.0, 3.0]`.
+  /// Sets the dispersion level. Clamped to `[0.0, 3.0]` (negative values become `0.0`).
   void setDispersion(double value) {
     final clamped = value.clamp(0.0, 3.0);
     if (_dispersion != clamped) {
@@ -710,7 +718,10 @@ class BlobController extends ChangeNotifier {
   // ── Drag Rotation & Damping ───────────────────────────────────────────────
 
   /// Adds an angular velocity impulse from a drag gesture.
-  /// Delta is in screen pixels — sensitivity is applied internally.
+  ///
+  /// [delta] is in screen pixels and accepts negative values for opposite
+  /// drag directions (`dx` rotates around Y, `dy` around X). Sensitivity is
+  /// applied internally.
   void addRotationImpulse(Offset delta) {
     final double dy = delta.dy * 0.005;
     final double dx = delta.dx * 0.005;
@@ -854,7 +865,8 @@ class BlobController extends ChangeNotifier {
   static double Function()? debugAudioClock;
 
   /// Makes the surface react to sound. Call it every frame with the current
-  /// band levels, where `0.0` is silence and `1.0` is loud (up to `2.0`).
+  /// band levels, where `0.0` is silence and `1.0` is loud (clamped to `[0.0, 2.0]`;
+  /// negative values and `NaN` become `0.0`).
   ///
   /// Each band moves the blob at its own scale, like a vibrating membrane:
   /// [bass] swells the body in broad, slowly drifting lobes, [mid] raises
@@ -884,8 +896,8 @@ class BlobController extends ChangeNotifier {
 
   /// Sends a ripple across the surface, starting near the point facing the
   /// camera, like a drop landing on water. Call it on beats or onsets;
-  /// [strength] (`0.0` to `2.0`) scales its height. Up to four ripples
-  /// travel at once; each fades out within about a second.
+  /// [strength] (clamped to `[0.0, 2.0]`; values `<= 0.0` are ignored) scales its
+  /// height. Up to four ripples travel at once; each fades out within about a second.
   void audioPulse([double strength = 1.0]) {
     final double clamped = _clampLevel(strength);
     if (clamped <= 0.0) return;
