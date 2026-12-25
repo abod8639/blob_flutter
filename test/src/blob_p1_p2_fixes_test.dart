@@ -352,20 +352,19 @@ void main() {
       controller.dispose();
     });
 
-    test('#23 PointMode.lines depth slices are pair-aligned with zero odd drops', () {
+    test('#23 depth slices cover all particles with zero drops', () {
       final painter = BlobPainter(
         positions: Float32List(20 * 2),
         generation: 1,
         pointSize: 2.0,
         fallbackGradient: BlobColors.defaultGradient,
-        particleShape: BlobParticleShape.lines,
         enableDepthCueing: true,
         depthSliceCount: 6,
       );
-      final slices = painter.getOrBuildSlices(20, 6, alignPairs: true);
+      final slices = painter.getOrBuildSlices(20, 6);
       int totalPoints = 0;
       for (final s in slices) {
-        expect(s.length % 4, 0);
+        expect(s.length % 2, 0);
         totalPoints += s.length ~/ 2;
       }
       expect(totalPoints, 20);

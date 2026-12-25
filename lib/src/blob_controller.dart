@@ -38,7 +38,6 @@ class BlobController extends ChangeNotifier {
   double _pointSize = 2.0;
   int _particleCount = 5000;
   BlobTopology _topology = BlobTopology.sphere;
-  BlobParticleShape _particleShape = BlobParticleShape.circle;
   double _scale = 1.0;
   double _minScale = 0.1;
   double _maxScale = 10.0;
@@ -306,7 +305,6 @@ class BlobController extends ChangeNotifier {
               : BlobSize.fixed(_radius),
           particleCount: _particleCount,
           particleSize: _pointSize,
-          particleShape: _particleShape,
           topology: _topology,
           noise: BlobNoise.fromType(_noiseType, _customNoise),
           noiseFrequency: _noiseFrequency,
@@ -425,7 +423,6 @@ class BlobController extends ChangeNotifier {
         _radiusFactor = factor;
     }
     _pointSize = shape.particleSize;
-    _particleShape = shape.particleShape;
     _topology = shape.topology;
     _noiseType = shape.noise.type;
     // A function kept for a later switch to custom noise survives styles that
@@ -926,9 +923,6 @@ class BlobController extends ChangeNotifier {
 
   /// Base 3D geometry topology of the particle distribution.
   BlobTopology get topology => _topology;
-
-  /// Visual primitive shape used to render particles.
-  BlobParticleShape get particleShape => _particleShape;
 
   /// Physical reaction mode for touch and hover interactions.
   BlobTouchMode get touchMode => _touchMode;

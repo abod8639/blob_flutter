@@ -535,7 +535,6 @@ class _ParticleBlobState extends State<BlobFlutter>
       ..glowPasses = _controller.glowPasses
       ..cameraDistance = _controller.viewDistance
       ..enableGlow = _controller.glow
-      ..particleShape = _controller.particleShape
       ..opacity = _controller.opacity
       ..blendMode = _controller.blendMode;
     // Fallbacks are only drawn without a GPU shader; resolving them allocates
@@ -1052,7 +1051,6 @@ BlobStyle _rebaseStyle(
       size: shape((s) => s.size),
       particleCount: shape((s) => s.particleCount),
       particleSize: shape((s) => s.particleSize),
-      particleShape: shape((s) => s.particleShape),
       topology: shape((s) => s.topology),
       noise: shape((s) => s.noise),
       noiseFrequency: shape((s) => s.noiseFrequency),

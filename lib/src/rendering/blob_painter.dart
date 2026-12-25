@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 
 // ignore: unused_import
 import 'blob_color_compat.dart';
-import '../style/blob_shape.dart' show BlobParticleShape;
 
 /// High-performance painter that draws all blob particles in a single draw call
 /// using [Canvas.drawRawPoints].
@@ -27,7 +26,6 @@ class BlobPainter extends CustomPainter {
   Offset centerOffset;
   double? radius;
   bool enableGlow;
-  BlobParticleShape particleShape;
   double opacity;
   BlendMode blendMode;
   bool enableDepthCueing;
@@ -81,7 +79,6 @@ class BlobPainter extends CustomPainter {
     this.centerOffset = Offset.zero,
     this.radius,
     this.enableGlow = false,
-    this.particleShape = BlobParticleShape.circle,
     this.opacity = 1.0,
     this.blendMode = BlendMode.srcOver,
     this.enableDepthCueing = true,
@@ -102,13 +99,8 @@ class BlobPainter extends CustomPainter {
     if (positions.isEmpty || clampedOpacity <= 0.0) return;
 
     _paint.strokeWidth = pointSize;
-    _paint.strokeCap = particleShape == BlobParticleShape.square
-        ? StrokeCap.square
-        : StrokeCap.round;
+    _paint.strokeCap = StrokeCap.round;
     _paint.blendMode = blendMode;
-    final ui.PointMode pointMode = particleShape == BlobParticleShape.lines
-        ? ui.PointMode.lines
-        : ui.PointMode.points;
 
     if (shader != null) {
       _paint.shader = shader;
@@ -159,7 +151,6 @@ class BlobPainter extends CustomPainter {
       final List<Float32List> slices = getOrBuildSlices(
         totalPoints,
         effectiveSlices,
-        alignPairs: pointMode == ui.PointMode.lines,
       );
 
       for (int s = 0; s < slices.length; s++) {
@@ -173,7 +164,6 @@ class BlobPainter extends CustomPainter {
 
         drawGlowAndCore(
           canvas,
-          pointMode,
           slicePositions,
           slicePointSize,
           alpha,
@@ -185,7 +175,6 @@ class BlobPainter extends CustomPainter {
     } else {
       drawGlowAndCore(
         canvas,
-        pointMode,
         positions,
         pointSize,
         baseAlpha,
@@ -200,7 +189,6 @@ class BlobPainter extends CustomPainter {
   /// the crisp particle core, avoiding expensive offscreen `saveLayer` / blur.
   void drawGlowAndCore(
     Canvas canvas,
-    ui.PointMode pointMode,
     Float32List pts,
     double coreSize,
     double alpha,
@@ -213,42 +201,38 @@ class BlobPainter extends CustomPainter {
         // Lightweight single soft halo (low tier)
         _paint.strokeWidth = coreSize * 2.3;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.14);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
       } else if (passes == 2) {
         // Smooth 2-layer Gaussian-like aura (high tier)
         _paint.strokeWidth = coreSize * 3.0;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.06);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
 
         _paint.strokeWidth = coreSize * 1.8;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.16);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
       } else {
         // Rich 3-layer soft aura with luminous inner bloom (quality tier)
         _paint.strokeWidth = coreSize * 3.4;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.045);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
 
         _paint.strokeWidth = coreSize * 2.2;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.10);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
 
         _paint.strokeWidth = coreSize * 1.5;
         _paint.color = depthColor(baseColor, activeShader, alpha * 0.22);
-        drawPoints(canvas, pointMode, pts, _paint);
+        canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
       }
     }
 
     _paint.strokeWidth = coreSize;
     _paint.color = depthColor(baseColor, activeShader, alpha);
-    drawPoints(canvas, pointMode, pts, _paint);
+    canvas.drawRawPoints(ui.PointMode.points, pts, _paint);
   }
 
-  List<Float32List> getOrBuildSlices(
-    int totalPoints,
-    int sliceCount, {
-    bool alignPairs = false,
-  }) {
+  List<Float32List> getOrBuildSlices(int totalPoints, int sliceCount) {
     final int offsetInBytes = positions.offsetInBytes;
 
     for (final slot in _sliceCache) {
@@ -257,7 +241,6 @@ class BlobPainter extends CustomPainter {
         offsetInBytes,
         totalPoints,
         sliceCount,
-        alignPairs,
       )) {
         return slot.slices;
       }
@@ -270,40 +253,17 @@ class BlobPainter extends CustomPainter {
     final ByteBuffer buffer = positions.buffer;
     final List<Float32List> built = [];
 
-    if (alignPairs) {
-      // Partition into even-sized point slices so PointMode.lines never drops
-      // odd trailing vertices or allocates per-frame sub-views.
-      final int totalPairs = totalPoints ~/ 2;
-      if (totalPairs > 0) {
-        final int effectiveCount = math.min(sliceCount, totalPairs);
-        final int basePairsPerSlice = totalPairs ~/ effectiveCount;
-        final int remainder = totalPairs % effectiveCount;
-        for (int s = 0; s < effectiveCount; s++) {
-          final int startPt =
-              (s * basePairsPerSlice + (s < remainder ? s : remainder)) * 2;
-          final int countPts =
-              (basePairsPerSlice + (s < remainder ? 1 : 0)) * 2;
-          if (countPts < 2) continue;
-          built.add(Float32List.view(
-            buffer,
-            offsetInBytes + startPt * 2 * 4,
-            countPts * 2,
-          ));
-        }
-      }
-    } else {
-      final int basePtsPerSlice = totalPoints ~/ sliceCount;
-      final int remainder = totalPoints % sliceCount;
-      for (int s = 0; s < sliceCount; s++) {
-        final int startPt = s * basePtsPerSlice + (s < remainder ? s : remainder);
-        final int countPts = basePtsPerSlice + (s < remainder ? 1 : 0);
-        if (countPts <= 0) continue;
-        built.add(Float32List.view(
-          buffer,
-          offsetInBytes + startPt * 2 * 4,
-          countPts * 2,
-        ));
-      }
+    final int basePtsPerSlice = totalPoints ~/ sliceCount;
+    final int remainder = totalPoints % sliceCount;
+    for (int s = 0; s < sliceCount; s++) {
+      final int startPt = s * basePtsPerSlice + (s < remainder ? s : remainder);
+      final int countPts = basePtsPerSlice + (s < remainder ? 1 : 0);
+      if (countPts <= 0) continue;
+      built.add(Float32List.view(
+        buffer,
+        offsetInBytes + startPt * 2 * 4,
+        countPts * 2,
+      ));
     }
 
     slot.store(
@@ -311,28 +271,9 @@ class BlobPainter extends CustomPainter {
       offsetInBytes,
       totalPoints,
       sliceCount,
-      alignPairs,
       built,
     );
     return built;
-  }
-
-  void drawPoints(
-    Canvas canvas,
-    ui.PointMode mode,
-    Float32List pts,
-    Paint paint,
-  ) {
-    if (mode == ui.PointMode.lines) {
-      final int usable = (pts.length ~/ 4) * 4;
-      if (usable < 4) return;
-      final Float32List linePts = usable == pts.length
-          ? pts
-          : Float32List.view(pts.buffer, pts.offsetInBytes, usable);
-      canvas.drawRawPoints(mode, linePts, paint);
-      return;
-    }
-    canvas.drawRawPoints(mode, pts, paint);
   }
 
   /// Point size multiplier for a depth layer, where [nearness] runs from 0
@@ -378,7 +319,6 @@ class BlobPainter extends CustomPainter {
         centerOffset != oldDelegate.centerOffset ||
         radius != oldDelegate.radius ||
         enableGlow != oldDelegate.enableGlow ||
-        particleShape != oldDelegate.particleShape ||
         opacity != oldDelegate.opacity ||
         blendMode != oldDelegate.blendMode ||
         enableDepthCueing != oldDelegate.enableDepthCueing ||
@@ -394,7 +334,6 @@ class _SliceCacheSlot {
   int _offsetInBytes = -1;
   int _totalPoints = -1;
   int _sliceCount = -1;
-  bool _alignPairs = false;
   List<Float32List> slices = const [];
 
   bool matches(
@@ -402,27 +341,23 @@ class _SliceCacheSlot {
     int offsetInBytes,
     int totalPoints,
     int sliceCount,
-    bool alignPairs,
   ) =>
       identical(_source, source) &&
       _offsetInBytes == offsetInBytes &&
       _totalPoints == totalPoints &&
-      _sliceCount == sliceCount &&
-      _alignPairs == alignPairs;
+      _sliceCount == sliceCount;
 
   void store(
     Float32List source,
     int offsetInBytes,
     int totalPoints,
     int sliceCount,
-    bool alignPairs,
     List<Float32List> built,
   ) {
     _source = source;
     _offsetInBytes = offsetInBytes;
     _totalPoints = totalPoints;
     _sliceCount = sliceCount;
-    _alignPairs = alignPairs;
     slices = built;
   }
 }

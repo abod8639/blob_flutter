@@ -13,18 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('Visual Freedom: BlobParticleShape, glow, opacity, rimLight', () {
-    test('BlobShape supports particleShape in constructor, copyWith, lerp, equality', () {
-      const a = BlobShape(particleShape: BlobParticleShape.square);
-      const b = BlobShape.fill(particleShape: BlobParticleShape.lines);
-      expect(a.particleShape, BlobParticleShape.square);
-      expect(b.particleShape, BlobParticleShape.lines);
-      expect(a, isNot(equals(const BlobShape())));
-      expect(a.copyWith(particleShape: BlobParticleShape.circle).particleShape,
-          BlobParticleShape.circle);
-      expect(BlobShape.lerp(a, b, 0.2).particleShape, BlobParticleShape.square);
-      expect(BlobShape.lerp(a, b, 0.8).particleShape, BlobParticleShape.lines);
-    });
+  group('Visual Freedom: glow, opacity, rimLight', () {
 
     test('BlobColors supports glow, opacity, and rimLight across constructors and lerp', () {
       const a = BlobColors(
@@ -88,10 +77,9 @@ void main() {
       expect(() => BlobColors(rimLight: 2.1), throwsA(isA<AssertionError>()));
     });
 
-    test('BlobPainter renders square, odd-count lines, glow, and zero opacity safely', () {
+    test('BlobPainter renders round particles, glow, and zero opacity safely', () {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
-      // 5 points (odd) to ensure PointMode.lines safely drops the trailing point
       final positions = Float32List.fromList([
         10, 10, 20, 20, 30, 30, 40, 40, 50, 50,
       ]);
@@ -101,15 +89,10 @@ void main() {
         generation: 1,
         pointSize: 3.0,
         fallbackGradient: const LinearGradient(colors: [Colors.cyan, Colors.pink]),
-        particleShape: BlobParticleShape.square,
         enableGlow: true,
         opacity: 0.6,
         enableDepthCueing: false,
       );
-      painter.paint(canvas, const Size(100, 100));
-      expect(painter.paintInstance.strokeCap, StrokeCap.square);
-
-      painter.particleShape = BlobParticleShape.lines;
       painter.paint(canvas, const Size(100, 100));
       expect(painter.paintInstance.strokeCap, StrokeCap.round);
 
@@ -123,7 +106,6 @@ void main() {
             generation: 1,
             pointSize: 3.0,
             fallbackGradient: painter.fallbackGradient,
-            particleShape: BlobParticleShape.circle,
           ),
         ),
         isTrue,
@@ -354,7 +336,6 @@ void main() {
               style: BlobStyle(
                 shape: BlobShape(
                   particleCount: 120,
-                  particleShape: BlobParticleShape.square,
                 ),
                 colors: BlobColors(
                   glow: true,
@@ -373,7 +354,6 @@ void main() {
 
       final state = tester.state<State<BlobFlutter>>(find.byType(BlobFlutter));
       final BlobController owned = (state as dynamic).controller as BlobController;
-      expect(owned.particleShape, BlobParticleShape.square);
       expect(owned.glow, isTrue);
       expect(owned.opacity, 0.75);
       expect(owned.rimLight, 1.1);
@@ -387,7 +367,6 @@ void main() {
               style: BlobStyle(
                 shape: BlobShape(
                   particleCount: 120,
-                  particleShape: BlobParticleShape.lines,
                 ),
                 colors: BlobColors(
                   glow: false,
@@ -404,7 +383,6 @@ void main() {
         ),
       );
 
-      expect(owned.particleShape, BlobParticleShape.lines);
       expect(owned.glow, isFalse);
       expect(owned.opacity, 0.5);
       expect(owned.rimLight, 0.4);
