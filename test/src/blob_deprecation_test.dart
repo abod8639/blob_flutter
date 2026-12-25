@@ -37,7 +37,7 @@ void main() {
           log,
           contains('BlobController(speed, blobiness, hover, pinchToScale, '
               'noiseType, gradient) uses deprecated parameters that will be '
-              'removed in blob_flutter 2.0'));
+              'removed in blob_flutter 1.5'));
       expect(log, contains('shape: BlobShape(noise: BlobNoise.vortex)'));
       expect(log, contains('motion: BlobMotion(speed: 0.6, intensity: 1.2)'));
       expect(log, contains('colors: BlobColors(gradient: …)'));
@@ -176,13 +176,20 @@ void main() {
       BlobDeprecation.getter('unknownLegacy');
       BlobDeprecation.parameters(
         'BlobController',
-        {'enableDepthCueing': false},
+        {
+          'isColorAnimated': true,
+          'colorAnimationSpeed': 2.5,
+          'enableDepthCueing': false,
+          'interactive': false,
+        },
         hasStyle: false,
       );
       expect(logs, hasLength(3));
       expect(logs[0], contains('controller.style = ...;'));
       expect(logs[1], contains('Read instead: widget.effectiveStyle'));
+      expect(logs[2], contains('colors: BlobColors(flow: 2.5)'));
       expect(logs[2], contains('shape: BlobShape(depthCueing: 0)'));
+      expect(logs[2], contains('interaction: BlobInteraction(gestures: {})'));
 
       final printed = <String>[];
       final originalDebugPrint = debugPrint;

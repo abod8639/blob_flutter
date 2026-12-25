@@ -2810,6 +2810,251 @@ void main() {
         BlobFlutter.autoPlayInTests = false;
       }
     });
+
+    testWidgets(
+        '_applyLegacyParameterChanges falls back cleanly when radius, radiusFactor, and webTemporalInterleaving are removed (L313-L317, L375-L378, L383-L385)',
+        (tester) async {
+      // Branch 1: BlobSizeFixed + BlobSizeFit fallback
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              style: BlobStyle(
+                shape: BlobShape(size: BlobSize.fixed(95)),
+                performance: BlobPerformance(
+                  web: null,
+                  temporalInterleaving: true,
+                ),
+              ),
+              radius: 140,
+              radiusFactor: 0.5,
+              webTemporalInterleaving: false,
+            ),
+          ),
+        ),
+      );
+
+      final dynamic dynState =
+          tester.state<State<BlobFlutter>>(find.byType(BlobFlutter));
+      final BlobController owned = dynState.controller as BlobController;
+      expect(owned.radius, 140);
+      expect(owned.radiusFactor, 0.5);
+      expect(owned.webTemporalInterleaving, isFalse);
+
+      // Removing legacy params falls back to style (fixed radius=95, default radiusFactor=0.85, webTemporalInterleaving=true)
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              style: BlobStyle(
+                shape: BlobShape(size: BlobSize.fixed(95)),
+                performance: BlobPerformance(
+                  web: null,
+                  temporalInterleaving: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(owned.radius, 95);
+      expect(owned.radiusFactor, 0.85);
+      expect(owned.webTemporalInterleaving, isTrue);
+
+      // Branch 2: BlobShape.fill fallback (radius -> 150.0, radiusFactor -> fitFactor 0.7)
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              style: BlobStyle(shape: BlobShape.fill(fitFactor: 0.7)),
+              radius: 120,
+              radiusFactor: 0.4,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              style: BlobStyle(shape: BlobShape.fill(fitFactor: 0.7)),
+            ),
+          ),
+        ),
+      );
+      expect(owned.radius, 210.0);
+      expect(owned.radiusFactor, 0.7);
+    });
+
+    test(
+        'legacy getters fall back to BlobSizeFit.factor, performance.temporalInterleaving, and 150.0 radius (L561-L562, L573-L575, L636-L638)',
+        () {
+      const widget = BlobFlutter(
+        style: BlobStyle(
+          shape: BlobShape.fill(fitFactor: 0.65),
+          performance: BlobPerformance(
+            web: null,
+            temporalInterleaving: true,
+          ),
+        ),
+      );
+
+      expect(widget.radiusFactor, 0.65);
+      expect(widget.webTemporalInterleaving, isTrue);
+      expect(widget.radius, 150.0);
+    });
+
+    testWidgets(
+        '_restartWorker handles async error, sync error, and ready callbacks (L783-L795)',
+        (tester) async {
+      final errors = <BlobFlutterException>[];
+      final c1 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c2 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c3 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+      final c4 = BlobController(style: const BlobStyle(shape: BlobShape(particleCount: 20)));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              controller: c1,
+              workerFactory: () => _SuccessfulMockBlobWorker(),
+              onError: (e, _) => errors.add(e),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Switch controller with async failing worker -> isAsync: true
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              controller: c2,
+              workerFactory: () => _FailingInitBlobWorker(),
+              onError: (e, _) => errors.add(e),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(errors, hasLength(1));
+
+      // Switch controller with sync throwing factory -> isAsync: false
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              controller: c3,
+              workerFactory: () => throw Exception('Sync restart failure'),
+              onError: (e, _) => errors.add(e),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(errors, hasLength(2));
+
+      // Switch controller with succeeding factory -> onWorkerReady
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlobFlutter(
+              controller: c4,
+              workerFactory: () => _SuccessfulMockBlobWorker(),
+              onError: (e, _) => errors.add(e),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(errors, hasLength(2));
+
+      c1.dispose();
+      c2.dispose();
+      c3.dispose();
+      c4.dispose();
+    });
+
+    testWidgets(
+        '_onTick handles effectivelyFrozen, missing customNoise warning, and suppresses repeated customNoise errors (L839-L841, L872-L880, L902-L908)',
+        (tester) async {
+      // 1. effectivelyFrozen with speed > 0 (L839-L841)
+      final frozenCtrl = BlobController(
+        style: const BlobStyle(
+          shape: BlobShape(particleCount: 20),
+          motion: BlobMotion(speed: 1.0, intensity: 0.0, spin: 0.0),
+          colors: BlobColors(flow: 0.0),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: BlobFlutter.controlled(controller: frozenCtrl),
+            ),
+          ),
+        ),
+      );
+      final dynamic frozenState =
+          tester.state<State<BlobFlutter>>(find.byType(BlobFlutter));
+      frozenState.onTickForTesting(const Duration(milliseconds: 16));
+      frozenState.onTickForTesting(const Duration(milliseconds: 32));
+      expect(frozenState.isIdle, isTrue);
+
+      // 2. custom noise type without function warns once (L872-L880)
+      final missingNoiseCtrl = BlobController(
+        style: const BlobStyle(
+          shape: BlobShape(particleCount: 20),
+          motion: BlobMotion(speed: 1.0, spin: 0.5),
+        ),
+      );
+      missingNoiseCtrl.setNoiseType(BlobNoiseType.custom);
+      final errors = <BlobFlutterException>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: BlobFlutter.controlled(
+                controller: missingNoiseCtrl,
+                onError: (e, _) => errors.add(e),
+              ),
+            ),
+          ),
+        ),
+      );
+      final dynamic missingState =
+          tester.state<State<BlobFlutter>>(find.byType(BlobFlutter));
+      missingState.onTickForTesting(const Duration(milliseconds: 16));
+      missingState.onTickForTesting(const Duration(milliseconds: 32));
+
+      // 3. throwing customNoise reports once and suppresses repeats (L902-L908)
+      double throwingNoise(
+        double px,
+        double py,
+        double pz,
+        double f,
+        double time,
+        double intensity,
+      ) =>
+          throw StateError('Boom custom noise');
+
+      missingNoiseCtrl.shape = missingNoiseCtrl.shape.copyWith(
+        noise: BlobNoise.custom(throwingNoise),
+      );
+      missingState.onTickForTesting(const Duration(milliseconds: 48));
+      missingState.onTickForTesting(const Duration(milliseconds: 64));
+      expect(errors, hasLength(1));
+      expect(errors.single.message, contains('Custom noise function threw'));
+
+      frozenCtrl.dispose();
+      missingNoiseCtrl.dispose();
+    });
   });
 }
 

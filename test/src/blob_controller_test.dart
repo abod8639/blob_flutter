@@ -745,5 +745,24 @@ void main() {
       expect(customController.blendMode, equals(BlendMode.lighten));
       customController.dispose();
     });
+
+    test(
+        'style getter synthesizes BlobPerformanceOverride when _web is null (L367-L370)',
+        () {
+      final controller = BlobController(
+        style: const BlobStyle(
+          performance: BlobPerformance(web: null),
+        ),
+        webTemporalInterleaving: true,
+        maxWebParticles: 1500,
+      );
+
+      final webOverride = controller.style.performance.web;
+      expect(webOverride, isNotNull);
+      expect(webOverride!.temporalInterleaving, isTrue);
+      expect(webOverride.maxParticles, 1500);
+
+      controller.dispose();
+    });
   });
 }

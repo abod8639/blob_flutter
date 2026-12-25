@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:blob_flutter/src/blob_math.dart';
 import 'package:blob_flutter/src/blob_noise_type.dart';
+import 'package:blob_flutter/src/style/blob_interaction.dart' show BlobTouchMode;
 
 void main() {
   group('BlobMath Tests', () {
@@ -912,6 +913,137 @@ void main() {
         expect(sorted.length, 4);
         for (int i = 0; i < 4; i++) {
           expect(sorted[i].isNaN, isFalse);
+        }
+      });
+
+      test('projectParticles covers cached interleaving loops for all noise types and custom noise', () {
+        const int count = 24;
+        final sphere = BlobMath.generateFibonacciSphere(count);
+        final projected = Float32List(count * 2);
+        final depths = Float32List(count);
+        final cache = Float32List(count);
+
+        for (final noiseType in BlobNoiseType.values) {
+          BlobMath.projectParticles(
+            count: count,
+            radius: 100.0,
+            blobiness: 1.0,
+            dispersion: 0.0,
+            rotationX: 0.2,
+            rotationY: 0.3,
+            time: 1.0,
+            viewportWidth: 400.0,
+            viewportHeight: 400.0,
+            activeTouches: Float32List(0),
+            baseSphere: sphere,
+            projectedPoints: projected,
+            autoRotationSpeed: 0.5,
+            noiseFrequency: 1.0,
+            viewDistance: 2.0,
+            noiseType: noiseType,
+            customNoise: noiseType == BlobNoiseType.custom
+                ? (px, py, pz, f, t, b) => 1.15
+                : null,
+            startIndex: 0,
+            stride: 2,
+            depths: depths,
+            displacements: cache,
+          );
+          expect(projected[0].isFinite, isTrue, reason: 'cached $noiseType');
+        }
+      });
+
+      test('projectParticles covers ultra-fast non-cached loops with depths and pitch', () {
+        const int count = 24;
+        final sphere = BlobMath.generateFibonacciSphere(count);
+        final projected = Float32List(count * 2);
+        final depths = Float32List(count);
+
+        for (final noiseType in BlobNoiseType.values) {
+          BlobMath.projectParticles(
+            count: count,
+            radius: 100.0,
+            blobiness: 1.0,
+            dispersion: 0.0,
+            rotationX: 0.2,
+            rotationY: 0.3,
+            time: 1.0,
+            viewportWidth: 400.0,
+            viewportHeight: 400.0,
+            activeTouches: Float32List(0),
+            baseSphere: sphere,
+            projectedPoints: projected,
+            autoRotationSpeed: 0.5,
+            noiseFrequency: 1.0,
+            viewDistance: 2.0,
+            noiseType: noiseType,
+            depths: depths,
+          );
+          expect(depths[0].isFinite, isTrue, reason: 'fast $noiseType');
+        }
+      });
+
+      test('projectParticles covers attract and swirl modes on sphere and wave with and without pointers', () {
+        const int count = 25;
+        final sphere = BlobMath.generateFibonacciSphere(count);
+        final projected = Float32List(count * 2);
+        final depths = Float32List(count);
+        final cache = Float32List(count);
+
+        for (final noiseType in [BlobNoiseType.harmonic, BlobNoiseType.wave]) {
+          for (final mode in BlobTouchMode.values) {
+            // Without pointers (dispersion > 0)
+            BlobMath.projectParticles(
+              count: count,
+              radius: 100.0,
+              blobiness: 1.0,
+              dispersion: 0.8,
+              rotationX: 0.15,
+              rotationY: 0.25,
+              time: 1.0,
+              viewportWidth: 400.0,
+              viewportHeight: 400.0,
+              activeTouches: Float32List(0),
+              baseSphere: sphere,
+              projectedPoints: projected,
+              autoRotationSpeed: 0.3,
+              noiseFrequency: 1.0,
+              viewDistance: 2.0,
+              noiseType: noiseType,
+              touchMode: mode,
+              depths: depths,
+            );
+            expect(projected[0].isFinite, isTrue,
+                reason: '$noiseType $mode no-pointer');
+
+            // With pointers + interleaving stride
+            BlobMath.projectParticles(
+              count: count,
+              radius: 100.0,
+              blobiness: 1.0,
+              dispersion: 0.8,
+              rotationX: 0.15,
+              rotationY: 0.25,
+              time: 1.2,
+              viewportWidth: 400.0,
+              viewportHeight: 400.0,
+              activeTouches: Float32List.fromList([200.0, 200.0]),
+              baseSphere: sphere,
+              projectedPoints: projected,
+              autoRotationSpeed: 0.3,
+              noiseFrequency: 1.0,
+              viewDistance: 2.0,
+              noiseType: noiseType,
+              touchMode: mode,
+              touchRadiusFactor: 1.5,
+              startIndex: 1,
+              stride: 2,
+              depths: depths,
+              displacements: cache,
+            );
+            expect(projected[2].isFinite, isTrue,
+                reason: '$noiseType $mode pointer');
+          }
         }
       });
     });

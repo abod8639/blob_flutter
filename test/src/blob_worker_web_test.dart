@@ -85,5 +85,66 @@ void main() {
       worker.dispose();
       expect(await worker.compute(params), isNull);
     });
+
+    test('computes without interleaving and resets _frameIndex (L93-L95)',
+        () async {
+      final worker = BlobWorker();
+      const count = 30;
+      final sphere = BlobMath.generateFibonacciSphere(count);
+      await worker.init(sphere, count);
+
+      final interleaved = ProjectParamsFlat(
+        count: count,
+        radius: 100.0,
+        scale: 1.0,
+        centerOffsetX: 0.0,
+        centerOffsetY: 0.0,
+        blobiness: 1.0,
+        dispersion: 0.0,
+        rotationX: 0.0,
+        rotationY: 0.0,
+        time: 1.0,
+        viewportWidth: 400.0,
+        viewportHeight: 400.0,
+        encodedTouches: Float32List(0),
+        autoRotationSpeed: 0.5,
+        noiseFrequency: 1.0,
+        viewDistance: 2.0,
+        noiseTypeIndex: BlobNoiseType.harmonic.index,
+        touchRadiusFactor: 1.0,
+        isComplex: true,
+        webTemporalInterleaving: true,
+      );
+      expect(await worker.compute(interleaved), isNotNull);
+      expect(await worker.compute(interleaved), isNotNull);
+
+      final nonInterleaved = ProjectParamsFlat(
+        count: count,
+        radius: 100.0,
+        scale: 1.0,
+        centerOffsetX: 0.0,
+        centerOffsetY: 0.0,
+        blobiness: 1.0,
+        dispersion: 0.0,
+        rotationX: 0.0,
+        rotationY: 0.0,
+        time: 1.5,
+        viewportWidth: 400.0,
+        viewportHeight: 400.0,
+        encodedTouches: Float32List(0),
+        autoRotationSpeed: 0.5,
+        noiseFrequency: 1.0,
+        viewDistance: 2.0,
+        noiseTypeIndex: BlobNoiseType.harmonic.index,
+        touchRadiusFactor: 1.0,
+        isComplex: false,
+        webTemporalInterleaving: false,
+      );
+      final result = await worker.compute(nonInterleaved);
+      expect(result, isNotNull);
+      expect(result!.length, count * 2);
+
+      worker.dispose();
+    });
   });
 }

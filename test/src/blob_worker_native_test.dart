@@ -477,5 +477,48 @@ void main() {
 
       worker.dispose();
     });
+
+    test(
+        'worker isolate catches compute error and rejects pending future (L141-L151, L339-L342)',
+        () async {
+      final worker = BlobWorker();
+      const count = 20;
+      final sphere = BlobMath.generateFibonacciSphere(count);
+      await worker.init(sphere, count);
+
+      final invalidParams = ProjectParamsFlat(
+        count: -1,
+        radius: 100.0,
+        scale: 1.0,
+        centerOffsetX: 0.0,
+        centerOffsetY: 0.0,
+        blobiness: 1.0,
+        dispersion: 0.0,
+        rotationX: 0.0,
+        rotationY: 0.0,
+        time: 1.0,
+        viewportWidth: 400.0,
+        viewportHeight: 400.0,
+        encodedTouches: Float32List(0),
+        autoRotationSpeed: 0.5,
+        noiseFrequency: 1.0,
+        viewDistance: 2.0,
+        noiseTypeIndex: BlobNoiseType.harmonic.index,
+        touchRadiusFactor: 1.0,
+      );
+
+      await expectLater(
+        worker.compute(invalidParams),
+        throwsA(
+          isA<BlobWorkerException>().having(
+            (e) => e.code,
+            'code',
+            BlobErrorCode.workerComputeFailed,
+          ),
+        ),
+      );
+
+      worker.dispose();
+    });
   });
 }

@@ -243,6 +243,32 @@ void main() {
     });
 
     test(
+        'BlobRotation copyWith/debugFillProperties and BlobShape.lerp between BlobSizeFit (L116-L118, L134-L140, L377-L381)',
+        () {
+      const rotation = BlobRotation(x: 0.25, y: -0.5);
+      final updatedX = rotation.copyWith(x: 1.0);
+      expect(updatedX.x, 1.0);
+      expect(updatedX.y, -0.5);
+
+      final updatedY = rotation.copyWith(y: 0.75);
+      expect(updatedY.x, 0.25);
+      expect(updatedY.y, 0.75);
+
+      final rotBuilder = DiagnosticPropertiesBuilder();
+      rotation.debugFillProperties(rotBuilder);
+      final rotByName = {for (final p in rotBuilder.properties) p.name: p};
+      expect(rotByName.keys, containsAll(['x', 'y']));
+      expect(rotByName['x']!.value, 0.25);
+      expect(rotByName['y']!.value, -0.5);
+
+      const fitA = BlobShape.fill(fitFactor: 0.5);
+      const fitB = BlobShape.fill(fitFactor: 1.5);
+      final lerpedFit = BlobShape.lerp(fitA, fitB, 0.25);
+      expect(lerpedFit.size, isA<BlobSizeFit>());
+      expect((lerpedFit.size as BlobSizeFit).factor, closeTo(0.75, 0.0001));
+    });
+
+    test(
         'BlobMotion debugFillProperties contains motion properties (L500-L508)',
         () {
       final builder = DiagnosticPropertiesBuilder();
@@ -277,6 +303,58 @@ void main() {
       final withoutFlow = colors.copyWith(shimmer: 0.8);
       expect(withoutFlow.flow, 1.2);
       expect(withoutFlow.shimmer, 0.8);
+    });
+
+    test(
+        'BlobColors rainbow copyWith and lerp preserve and interpolate all fields (L213-L214, L236-L241)',
+        () {
+      const rainbow = BlobColors.rainbow(
+        flow: 1.0,
+        shimmer: 0.5,
+        blendMode: BlendMode.plus,
+        glow: true,
+        opacity: 0.4,
+        rimLight: 0.6,
+      );
+
+      final copied = rainbow.copyWith(opacity: 0.8, rimLight: 1.2);
+      expect(copied.isRainbow, isTrue);
+      expect(copied.flow, 1.0);
+      expect(copied.shimmer, 0.5);
+      expect(copied.blendMode, BlendMode.plus);
+      expect(copied.glow, isTrue);
+      expect(copied.opacity, 0.8);
+      expect(copied.rimLight, 1.2);
+
+      final preserved = rainbow.copyWith(flow: 2.0);
+      expect(preserved.isRainbow, isTrue);
+      expect(preserved.flow, 2.0);
+      expect(preserved.opacity, 0.4);
+      expect(preserved.rimLight, 0.6);
+
+      const other = BlobColors(
+        flow: 3.0,
+        shimmer: 1.5,
+        blendMode: BlendMode.screen,
+        glow: false,
+        opacity: 1.0,
+        rimLight: 1.8,
+      );
+
+      final lerpedRainbow = BlobColors.lerp(rainbow, other, 0.25);
+      expect(lerpedRainbow.isRainbow, isTrue);
+      expect(lerpedRainbow.flow, closeTo(1.5, 0.0001));
+      expect(lerpedRainbow.shimmer, closeTo(0.75, 0.0001));
+      expect(lerpedRainbow.blendMode, BlendMode.plus);
+      expect(lerpedRainbow.glow, isTrue);
+      expect(lerpedRainbow.opacity, closeTo(0.55, 0.0001));
+      expect(lerpedRainbow.rimLight, closeTo(0.9, 0.0001));
+
+      final lerpedNonRainbow = BlobColors.lerp(rainbow, other, 0.75);
+      expect(lerpedNonRainbow.isRainbow, isFalse);
+      expect(lerpedNonRainbow.glow, isFalse);
+      expect(lerpedNonRainbow.opacity, closeTo(0.85, 0.0001));
+      expect(lerpedNonRainbow.rimLight, closeTo(1.5, 0.0001));
     });
 
     test('BlobColors debugFillProperties contains color properties (L643-L652)',
@@ -374,6 +452,59 @@ void main() {
       expect(
           builder.properties.any((p) => p.name == 'allowDepthCueing'), isTrue);
       expect(builder.properties.any((p) => p.name == 'adaptive'), isTrue);
+    });
+
+    test(
+        'BlobPerformanceOverride equality, debugFillProperties, and resolve maxParticles (L38-L44, L81-L94, L166-L167)',
+        () {
+      const a = BlobPerformanceOverride(
+        maxFrameRate: 30,
+        temporalInterleaving: true,
+        allowDepthCueing: false,
+        adaptive: true,
+        maxParticles: 2000,
+      );
+      const b = BlobPerformanceOverride(
+        maxFrameRate: 30,
+        temporalInterleaving: true,
+        allowDepthCueing: false,
+        adaptive: true,
+        maxParticles: 2000,
+      );
+
+      expect(a == a, isTrue);
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a == Object(), isFalse);
+      expect(a, isNot(equals(a.copyWith(maxFrameRate: 60))));
+      expect(a, isNot(equals(a.copyWith(temporalInterleaving: false))));
+      expect(a, isNot(equals(a.copyWith(allowDepthCueing: true))));
+      expect(a, isNot(equals(a.copyWith(adaptive: false))));
+      expect(a, isNot(equals(a.copyWith(maxParticles: 4000))));
+
+      final builder = DiagnosticPropertiesBuilder();
+      a.debugFillProperties(builder);
+      final byName = {for (final p in builder.properties) p.name: p};
+      expect(byName.keys, containsAll([
+        'maxFrameRate',
+        'temporalInterleaving',
+        'allowDepthCueing',
+        'maxParticles',
+        'adaptive',
+      ]));
+      expect(byName['maxFrameRate']!.value, 30);
+      expect(byName['temporalInterleaving']!.toDescription(), 'interleaved');
+      expect(byName['allowDepthCueing']!.toDescription(), 'no depth cueing');
+      expect(byName['maxParticles']!.value, 2000);
+      expect(byName['adaptive']!.toDescription(), 'adaptive');
+
+      const perf = BlobPerformance(web: a);
+      final resolvedWeb = perf.resolve(isWeb: true);
+      expect(resolvedWeb.maxFrameRate, 30);
+      expect(resolvedWeb.temporalInterleaving, isTrue);
+      expect(resolvedWeb.allowDepthCueing, isFalse);
+      expect(resolvedWeb.adaptive, isTrue);
+      expect(resolvedWeb.web, const BlobPerformanceOverride(maxParticles: 2000));
     });
   });
 
